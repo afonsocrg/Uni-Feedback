@@ -40,7 +40,7 @@ import {
   SectionShell,
   type DegreeTrack
 } from './degree/DegreeSections'
-import { DegreeTocBar, DegreeTocSidebar } from './degree/DegreeToc'
+import { DegreeTocSidebar } from './degree/DegreeToc'
 import type { DegreePageExtras } from './degree/pageTypes'
 import { useScrollSpy, type TocSection } from './degree/scrollSpy'
 import { hasAdmissionPage, hasCareersPage } from './degree/subpages'
@@ -280,20 +280,6 @@ export function DegreePageContent({
           degree={degree}
         />
       </div>
-
-      <DegreeTocBar
-        sections={tocSections}
-        current={currentSection}
-        onNavigate={trackTocClick('mobile_sheet')}
-        onOpen={() => {
-          if (faculty.slug && degree.slug) {
-            analytics.discovery.degreeTocOpened({
-              facultySlug: faculty.slug,
-              degreeSlug: degree.slug
-            })
-          }
-        }}
-      />
 
       <div className="container mx-auto px-4 pb-16 pt-4 md:pt-6">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">

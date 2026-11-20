@@ -29,7 +29,7 @@ import {
   type FaqItem
 } from '../degree/content'
 import { FaqSection, SectionShell } from '../degree/DegreeSections'
-import { DegreeTocBar, DegreeTocSidebar } from '../degree/DegreeToc'
+import { DegreeTocSidebar } from '../degree/DegreeToc'
 import { useScrollSpy, type TocSection } from '../degree/scrollSpy'
 import { useJoinList } from './helpers'
 import { FacultyCards, TrackedLink } from './shared'
@@ -179,12 +179,6 @@ export function UniversityPageContent({ data }: { data: UniversityPageData }) {
       <div className="container mx-auto px-4 pt-4">
         <Breadcrumb surface="university" university={university} />
       </div>
-      <DegreeTocBar
-        sections={tocSections}
-        current={current}
-        onNavigate={trackToc('mobile_sheet')}
-        onOpen={() => analytics.university.tocOpened({ universitySlug: slug })}
-      />
       <div className="container mx-auto px-4 pb-16 pt-4 md:pt-6">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">
           <div className="min-w-0">

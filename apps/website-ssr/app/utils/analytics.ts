@@ -1153,10 +1153,6 @@ export const analytics = {
       surface: 'section'
     }) => trackEvent('degree_subpage_link_clicked', props),
 
-    /** Track the mobile "Nesta página" sheet being opened. */
-    degreeTocOpened: (props: { facultySlug: string; degreeSlug: string }) =>
-      trackEvent('degree_toc_opened', props),
-
     /** Track "Mostrar mais / menos" on the degree description. */
     degreeAboutToggled: (props: {
       facultySlug: string
@@ -1323,9 +1319,6 @@ export const analytics = {
       surface: 'sidebar' | 'mobile_sheet'
     }) => trackEvent('university_toc_clicked', props),
 
-    tocOpened: (props: { universitySlug: string }) =>
-      trackEvent('university_toc_opened', props),
-
     /**
      * A link out of a university page: into a faculty, a degree, a sub-page or
      * the official site. `surface` is the block it was in.
@@ -1389,9 +1382,6 @@ export const analytics = {
       section: string
       surface: 'sidebar' | 'mobile_sheet'
     }) => trackEvent('faculty_toc_clicked', props),
-
-    tocOpened: (props: { facultySlug: string; page: FacultyPageKind }) =>
-      trackEvent('faculty_toc_opened', props),
 
     /**
      * A link out of a faculty page: into a degree (or its /ingresso), a type
@@ -1462,9 +1452,6 @@ export const analytics = {
       section: CourseSectionId
       surface: 'sidebar' | 'mobile_sheet'
     }) => trackEvent('course_toc_clicked', props),
-
-    tocOpened: (props: { courseId: number }) =>
-      trackEvent('course_toc_opened', props),
 
     /**
      * Track when a student shares a course page from the course header.

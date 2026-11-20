@@ -10,7 +10,7 @@ import { getDegreePath } from '~/utils/i18n-routes'
 import { Breadcrumb } from '../common/Breadcrumb'
 import { PageHeading } from '../common/PageHeading'
 import { ReportErrorNote } from '../common/ReportErrorNote'
-import { DegreeTocBar, DegreeTocSidebar } from './DegreeToc'
+import { DegreeTocSidebar } from './DegreeToc'
 import { useScrollSpy, type TocSection } from './scrollSpy'
 
 /**
@@ -65,13 +65,6 @@ export function DegreeSubpageShell({
           current={crumb}
         />
       </div>
-
-      <DegreeTocBar
-        sections={sections}
-        current={current}
-        onNavigate={() => {}}
-        onOpen={() => {}}
-      />
 
       <div className="container mx-auto px-4 pb-16 pt-4 md:pt-6">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">

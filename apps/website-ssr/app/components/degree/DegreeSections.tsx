@@ -78,9 +78,9 @@ export function SectionShell({
     <section
       id={id}
       aria-labelledby={title ? `${id}-title` : undefined}
-      // Clears the site header (and the mobile section bar) on a jump
+      // Clears the site header on a jump
       className={cn(
-        'scroll-mt-32 lg:scroll-mt-24',
+        'scroll-mt-24',
         !first && 'mt-10 border-t border-border pt-8'
       )}
     >

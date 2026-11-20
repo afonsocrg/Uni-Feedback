@@ -5,7 +5,7 @@ import { userPreferences } from '~/utils/userPreferences'
 import { Breadcrumb } from '../common/Breadcrumb'
 import { PageHeading } from '../common/PageHeading'
 import { ReportErrorNote } from '../common/ReportErrorNote'
-import { DegreeTocBar, DegreeTocSidebar } from '../degree/DegreeToc'
+import { DegreeTocSidebar } from '../degree/DegreeToc'
 import { useScrollSpy, type TocSection } from '../degree/scrollSpy'
 
 /**
@@ -106,13 +106,6 @@ export function FacultyPageShell({
           current={crumb}
         />
       </div>
-
-      <DegreeTocBar<string>
-        sections={sections}
-        current={current}
-        onNavigate={onToc('mobile_sheet')}
-        onOpen={() => analytics.faculty.tocOpened({ facultySlug, page })}
-      />
 
       <div className="container mx-auto px-4 pb-16 pt-4 md:pt-6">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">

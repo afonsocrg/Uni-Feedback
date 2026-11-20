@@ -14,7 +14,7 @@ import type { CourseFeedback } from '~/components/feedback/cards/CoursePageFeedb
 import { analytics, type CourseSectionId } from '~/utils/analytics'
 import type { CrumbUniversity } from '~/utils/breadcrumbs'
 import { COURSE_SECTION_IDS, CourseReviews, type CourseContentField } from '.'
-import { DegreeTocBar, DegreeTocSidebar } from '../../degree/DegreeToc'
+import { DegreeTocSidebar } from '../../degree/DegreeToc'
 import {
   scrollToSection,
   useScrollSpy,
@@ -141,13 +141,6 @@ export function CourseDetailContent({
           currentName={course.name}
         />
       </div>
-
-      <DegreeTocBar<CourseSectionId>
-        sections={sections}
-        current={current}
-        onNavigate={onToc('mobile_sheet')}
-        onOpen={() => analytics.course.tocOpened({ courseId: course.id })}
-      />
 
       <div className="container mx-auto px-4 pb-16 pt-4 md:pt-6">
         <div className="mx-auto max-w-6xl lg:grid lg:grid-cols-[minmax(0,1fr)_13rem] lg:gap-12">
