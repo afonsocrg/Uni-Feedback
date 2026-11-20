@@ -6,6 +6,8 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { useLang } from '~/hooks'
+import { getAssetUrl } from '~/utils/assets'
+import { SchoolLogo } from '../SchoolLogo'
 import { applyPalette, readPalette } from './campusMapStyle'
 
 /**
@@ -30,6 +32,11 @@ import { applyPalette, readPalette } from './campusMapStyle'
  *
  * Items at the same spot (ISCTE's three schools) share one pin. An item
  * without coordinates is listed with its address and no pin.
+ *
+ * An item with a `logo` shows it instead of the dot, on its pin and in the
+ * list, so a school is recognised at a glance. Only the university page passes
+ * one: there every pin is a different faculty. On a faculty's own pages every
+ * campus would carry the same logo, so they keep the dot.
  */
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
@@ -51,6 +58,10 @@ export interface CampusMapItem {
   details?: ReactNode
   /** Its official site */
   website?: string | null
+  /** The school's square logo (a CDN path), shown instead of the dot */
+  logo?: string | null
+  /** Who the logo belongs to, for its initials when it has no image */
+  logoOwner?: { name: string; shortName: string }
 }
 
 const hasPin = (item: CampusMapItem) =>
@@ -140,13 +151,23 @@ export function CampusMap({
                   selected && 'bg-muted'
                 )}
               >
-                <MapPin
-                  aria-hidden="true"
-                  className={cn(
-                    'mt-0.5 size-4 shrink-0',
-                    hasItemPin ? 'text-primaryBlue' : 'text-muted-foreground'
-                  )}
-                />
+                {item.logoOwner ? (
+                  <SchoolLogo
+                    logo={item.logo ?? null}
+                    name={item.logoOwner.name}
+                    shortName={item.logoOwner.shortName}
+                    size="sm"
+                    className="size-7 rounded-md text-[10px]"
+                  />
+                ) : (
+                  <MapPin
+                    aria-hidden="true"
+                    className={cn(
+                      'mt-0.5 size-4 shrink-0',
+                      hasItemPin ? 'text-primaryBlue' : 'text-muted-foreground'
+                    )}
+                  />
+                )}
                 <span className="min-w-0">
                   <span className="block font-semibold text-foreground">
                     {item.title}
@@ -355,7 +376,7 @@ function CampusMapCanvas({
   // The pins only change when the data does, not on every parent render
   const pinSignature = items
     .filter(hasPin)
-    .map((i) => `${i.key}@${positionKey(i)}:${i.pinLabel}`)
+    .map((i) => `${i.key}@${positionKey(i)}:${i.pinLabel}:${i.logo ?? ''}`)
     .join('|')
 
   // Build the map once it is close to the viewport
@@ -413,10 +434,14 @@ function CampusMapCanvas({
         // One pin per spot: the first item there opens on click
         const bySpot = new Map<string, { marker: Marker; el: HTMLElement }>()
         const labelsAt = new Map<string, string[]>()
+        const logosAt = new Map<string, string[]>()
         for (const item of pinned) {
           const labels = labelsAt.get(positionKey(item)) ?? []
           if (!labels.includes(item.pinLabel)) labels.push(item.pinLabel)
           labelsAt.set(positionKey(item), labels)
+          const logos = logosAt.get(positionKey(item)) ?? []
+          if (item.logo && !logos.includes(item.logo)) logos.push(item.logo)
+          logosAt.set(positionKey(item), logos)
         }
         for (const item of pinned) {
           const spot = positionKey(item)
@@ -429,7 +454,28 @@ function CampusMapCanvas({
           el.type = 'button'
           el.className = 'campus-pin'
           el.setAttribute('aria-label', item.title)
-          el.innerHTML = `<span class="campus-pin-dot"></span><span class="campus-pin-label"></span>`
+          // The school's logo when it has one (a shared pin stacks up to
+          // three), the brand dot otherwise
+          const logos = logosAt.get(spot)!.slice(0, 3)
+          const mark = document.createElement('span')
+          if (logos.length > 0) {
+            mark.className = 'campus-pin-logos'
+            for (const logo of logos) {
+              const tile = document.createElement('span')
+              tile.className = 'campus-pin-logo'
+              const img = document.createElement('img')
+              img.src = getAssetUrl(logo)
+              img.alt = ''
+              tile.appendChild(img)
+              mark.appendChild(tile)
+            }
+          } else {
+            mark.className = 'campus-pin-dot'
+          }
+          el.appendChild(mark)
+          const label = document.createElement('span')
+          label.className = 'campus-pin-label'
+          el.appendChild(label)
           // A shared pin names everyone there: "ESPP · ISTA · IBS"
           el.querySelector('.campus-pin-label')!.textContent = labelsAt
             .get(spot)!

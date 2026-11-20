@@ -72,7 +72,9 @@ export function UniversityPageContent({ data }: { data: UniversityPageData }) {
       address: campusAddress(campus),
       latitude: campus.latitude,
       longitude: campus.longitude,
-      website: campus.url
+      website: campus.url,
+      logo: faculty.logo,
+      logoOwner: { name: faculty.name, shortName: faculty.shortName }
     }))
   )
   const topFaculty = [...faculties].sort(
