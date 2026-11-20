@@ -126,9 +126,10 @@ export function AskChatInput(props: AskChatInputProps) {
           aria-label={placeholder}
           maxLength={2000}
           // text-base below md: iOS zooms into any input under 16px on focus.
+          // The placeholder can be smaller, so a long course name fits on a phone.
           className={cn(
             'min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground',
-            size === 'default' && 'md:text-sm'
+            size === 'default' && 'placeholder:text-sm md:text-sm'
           )}
         />
         <Button

@@ -31,11 +31,11 @@ export function PageHeading({
       )}
       <div className="min-w-0">
         {eyebrow && (
-          <p className="mb-0.5 text-sm font-medium text-muted-foreground">
+          <p className="mb-0.5 text-xs font-medium text-muted-foreground sm:text-sm">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-balance text-2xl font-bold leading-tight text-foreground md:text-3xl">
+        <h1 className="text-balance text-xl font-bold leading-tight text-foreground sm:text-2xl md:text-3xl">
           {title}
         </h1>
         {children}

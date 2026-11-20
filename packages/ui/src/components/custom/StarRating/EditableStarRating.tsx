@@ -30,7 +30,12 @@ export function EditableStarRating({
   const displayValue = hoverValue ?? starRatingWithLabelProps.value
   const variant = hoverValue !== null ? 'muted' : 'default'
   const size = starRatingWithLabelProps.size || 'md'
-  const sizeClasses = { sm: 'text-lg', md: 'text-2xl', lg: 'text-3xl' }
+  const sizeClasses = {
+    sm: 'text-lg',
+    md: 'text-2xl',
+    lg: 'text-3xl',
+    'sm-md': 'text-lg sm:text-2xl'
+  }
 
   return (
     <div className="relative" onMouseLeave={() => setHoverValue(null)}>

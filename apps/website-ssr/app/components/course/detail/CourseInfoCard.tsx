@@ -156,12 +156,15 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
           title={course.name}
         >
           {course.subtitleName && (
-            <p lang="en" className="mt-0.5 text-base text-muted-foreground">
+            <p
+              lang="en"
+              className="mt-0.5 text-sm text-muted-foreground sm:text-base"
+            >
               {course.subtitleName}
             </p>
           )}
           {/* Identity and actions */}
-          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:gap-x-4 sm:text-sm">
             <span className="text-muted-foreground font-medium">
               {course.acronym}
             </span>
@@ -205,12 +208,12 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
         )}
 
         {/* Course facts, as chips like the degree page's */}
-        <ul className="mt-4 flex flex-wrap gap-2">
+        <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-4 sm:gap-2">
           {facts.map((fact) => (
             <li
               key={fact.label}
               className={cn(
-                'whitespace-nowrap rounded-full px-3 py-1 text-sm',
+                'whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs sm:px-3 sm:py-1 sm:text-sm',
                 fact.className ?? 'bg-muted text-foreground'
               )}
             >
@@ -222,12 +225,12 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
 
       <div>
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8 mt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-8 mt-5 sm:mt-6">
           {/* Feedback Stat */}
           <div className="flex items-start gap-2">
-            <Star className="size-5 mt-0.5 text-muted-foreground flex-shrink-0" />
+            <Star className="size-4 mt-0.5 text-muted-foreground flex-shrink-0 sm:size-5" />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-foreground">
+              <div className="text-xs font-medium text-foreground sm:text-sm">
                 {t('info.overall_label')}
               </div>
               {hasFeedback ? (
@@ -238,7 +241,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
                     className="flex-1 min-w-0"
                   />
                   <div className="flex flex-col items-center gap-0.5 flex-shrink-0 w-24">
-                    <span className="text-3xl font-semibold leading-none tabular-nums">
+                    <span className="text-2xl font-semibold leading-none tabular-nums sm:text-3xl">
                       {averageRating.toFixed(1)}
                     </span>
                     <StarRating value={averageRating} showHalfStars size="sm" />
@@ -259,9 +262,9 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
 
           {/* Workload Stat */}
           <div className="flex items-start gap-2">
-            <Clock className="size-5 mt-0.5 text-muted-foreground flex-shrink-0" />
+            <Clock className="size-4 mt-0.5 text-muted-foreground flex-shrink-0 sm:size-5" />
             <div className="flex-1 min-w-0">
-              <div className="text-sm font-medium text-foreground">
+              <div className="text-xs font-medium text-foreground sm:text-sm">
                 {t('info.workload_label')}
               </div>
               {averageWorkload ? (
@@ -289,7 +292,7 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
         </div>
 
         {/* Primary CTA */}
-        <div className="mt-6 flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+        <div className="mt-5 flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch sm:mt-6">
           <Button asChild className="text-white max-sm:w-full">
             <Link
               to={reviewFormUrl}

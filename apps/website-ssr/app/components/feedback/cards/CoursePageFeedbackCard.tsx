@@ -1,6 +1,6 @@
 import { Button, StarRating, WorkloadRatingDisplay } from '@uni-feedback/ui'
 import { getRelativeTime } from '@uni-feedback/utils'
-import { Flag, GraduationCap, Pencil } from 'lucide-react'
+import { Dumbbell, Flag, GraduationCap, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -12,7 +12,7 @@ import {
   Tooltip
 } from '~/components'
 import { useLang, useWorkloadLabel } from '~/hooks'
-import { getTruncatedText, hasText } from '~/lib/textUtils'
+import { hasText } from '~/lib/textUtils'
 import { cn } from '~/utils'
 import { analytics } from '~/utils/analytics'
 import { getFeedbackEditPath } from '~/utils/i18n-routes'
@@ -54,9 +54,13 @@ export function CoursePageFeedbackCard({
   const cardRef = useRef<HTMLDivElement>(null)
   const hasBeenViewedRef = useRef(false)
 
-  const characterLimit = 600
   const comment = hasText(feedback.comment) ? feedback.comment : null
-  const isLongComment = comment && comment.length > characterLimit
+  const commentRef = useRef<HTMLDivElement>(null)
+  // Whether the clamped comment hides anything. Until measured on the client,
+  // a length guess, so the server render rarely has to add or drop the button.
+  const [isLongComment, setIsLongComment] = useState(
+    (comment?.length ?? 0) > 300
+  )
   const relativeTime = feedback.createdAt
     ? getRelativeTime(new Date(feedback.createdAt), lang)
     : ''
@@ -80,6 +84,19 @@ export function CoursePageFeedbackCard({
       }, 3000)
     }
   }, [feedback.id, feedbackAnchorId])
+
+  // The clamp is in lines, and lines depend on the width, so measure whether
+  // the collapsed comment overflows, and again whenever the card resizes.
+  useEffect(() => {
+    const el = commentRef.current
+    if (!el || isExpanded) return
+    const measure = () =>
+      setIsLongComment(el.scrollHeight > el.clientHeight + 1)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [comment, isExpanded])
 
   // Track when feedback item becomes visible (intersection observer)
   useEffect(() => {
@@ -114,9 +131,15 @@ export function CoursePageFeedbackCard({
       // The badge hugs its label, but the box holding it is fixed once the row
       // is horizontal, so the degree chip starts at the same x on every card.
       // 176px clears the widest label ("Muito pesada", 162px).
-      className="inline-flex items-center px-3 py-1 text-xs text-muted-foreground font-medium sm:w-44"
+      className="inline-flex items-center py-1 text-xs text-muted-foreground font-medium sm:w-44 sm:px-3"
     >
-      <span className="mr-1">{t('card.workload_prefix')}</span>
+      {/* The dumbbell, as on the course list, stands in for "Carga:". The
+          word stays for screen readers. */}
+      <Dumbbell
+        aria-hidden="true"
+        className="mr-1.5 size-3.5 shrink-0 text-muted-foreground/60"
+      />
+      <span className="sr-only">{t('card.workload_prefix')}</span>
       <WorkloadRatingDisplay
         rating={feedback.workloadRating}
         label={workloadLabel(feedback.workloadRating)}
@@ -183,17 +206,17 @@ export function CoursePageFeedbackCard({
         'hover:shadow-[0px_6px_24px_rgba(0,0,0,0.08)] transition-all duration-500',
         // A rating-only card is a single row of chips, so it drops the footer
         // actions and the padding that a comment would need.
-        comment ? 'p-6 mb-6' : 'px-6 py-4 mb-3',
+        comment ? 'p-4 mb-4 sm:p-5' : 'px-4 py-3 mb-3 sm:px-5',
         isHighlighted &&
           'ring-2 ring-primaryBlue ring-offset-2 shadow-[0px_8px_32px_rgba(35,114,159,0.15)]'
       )}
     >
       {/* Header with rating and date */}
-      <div className={comment ? 'mb-6' : ''}>
+      <div className={comment ? 'mb-3' : ''}>
         {comment ? (
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <StarRating value={feedback.rating} />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 sm:gap-x-3">
+              <StarRating value={feedback.rating} size="sm-md" />
               {workload}
               {degreeChip}
             </div>
@@ -208,7 +231,7 @@ export function CoursePageFeedbackCard({
               'sm:flex sm:flex-wrap sm:items-center sm:gap-x-3'
             )}
           >
-            <StarRating value={feedback.rating} />
+            <StarRating value={feedback.rating} size="sm-md" />
             {workload && (
               <div className="col-start-2 row-start-1 justify-self-end sm:col-start-auto sm:row-start-auto sm:justify-self-auto">
                 {workload}
@@ -236,20 +259,21 @@ export function CoursePageFeedbackCard({
 
       {/* Comment section */}
       {comment && (
-        <div className="prose prose-sm max-w-none text-foreground leading-relaxed">
-          <div className="transition-all duration-300 ease-in-out">
-            <FeedbackMarkdown>
-              {isLongComment && !isExpanded
-                ? getTruncatedText(comment, characterLimit) + '...'
-                : comment}
-            </FeedbackMarkdown>
+        <div className="max-w-none text-sm leading-relaxed text-foreground sm:text-base">
+          {/* Collapsed by lines, fewer on phones where a line holds less. The
+              full text is always in the page, so search engines read it all. */}
+          <div
+            ref={commentRef}
+            className={cn(!isExpanded && 'line-clamp-5 sm:line-clamp-7')}
+          >
+            <FeedbackMarkdown>{comment}</FeedbackMarkdown>
           </div>
           {isLongComment && (
             <Button
               variant="link"
               size="sm"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="mt-3 p-0 h-auto text-sm"
+              className="mt-1 p-0 h-auto text-sm"
             >
               {isExpanded ? t('card.show_less') : t('card.show_more')}
             </Button>
@@ -261,7 +285,7 @@ export function CoursePageFeedbackCard({
           on a review with no comment, so rating-only cards omit it. */}
       {comment && (
         <>
-          <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
+          <div className="mt-3 pt-2 border-t border-border flex items-center justify-between">
             <HelpfulVoteButton
               feedbackId={feedback.id}
               initialVoteCount={feedback.helpfulVoteCount}

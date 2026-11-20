@@ -1,7 +1,8 @@
 export interface StarRatingProps {
   value: number
   variant?: 'default' | 'muted'
-  size?: 'sm' | 'md' | 'lg'
+  /** `sm-md`: `sm` on phones, `md` from the `sm` breakpoint up. */
+  size?: 'sm' | 'md' | 'lg' | 'sm-md'
   showHalfStars?: boolean
 }
 
@@ -11,7 +12,12 @@ export function StarRating({
   size = 'md',
   showHalfStars = false
 }: StarRatingProps) {
-  const sizeClasses = { sm: 'text-lg', md: 'text-2xl', lg: 'text-3xl' }
+  const sizeClasses = {
+    sm: 'text-lg',
+    md: 'text-2xl',
+    lg: 'text-3xl',
+    'sm-md': 'text-lg sm:text-2xl'
+  }
 
   // Round to nearest 0.5 if half stars enabled, otherwise round to integer
   const displayValue = showHalfStars
