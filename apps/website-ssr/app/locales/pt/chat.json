@@ -46,6 +46,8 @@
   "ask_about": "Perguntar sobre {{name}}",
   "chat_prompt": "ou pergunta ao Chat IA",
   "chat_no_results": "Pergunta ao Chat IA",
+  "list_end_text": "Não sabes qual escolher?",
+  "list_end_link": "Pergunta ao Chat IA",
   "scoped_to": "Sobre {{name}}",
   "empty_title_scoped": "O que queres saber sobre {{name}}?",
   "resting_title": "O chat está a descansar",

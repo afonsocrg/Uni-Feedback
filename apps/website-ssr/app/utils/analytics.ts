@@ -1094,6 +1094,8 @@ export const analytics = {
       label: string
       optionCount: number
       expanded: boolean
+      /** Folded during a search or filter, where pools start open */
+      filtered: boolean
     }) => trackEvent('degree_courses_pool_toggled', props),
 
     degreeCoursesPlanInfoOpened: (props: {
@@ -1781,6 +1783,7 @@ export const analytics = {
         | 'landing_inline'
         | 'degree_page'
         | 'degree_page_prompt'
+        | 'degree_page_list_end'
         | 'faq'
         | 'faculty_page'
         | 'direct'

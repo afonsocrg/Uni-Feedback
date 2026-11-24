@@ -413,6 +413,17 @@ export function PlanCourseList({
   // Pools opened or closed by hand, per slot ("1:12:345"): a pool shows in every
   // slot it's open to, and opening it in one doesn't unfold the others
   const [toggled, setToggled] = useState<Map<string, boolean>>(new Map())
+  // The same, while a search or filter is on, kept apart so a pool closed while
+  // browsing doesn't hide a match. It starts over on every new search, filter
+  // or sort (each is a new `listing`), which opens the matching pools again.
+  const [filteredToggled, setFilteredToggled] = useState<Map<string, boolean>>(
+    new Map()
+  )
+  const [toggledFor, setToggledFor] = useState(listing)
+  if (toggledFor !== listing) {
+    setToggledFor(listing)
+    setFilteredToggled(new Map())
+  }
 
   const entryRow = (
     entry: ListedEntry,
@@ -435,6 +446,10 @@ export function PlanCourseList({
           planSection={isOption ? 'pool_option' : 'course'}
           hideOptionalTag={isOption}
           filtered={listing.filtering}
+          trailing={
+            entry.ects !== null &&
+            t('degree_page.plan.ects', { value: fmt(entry.ects) })
+          }
         />
       )
     // No page here (a dissertation, an option at another school): just its name
@@ -461,14 +476,19 @@ export function PlanCourseList({
   }
 
   /**
-   * A choice: its name and its (?) (what it asks for, how it works) on a
-   * dashed header (the plan's mark for a choice), then its options, scrolling inside the box. Full
-   * width (a pool with no fixed semester), the options run in two columns.
+   * A choice: a row of the listing like a fixed course's (same height,
+   * divider and hover), with its name, its (?) (what it asks for, how it
+   * works) and how many options it has where a course's ECTS would be. Its
+   * options run below, indented (no rule: the indent says enough), scrolling inside
+   * it. Not a box: as a card (a dashed one, then a rounded one) it read as a
+   * different kind of thing from the rows around it. Full width (a pool with
+   * no fixed semester), the options run in two columns.
    *
    * It folds to its header. Browsing, it starts closed next to fixed courses
    * (a semester reads as its courses plus "and one of these"), and open when
    * the slot holds only choices (MEIC's 1st year), where closed pools would be
-   * all there is. Filtering, the pools left are those with a match: open.
+   * all there is. Filtering, the pools left are those with a match: they
+   * start open, and still fold by hand (see `filteredToggled`).
    * Closed, the options stay in the page, only hidden, for search engines.
    */
   const poolBox = (
@@ -477,25 +497,29 @@ export function PlanCourseList({
     wide: boolean
   ) => {
     const key = `${slot.key}:${item.id}`
-    const isOpen = listing.filtering
-      ? true
-      : (toggled.get(key) ?? slot.courses.length === 0)
+    const [byHand, setByHand] = listing.filtering
+      ? [filteredToggled, setFilteredToggled]
+      : [toggled, setToggled]
+    const isOpen =
+      byHand.get(key) ?? (listing.filtering || slot.courses.length === 0)
     const toggle = () => {
-      if (listing.filtering) return
-      setToggled((prev) => new Map(prev).set(key, !isOpen))
+      setByHand((prev) => new Map(prev).set(key, !isOpen))
       onPoolToggled(item, !isOpen)
     }
+    const optionCount = groups.reduce(
+      (sum, group) => sum + group.entries.length,
+      0
+    )
+    // A line above unless it opens the slot, where the semester heading's
+    // own line already sits
+    const afterRows = slot.courses.length > 0 || slot.pools[0]?.item !== item
     return (
-      <div
-        key={item.id}
-        className="mt-4 rounded-lg border border-dashed border-muted-foreground/40"
-      >
+      <div key={item.id} className={cn(afterRows && 'border-t border-border')}>
         <div
           onClick={toggle}
           className={cn(
-            'flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 px-3 py-2',
-            !listing.filtering && 'cursor-pointer',
-            isOpen && 'border-b border-dashed border-muted-foreground/40'
+            'flex cursor-pointer items-center justify-between gap-3 px-3 py-3 transition-colors hover:bg-muted/50',
+            isOpen && 'border-b border-border'
           )}
         >
           <h4 className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
@@ -504,8 +528,7 @@ export function PlanCourseList({
             <button
               type="button"
               aria-expanded={isOpen}
-              disabled={listing.filtering}
-              className="flex min-w-0 cursor-pointer items-center gap-1 text-left disabled:cursor-default"
+              className="flex min-w-0 cursor-pointer items-center gap-1 text-left"
             >
               <ChevronRight
                 aria-hidden="true"
@@ -546,10 +569,13 @@ export function PlanCourseList({
               />
             </span>
           </h4>
+          <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+            {t('degree_courses.pool_option_count', { count: optionCount })}
+          </span>
         </div>
         <div
           className={cn(
-            'max-h-[28rem] overflow-y-auto overscroll-contain',
+            'ml-3 max-h-[28rem] overflow-y-auto overscroll-contain md:ml-4',
             wide && 'md:grid md:grid-cols-2 md:gap-x-6',
             !isOpen && 'hidden md:hidden'
           )}

@@ -46,6 +46,8 @@
   "ask_about": "Ask about {{name}}",
   "chat_prompt": "or ask the AI Chat",
   "chat_no_results": "Ask the AI Chat",
+  "list_end_text": "Not sure which to pick?",
+  "list_end_link": "Ask the AI Chat",
   "scoped_to": "About {{name}}",
   "empty_title_scoped": "What do you want to know about {{name}}?",
   "resting_title": "The chat is resting",

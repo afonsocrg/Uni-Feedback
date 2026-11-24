@@ -23,9 +23,13 @@ import { cn } from '~/utils'
  * them from `md` up.
  *
  * `suffix` follows the title in the same line of text, small and muted (a
- * course's acronym), wrapping with it; `quiet` sets the title in the regular weight, and a step
- * smaller on phones, for long listings where big bold names on every row
- * compete with the section headings.
+ * course's acronym), wrapping with it; `quiet` sets the title in the regular
+ * weight at `text-sm`, for long listings where big bold names on every row
+ * compete with the section headings. It was `text-base` from `md` up until
+ * 2026-11-24, which outranked the pool and semester headings above it.
+ *
+ * `trailing` sits at the right end of the columns' line, small and muted (a
+ * course's ECTS in a curricular plan): a fact to have at hand, not to compare.
  */
 export function ListingRow({
   href,
@@ -36,6 +40,7 @@ export function ListingRow({
   suffix,
   quiet = false,
   footnote,
+  trailing,
   children
 }: {
   href: string
@@ -46,13 +51,19 @@ export function ListingRow({
   suffix?: ReactNode
   quiet?: boolean
   footnote?: ReactNode
+  trailing?: ReactNode
   children: ReactNode
 }) {
+  const trailingCell = trailing && (
+    <span className="ml-auto shrink-0 whitespace-nowrap text-xs tabular-nums text-muted-foreground">
+      {trailing}
+    </span>
+  )
   const titleLine = (
     <span
       className={cn(
         'min-w-0 break-words text-foreground',
-        quiet ? 'text-sm font-normal md:text-base' : 'font-medium'
+        quiet ? 'text-sm font-normal' : 'font-medium'
       )}
     >
       {title}
@@ -77,15 +88,20 @@ export function ListingRow({
       {stacked ? (
         <>
           {titleLine}
-          <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
-            {/* The columns first, so the ratings line up whether a row has
-                tags or not */}
-            <div className="md:order-first">{children}</div>
-            {meta && (
-              <div className="flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
-                {meta}
-              </div>
-            )}
+          {/* On phones the trailing cell lines up with the columns (the first
+              of the stacked lines), from md up with the one line */}
+          <div className="flex items-start gap-3 md:items-center">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
+              {/* The columns first, so the ratings line up whether a row has
+                  tags or not */}
+              <div className="md:order-first">{children}</div>
+              {meta && (
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5 empty:hidden">
+                  {meta}
+                </div>
+              )}
+            </div>
+            {trailingCell}
           </div>
           {footnote}
         </>
@@ -101,6 +117,7 @@ export function ListingRow({
             {footnote}
           </div>
           {children}
+          {trailingCell}
         </>
       )}
     </a>

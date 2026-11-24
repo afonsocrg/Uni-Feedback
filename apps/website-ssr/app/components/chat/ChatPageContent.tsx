@@ -43,6 +43,7 @@ interface ChatPageContentProps {
     | 'landing_inline'
     | 'degree_page'
     | 'degree_page_prompt'
+    | 'degree_page_list_end'
     | 'faq'
     | 'faculty_page'
     | 'direct'

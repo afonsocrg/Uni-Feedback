@@ -32,7 +32,8 @@ export function CourseRow({
   note,
   planSection,
   filtered,
-  hideOptionalTag = false
+  hideOptionalTag = false,
+  trailing
 }: CourseListingEntry & {
   positionInList: number
   stacked?: boolean
@@ -41,6 +42,8 @@ export function CourseRow({
   filtered?: boolean
   /** Inside a pool, which already says the course is a choice */
   hideOptionalTag?: boolean
+  /** Right of the ratings, muted: the course's ECTS in a curricular plan */
+  trailing?: ReactNode
 }) {
   const { t } = useTranslation('browse')
   const workloadLabel = useWorkloadLabel()
@@ -67,6 +70,7 @@ export function CourseRow({
       }}
       title={course.name}
       stacked={stacked}
+      trailing={trailing}
       // The acronym after the name, muted: students say "CDI", and search it
       suffix={course.acronym}
       quiet

@@ -40,6 +40,7 @@ export default function ChatPage() {
     'landing_inline',
     'degree_page',
     'degree_page_prompt',
+    'degree_page_list_end',
     'faq',
     'faculty_page'
   ] as const
@@ -77,6 +78,7 @@ function sourceToContext(
   if (
     source === 'degree_page' ||
     source === 'degree_page_prompt' ||
+    source === 'degree_page_list_end' ||
     source === 'faq'
   )
     return 'degree_page'

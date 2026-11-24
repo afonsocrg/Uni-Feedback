@@ -23,7 +23,7 @@ import type { DegreePlanData, PlanItem } from '~/lib/degreePlan.server'
 import { cn, insensitiveMatch } from '~/utils'
 import { analytics } from '~/utils/analytics'
 import { loadCourseFilters, saveCourseFilters } from '~/utils/filterStorage'
-import { AskChatButton } from './chat/AskChatButton'
+import { AskChatButton, AskChatLink } from './chat/AskChatButton'
 import { FilterChip, type FilterOption } from './common/FilterChip'
 import { FilterRow } from './common/FilterRow'
 import { InfoPopover } from './common/InfoPopover'
@@ -728,17 +728,6 @@ export function DegreeCoursesBrowser({
       >
         <div className="flex items-center gap-1">
           <SearchInput
-            trailing={
-              <AskChatButton
-                name={degree.acronym}
-                degreeId={degree.id}
-                source="degree_page"
-                variant="ghost"
-                size="sm"
-                compact
-                label={t('chat_prompt', { ns: 'chat' })}
-              />
-            }
             value={searchQuery}
             onChange={setSearchQuery}
             placeholder={t('degree_page.search_placeholder')}
@@ -966,7 +955,8 @@ export function DegreeCoursesBrowser({
                         itemId: item.id,
                         label: item.label ?? '',
                         optionCount: item.options.length,
-                        expanded
+                        expanded,
+                        filtered: planListing.filtering
                       })
                   }}
                 />
@@ -1048,7 +1038,16 @@ export function DegreeCoursesBrowser({
         </div>
       )}
 
-      <div className="mt-6">
+      <div className="mt-6 space-y-2">
+        {/* The chat, for a student who read the list and still can't decide.
+            It sat inside the search field until 2026-11-24 (see AskChatLink) */}
+        <AskChatLink
+          name={degree.acronym}
+          degreeId={degree.id}
+          source="degree_page_list_end"
+          text={t('list_end_text', { ns: 'chat' })}
+          linkLabel={t('list_end_link', { ns: 'chat' })}
+        />
         <MissingItemNote
           text={t('degree_page.missing_course')}
           linkLabel={t('degree_page.request_link')}

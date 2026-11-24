@@ -371,6 +371,8 @@
     "track_any": "All tracks",
     "plan_info": "How the plan works",
     "pool_info": "How it works: {{name}}",
+    "pool_option_count_one": "{{count}} option",
+    "pool_option_count_other": "{{count}} options",
     "other_courses": "Other courses",
     "other_courses_hint": "Courses of this degree that aren't in its current curricular plan.",
     "also_in": "Also in {{slots}}",
