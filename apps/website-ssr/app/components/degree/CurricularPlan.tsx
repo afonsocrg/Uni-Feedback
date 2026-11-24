@@ -446,7 +446,7 @@ export function CurricularPlan({
                   </div>
                 )}
                 {item.options.length > 0 ? (
-                  <div className="max-h-96 overflow-y-auto overscroll-contain">
+                  <div className="max-h-96 overflow-y-auto">
                     <EntryList
                       entries={item.options}
                       fmt={fmt}
@@ -1000,7 +1000,7 @@ function PoolPanel({
           <Markdown>{item.description}</Markdown>
         </div>
       )}
-      <div className="mt-3 max-h-72 overflow-y-auto overscroll-contain rounded-md bg-card px-3 py-2">
+      <div className="mt-3 max-h-72 overflow-y-auto rounded-md bg-card px-3 py-2">
         {item.options.length > 0 ? (
           <EntryList
             entries={item.options}

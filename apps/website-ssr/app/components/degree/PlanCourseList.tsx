@@ -575,7 +575,7 @@ export function PlanCourseList({
         </div>
         <div
           className={cn(
-            'ml-3 max-h-[28rem] overflow-y-auto overscroll-contain md:ml-4',
+            'ml-3 max-h-[28rem] overflow-y-auto md:ml-4',
             wide && 'md:grid md:grid-cols-2 md:gap-x-6',
             !isOpen && 'hidden md:hidden'
           )}
