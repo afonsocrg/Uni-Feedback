@@ -263,6 +263,21 @@ export function usePlanListing({
       })
     }
 
+    // A pool grouped by track (FCUL MEI's options by área) is one list here:
+    // the track filter does that job, a course of two áreas would show twice,
+    // and filtered by one área its courses sat under another's name
+    const trackNames = new Set(plan.tracks.map((track) => track.name))
+    const optionsOf = (item: PlanItem): PlanEntry[] => {
+      const seen = new Set<string>()
+      return item.options.flatMap((entry) => {
+        if (!entry.group || !trackNames.has(entry.group)) return [entry]
+        const key = entryKey(entry)
+        if (seen.has(key)) return []
+        seen.add(key)
+        return [{ ...entry, group: null }]
+      })
+    }
+
     const shown = new Set<string>()
     let position = 0
     let count = 0
@@ -331,7 +346,7 @@ export function usePlanListing({
           // activities, an unpublished list, FLUL's options at other schools)
           // has nothing to rate or compare: it stays on the degree page's plan
           if (!item.options.some((option) => option.course !== null)) return []
-          const groups = groupEntries(item.options)
+          const groups = groupEntries(optionsOf(item))
             .map((group) => ({
               label: group.label,
               entries: number(
@@ -522,7 +537,7 @@ export function PlanCourseList({
             isOpen && 'border-b border-border'
           )}
         >
-          <h4 className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
+          <h4 className="flex min-w-0 items-center gap-1.5 text-sm text-foreground">
             {/* The header is the toggle; the button gives it a keyboard stop
                 and its state (a click on it bubbles to the header) */}
             <button
@@ -540,7 +555,7 @@ export function PlanCourseList({
               <span className="min-w-0">
                 {item.label}
                 {spansYears(item) && (
-                  <span className="ml-1.5 text-xs font-normal italic text-muted-foreground">
+                  <span className="ml-1.5 text-xs italic text-muted-foreground">
                     ({yearsNote(item)})
                   </span>
                 )}

@@ -295,8 +295,6 @@
         "minor": "Minors",
         "path": "Paths"
       },
-      "track_courses_one": "{{count}} course",
-      "track_courses_other": "{{count}} courses",
       "track_min_courses_one": "min. {{count}} course",
       "track_min_courses_other": "min. {{count}} courses",
       "track_min_ects": "min. {{value}} ECTS",

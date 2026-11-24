@@ -295,8 +295,6 @@
         "minor": "Minors",
         "path": "Percursos"
       },
-      "track_courses_one": "{{count}} cadeira",
-      "track_courses_other": "{{count}} cadeiras",
       "track_min_courses_one": "mín. {{count}} cadeira",
       "track_min_courses_other": "mín. {{count}} cadeiras",
       "track_min_ects": "mín. {{value}} ECTS",

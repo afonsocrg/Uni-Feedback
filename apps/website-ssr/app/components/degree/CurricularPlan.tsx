@@ -56,9 +56,6 @@ import {
  */
 const PLAN_LAYOUT = 'list' as 'list' | 'blocks'
 const LANE_ECTS_PER_LINE = 15
-/** Plan texts are markdown; a one-line summary inside a button takes it plain */
-const plainText = (markdown: string) =>
-  markdown.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/\*\*|__/g, '')
 const ROW_ECTS_PER_LINE = 30
 
 /**
@@ -843,8 +840,9 @@ function EntryName({
  * Minors, 700 courses), or a shorter one split in several groups that are
  * alternatives (LT's "Cultura da Língua A" by language, MEEC's areas), where a
  * student only reads their own. Two groups of a short list (NOVA IMS's
- * "Optativas") stay open. A group of one course never folds: it would hide a
- * single row behind a tap.
+ * "Optativas") stay open. When they fold, every group folds, a group of one
+ * course too (with only a name and no chevron, it read as a course: FCUL's
+ * ramo options next to its minors), and all start closed.
  */
 const FOLD_GROUPS_OVER = 20
 const FOLD_MANY_GROUPS = { over: 10, groups: 3 }
@@ -855,7 +853,8 @@ function EntryList<T extends PlanEntry>({
   onCourseClick,
   onGroupToggle,
   noteOf,
-  compact = false
+  compact = false,
+  quietGroups = false
 }: {
   entries: T[]
   fmt: (n: number) => string
@@ -864,6 +863,12 @@ function EntryList<T extends PlanEntry>({
   noteOf?: (entry: T) => string | null
   /** Name and ECTS only, like the phone list's own rows */
   compact?: boolean
+  /**
+   * Group names as plain small labels, not uppercase eyebrows: inside a track
+   * ("Nucleares", "Livres"), right under its name, an eyebrow read as a new
+   * section of the page
+   */
+  quietGroups?: boolean
 }) {
   const { t } = useTranslation('browse')
   const groups = groupEntries(entries)
@@ -887,8 +892,7 @@ function EntryList<T extends PlanEntry>({
   return (
     <ul className="text-sm">
       {groups.map((group, gi) => {
-        const foldsGroup =
-          folds && group.label !== null && group.entries.length > 1
+        const foldsGroup = folds && group.label !== null
         const isOpen = !foldsGroup || openGroups.has(gi)
         return (
           <Fragment key={gi}>
@@ -918,15 +922,15 @@ function EntryList<T extends PlanEntry>({
                     </span>
                   </button>
                 </li>
-              ) : folds ? (
-                // A group of one among folded groups: its name as a row like
-                // theirs (no chevron, nothing to open), its course under it
-                <li className="flex items-center gap-1 border-b border-border py-1.5 text-sm text-foreground">
-                  <span aria-hidden="true" className="size-3.5 shrink-0" />
-                  {group.label} ({group.entries.length})
-                </li>
               ) : (
-                <li className="pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground first:pt-0">
+                <li
+                  className={cn(
+                    'pb-1 pt-3 text-xs text-muted-foreground first:pt-0',
+                    quietGroups
+                      ? 'font-medium'
+                      : 'font-semibold uppercase tracking-wide'
+                  )}
+                >
                   {group.label}
                 </li>
               ))}
@@ -1062,9 +1066,9 @@ function Tracks({
     tracks.some((track) => track.kind === kind)
   )
   const meta = (track: PlanTrack) =>
+    // No count of the track's courses: next to "mín. 30 ECTS" it read as the
+    // number of courses to take
     [
-      track.courses.length > 0 &&
-        t('degree_page.plan.track_courses', { count: track.courses.length }),
       track.coursesMin !== null &&
         t('degree_page.plan.track_min_courses', { count: track.coursesMin }),
       track.ectsMin !== null &&
@@ -1138,7 +1142,7 @@ function Tracks({
                           }}
                           className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 py-2.5 text-left"
                         >
-                          <span className="flex items-center gap-1 text-sm font-semibold text-foreground">
+                          <span className="flex items-center gap-1 text-sm text-foreground">
                             <ChevronRight
                               aria-hidden="true"
                               className={cn(
@@ -1151,14 +1155,18 @@ function Tracks({
                           <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
                             {meta(track)}
                           </span>
-                          {track.description && !isOpen && (
-                            <span className="col-span-2 line-clamp-1 text-sm text-muted-foreground">
-                              {plainText(track.description)}
-                            </span>
-                          )}
                         </button>
+                        {/* The description shows only once a track is open: as
+                            a line under every closed name it repeated itself
+                            down the list (FCUL's minors) */}
+                        {/* On a rule from the track's chevron, as an open
+                            group in a pool's list: the track's courses read
+                            as its content, not as more rows of the list */}
                         <div
-                          className={cn('space-y-2 pb-3', !isOpen && 'hidden')}
+                          className={cn(
+                            'mb-3 ml-[7px] space-y-2 border-l border-border pl-4',
+                            !isOpen && 'hidden'
+                          )}
                         >
                           {track.description && (
                             <div className="text-sm text-muted-foreground">
@@ -1178,6 +1186,7 @@ function Tracks({
                               onGroupToggle={onGroupToggle}
                               // Same rows as the plan's own lists
                               compact
+                              quietGroups
                               noteOf={
                                 marksMandatory(track)
                                   ? (entry) =>
