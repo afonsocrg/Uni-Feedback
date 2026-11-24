@@ -2,10 +2,11 @@ import type { DegreeType, Faculty } from '@uni-feedback/db/schema'
 import { DEGREE_TYPES } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { ArrowRight } from 'lucide-react'
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
-import { useLang } from '~/hooks'
+import { useDebounce, useLang } from '~/hooks'
+import { insensitiveMatch } from '~/utils'
 import { analytics } from '~/utils/analytics'
 import { getFacultyTypePath, isFacultyTypePage } from '~/utils/facultyTypePages'
 import {
@@ -15,6 +16,7 @@ import {
 } from '~/utils/i18n-routes'
 import { LocalizedText } from '../common/LocalizedText'
 import { OfficialLinks } from '../common/OfficialLinks'
+import { SearchInput } from '../common/SearchInput'
 import { ToggleChip } from '../common/ToggleChip'
 import type { FaqItem } from '../degree/content'
 import {
@@ -46,22 +48,20 @@ import {
 import { useFeeText } from './fees'
 import type { FacultyDegree, FacultyHubData } from './types'
 
-/**
- * A type with more degrees than this lists only this many, the most reviewed
- * (the loader sorts by feedback), ending in a "Ver mais N" link to its type
- * page. A type with no page of its own (`other`) is listed in full.
- */
-const MAX_TYPE_DEGREES = 8
-
 /** Query param holding the selected degree-type chip on the hub */
 export const TYPE_PARAM = 'type'
 
+/** The chip that lists every type at once, the default (no param) */
+const ALL_TYPES = 'all'
+type TypeChoice = DegreeType | typeof ALL_TYPES
+
 /**
  * The faculty hub (`/ist`), prds/content_rich_pages.md "Faculty": what the
- * faculty is, then the degree table (what students come for), one table per
- * type behind chips, each capped and linking to its type page; then the
- * courses students talk about, campuses, FAQ and related links. Every section
- * renders only with data. No search box: the type pages list every degree.
+ * faculty is, then the degree table (what students come for): every degree,
+ * most reviewed first, in a box that scrolls, narrowed by a type chip ("Todos"
+ * by default) and a search on name or acronym (in the browser, over the rows
+ * the loader sent); then the courses students talk about, campuses, FAQ and
+ * related links. Every section renders only with data.
  */
 export function FacultyHubContent({
   faculty,
@@ -84,18 +84,20 @@ export function FacultyHubContent({
     [degrees]
   )
   // The chip lives in the URL (`/ist?type=minor`), not in state: it survives
-  // the back button from a degree, renders on the server (no flash of the
-  // first type) and can be shared. The first type is the default, so it has
-  // no param. A query, not a path: `/ist/minors` is the full type page.
+  // the back button from a degree, renders on the server (no flash of another
+  // type) and can be shared. "Todos" is the default, so it has no param. A
+  // query, not a path: `/ist/minors` is the full type page.
   const [searchParams, setSearchParams] = useSearchParams()
   const typeParam = searchParams.get(TYPE_PARAM)
-  const activeType =
-    types.find((type) => type === typeParam) ?? types[0] ?? null
-  const selectType = (type: DegreeType) => {
+  const activeType: TypeChoice =
+    types.length > 1
+      ? (types.find((type) => type === typeParam) ?? ALL_TYPES)
+      : ALL_TYPES
+  const selectType = (type: TypeChoice) => {
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev)
-        if (type === types[0]) next.delete(TYPE_PARAM)
+        if (type === ALL_TYPES) next.delete(TYPE_PARAM)
         else next.set(TYPE_PARAM, type)
         return next
       },
@@ -105,6 +107,39 @@ export function FacultyHubContent({
 
   const count = (type: DegreeType) =>
     degrees.filter((d) => d.type === type).length
+
+  // The search narrows the rows already here: no request, no URL
+  const [query, setQuery] = useState('')
+  const shownDegrees = useMemo(
+    () =>
+      degrees.filter(
+        (d) =>
+          (activeType === ALL_TYPES || d.type === activeType) &&
+          insensitiveMatch(`${d.name} ${d.acronym}`, query.trim())
+      ),
+    [degrees, activeType, query]
+  )
+
+  // Fire once the query settles. Resetting on an empty query lets the same
+  // term fire again if it is searched later.
+  const debouncedQuery = useDebounce(query.trim(), 400)
+  const lastTrackedQuery = useRef<string | null>(null)
+  useEffect(() => {
+    if (debouncedQuery.length === 0) {
+      lastTrackedQuery.current = null
+      return
+    }
+    if (lastTrackedQuery.current === debouncedQuery) return
+    lastTrackedQuery.current = debouncedQuery
+    analytics.faculty.degreeSearchPerformed({
+      facultySlug,
+      searchQuery: debouncedQuery,
+      resultsCount: shownDegrees.length,
+      type: activeType
+    })
+    // Only a settled query fires; a chip change under it is not a new search
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debouncedQuery])
 
   const faq: FaqItem[] = []
   if (adm?.highest) {
@@ -300,12 +335,23 @@ export function FacultyHubContent({
         title={t('faculty_hub.sections.courses')}
         first={!data.intro}
       >
+        <div className="mb-3">
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            placeholder={t('faculty_hub.search_placeholder')}
+          />
+        </div>
         {types.length > 1 && (
           <div className="flex flex-wrap gap-1.5">
-            {types.map((type) => (
+            {([ALL_TYPES, ...types] as TypeChoice[]).map((type) => (
               <ToggleChip
                 key={type}
-                label={`${t(`degree_types.${type}`)} (${count(type)})`}
+                label={
+                  type === ALL_TYPES
+                    ? `${t('faculty_hub.all_types')} (${degrees.length})`
+                    : `${t(`degree_types.${type}`)} (${count(type)})`
+                }
                 isActive={type === activeType}
                 onClick={() => {
                   selectType(type)
@@ -315,77 +361,61 @@ export function FacultyHubContent({
             ))}
           </div>
         )}
-        {/* Every type's table is in the HTML; the chips only show one */}
-        {types.map((type) => {
-          const all = degrees.filter((d) => d.type === type)
-          const hasPage = isFacultyTypePage(type)
-          const rows = hasPage ? all.slice(0, MAX_TYPE_DEGREES) : all
-          const more = all.length - rows.length
-          return (
-            <div
-              key={type}
-              hidden={type !== activeType}
-              className={types.length > 1 ? 'mt-3' : undefined}
-            >
-              <CompareTable
-                minWidth="min-w-[28rem]"
-                head={[
-                  t('faculty_page.column_degree'),
-                  ...(multiCampus ? [t('faculty_hub.table.campus')] : []),
-                  t('faculty_hub.table.duration'),
-                  t('faculty_hub.table.feedback')
-                ]}
-                rows={rows.map((d) => ({
-                  key: d.id,
-                  cells: [
-                    <DegreeCell
-                      key="d"
-                      facultySlug={facultySlug}
-                      degree={d}
-                      track={track}
-                      surface="courses_table"
-                    />,
-                    ...(multiCampus
-                      ? [
-                          d.campuses.length > 0 ? (
-                            d.campuses.join(', ')
-                          ) : (
-                            <NoData key="c" />
-                          )
-                        ]
-                      : []),
-                    <DurationCell key="t" degree={d} />,
-                    formatInt(d.feedbackCount, lang)
-                  ]
-                }))}
-              />
-              {hasPage && more > 0 && (
-                <Link
-                  to={getFacultyTypePath(lang, facultySlug, type)}
-                  onClick={() =>
-                    trackFacultyLink(track, 'type_page', 'courses_table_more')
-                  }
-                  className="mt-1 inline-flex items-center gap-1 px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  {t(`faculty_hub.more.${type}`, { count: more })}
-                  <ArrowRight aria-hidden="true" className="size-3.5" />
-                </Link>
-              )}
-              {hasPage && (
-                <div>
-                  <ArrowLink
-                    to={getFacultyTypePath(lang, facultySlug, type)}
-                    onClick={() =>
-                      trackFacultyLink(track, 'type_page', 'courses_table')
-                    }
-                  >
-                    {t(`faculty_hub.compare_link.${type}`)}
-                  </ArrowLink>
-                </div>
-              )}
+        <div className={types.length > 1 ? 'mt-3' : undefined}>
+          {shownDegrees.length === 0 ? (
+            <p className="py-6 text-sm text-muted-foreground">
+              {t('faculty_page.no_results')}
+            </p>
+          ) : (
+            <CompareTable
+              minWidth="min-w-[28rem]"
+              maxHeight="max-h-[30rem]"
+              head={[
+                t('faculty_page.column_degree'),
+                ...(multiCampus ? [t('faculty_hub.table.campus')] : []),
+                t('faculty_hub.table.duration'),
+                t('faculty_hub.table.feedback')
+              ]}
+              rows={shownDegrees.map((d) => ({
+                key: d.id,
+                cells: [
+                  <DegreeCell
+                    key="d"
+                    facultySlug={facultySlug}
+                    degree={d}
+                    track={track}
+                    surface="courses_table"
+                  />,
+                  ...(multiCampus
+                    ? [
+                        d.campuses.length > 0 ? (
+                          d.campuses.join(', ')
+                        ) : (
+                          <NoData key="c" />
+                        )
+                      ]
+                    : []),
+                  <DurationCell key="t" degree={d} />,
+                  formatInt(d.feedbackCount, lang)
+                ]
+              }))}
+            />
+          )}
+          {/* The type page compares what the table can't fit (vagas, notas
+              de entrada, propinas): offered once a type is picked */}
+          {activeType !== ALL_TYPES && isFacultyTypePage(activeType) && (
+            <div className="mt-1">
+              <ArrowLink
+                to={getFacultyTypePath(lang, facultySlug, activeType)}
+                onClick={() =>
+                  trackFacultyLink(track, 'type_page', 'courses_table')
+                }
+              >
+                {t(`faculty_hub.compare_link.${activeType}`)}
+              </ArrowLink>
             </div>
-          )
-        })}
+          )}
+        </div>
       </SectionShell>
 
       {data.apply && (

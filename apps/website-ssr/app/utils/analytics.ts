@@ -1411,9 +1411,24 @@ export const analytics = {
       roundStatus: 'open' | 'upcoming' | 'closed' | 'none'
     }) => trackEvent('faculty_apply_link_clicked', props),
 
-    /** A degree-type chip in the hub's "Cursos" table */
+    /**
+     * A chip over the hub's "Cursos" table: a degree type, or `all` (the
+     * default, since 2026-11-24)
+     */
     degreeTypeSelected: (props: { facultySlug: string; type: string }) =>
-      trackEvent('faculty_degree_type_selected', props)
+      trackEvent('faculty_degree_type_selected', props),
+
+    /**
+     * The search over the hub's "Cursos" table (name or acronym, in the
+     * browser), once the query settles. `type` is the chip it searched under;
+     * `resultsCount: 0` is a degree the student expected and didn't find.
+     */
+    degreeSearchPerformed: (props: {
+      facultySlug: string
+      searchQuery: string
+      resultsCount: number
+      type: string
+    }) => trackEvent('faculty_degree_search_performed', props)
   },
 
   course: {

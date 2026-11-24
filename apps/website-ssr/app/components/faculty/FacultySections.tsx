@@ -91,21 +91,40 @@ export function DegreeCell({
 export function CompareTable({
   head,
   rows,
-  minWidth = 'min-w-[36rem]'
+  minWidth = 'min-w-[36rem]',
+  maxHeight
 }: {
   head: ReactNode[]
   rows: { key: string | number; cells: ReactNode[] }[]
   minWidth?: string
+  /**
+   * Caps the table's height (a Tailwind class, `max-h-[30rem]`): the rows
+   * scroll under a sticky header. One box scrolls both ways, so the header
+   * stays put whichever way the student scrolls.
+   */
+  maxHeight?: string
 }) {
   return (
-    <div className="overflow-x-auto">
+    <div
+      className={cn(
+        'overflow-x-auto',
+        maxHeight && 'overflow-y-auto',
+        maxHeight
+      )}
+    >
       <table className={cn('w-full border-collapse text-sm', minWidth)}>
         <thead>
           <tr>
             {head.map((h, i) => (
               <th
                 key={i}
-                className="border-b border-border px-2 py-1.5 text-left text-xs font-medium text-muted-foreground"
+                className={cn(
+                  'border-b border-border px-2 py-1.5 text-left text-xs font-medium text-muted-foreground',
+                  // A collapsed border scrolls away with the rows: the sticky
+                  // header draws its line as a shadow
+                  maxHeight &&
+                    'sticky top-0 z-10 border-b-0 bg-background shadow-[inset_0_-1px_0_var(--color-border)]'
+                )}
               >
                 {h}
               </th>
