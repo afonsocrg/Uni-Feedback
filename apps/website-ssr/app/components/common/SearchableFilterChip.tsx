@@ -80,7 +80,7 @@ export function SearchableFilterChip({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <div className="cursor-pointer max-w-full">
+        <div className="flex max-w-full cursor-pointer">
           {selectedValue ? (
             <Badge
               variant="outline"

@@ -65,7 +65,7 @@ export function FilterChip({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <div className="cursor-pointer">
+        <div className="flex cursor-pointer">
           {showAsActive ? (
             <Badge
               variant="outline"

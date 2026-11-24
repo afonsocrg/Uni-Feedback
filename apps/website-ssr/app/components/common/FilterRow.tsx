@@ -14,7 +14,7 @@ export function FilterRow({ filters }: { filters: ReactNode }) {
   // scrolls. The chips' popovers are portaled to the body, so `overflow-x-auto`
   // here can't clip them.
   return (
-    <div className="flex min-w-0 gap-2 overflow-x-auto scrollbar-hide [&>*]:flex-shrink-0 md:flex-wrap md:overflow-x-visible">
+    <div className="flex min-w-0 items-center gap-2 overflow-x-auto scrollbar-hide [&>*]:flex-shrink-0 md:flex-wrap md:overflow-x-visible">
       {filters}
     </div>
   )
