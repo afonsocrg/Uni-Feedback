@@ -59,6 +59,10 @@ export const STORAGE_KEYS = {
   // Filter state (contextual to specific pages)
   DEGREE_FILTERS: 'degreeFilters',
   COURSE_FILTERS: 'courseFilters',
+  // A degree's curricular plan, per plan id: the version picked (Ramo, Minor,
+  // Versão A/B) and the years open, shared by the degree page and the course
+  // listing in both languages (utils/planStorage.ts)
+  DEGREE_PLAN_STATE: 'uni-feedback-degree-plan-state',
 
   // Faculty picker: last-selected university chip. A bare slug rather than a
   // JSON object like the two above, because this page has no context to

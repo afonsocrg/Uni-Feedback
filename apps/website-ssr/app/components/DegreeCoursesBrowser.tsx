@@ -23,6 +23,12 @@ import type { DegreePlanData, PlanItem } from '~/lib/degreePlan.server'
 import { cn, insensitiveMatch } from '~/utils'
 import { analytics } from '~/utils/analytics'
 import { loadCourseFilters, saveCourseFilters } from '~/utils/filterStorage'
+import {
+  decodePick,
+  encodePick,
+  loadPlanState,
+  savePlanState
+} from '~/utils/planStorage'
 import { AskChatButton, AskChatLink } from './chat/AskChatButton'
 import { FilterChip, type FilterOption } from './common/FilterChip'
 import { FilterRow } from './common/FilterRow'
@@ -174,12 +180,51 @@ export function DegreeCoursesBrowser({
           : 'rating'
       )
       setSelectedTrackId(savedFilters.trackId ?? null)
+    }
+
+    // The plan's version pick and folded years are kept per plan, in both
+    // languages and shared with the degree page's pick (utils/planStorage).
+    // Folded years saved before that sit in the degree's filters.
+    const planState = plan ? loadPlanState(plan.id) : null
+    if (plan) {
+      const savedPick = decodePick(
+        plan.versions,
+        versionAxes(plan.versions),
+        planState?.pick
+      )
+      if (savedPick) setVersionPick(savedPick)
+      const pickedAxisCount = savedPick ? Object.keys(savedPick).length : 0
+      if (
+        planState &&
+        (pickedAxisCount > 0 || planState.collapsedYears?.length) &&
+        faculty.slug &&
+        degree.slug
+      ) {
+        const matching = savedPick
+          ? matchingVersions(
+              plan.versions,
+              versionAxes(plan.versions),
+              savedPick
+            )
+          : []
+        analytics.discovery.degreePlanStateRestored({
+          facultySlug: faculty.slug,
+          degreeSlug: degree.slug,
+          surface: 'course_list',
+          versionId: matching.length === 1 ? matching[0].id : null,
+          pickedAxisCount,
+          yearCount: planState.collapsedYears?.length ?? 0
+        })
+      }
+    }
+    const savedCollapsed =
+      planState?.collapsedYears ?? savedFilters?.collapsedYears
+    if (savedCollapsed) {
       // Every year folded is a page that looks empty on return (a student
       // who folded each to skim the headings): that one isn't restored
       const planYearCount = plan
         ? planRows(itemsOfVersion(plan, plan.versions[0]?.id ?? null)).length
         : 0
-      const savedCollapsed = savedFilters.collapsedYears ?? []
       setCollapsedYears(
         new Set(
           planYearCount > 0 && savedCollapsed.length >= planYearCount
@@ -229,7 +274,9 @@ export function DegreeCoursesBrowser({
       trackId: selectedTrackId,
       collapsedYears: [...collapsedYears]
     })
+    if (plan) savePlanState(plan.id, { collapsedYears: [...collapsedYears] })
   }, [
+    plan,
     filtersRestored,
     selectedTrackId,
     collapsedYears,
@@ -944,6 +991,13 @@ export function DegreeCoursesBrowser({
             pick={versionPick}
             onPickChange={(pick, change) => {
               setVersionPick(pick)
+              savePlanState(plan.id, {
+                pick: encodePick(
+                  plan.versions,
+                  versionAxes(plan.versions),
+                  pick
+                )
+              })
               const matching = matchingVersions(
                 plan.versions,
                 versionAxes(plan.versions),

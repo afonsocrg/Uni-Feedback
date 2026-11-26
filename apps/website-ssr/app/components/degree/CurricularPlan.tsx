@@ -1,6 +1,6 @@
 import { Markdown } from '@uni-feedback/ui'
 import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react'
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang, useTermLabel } from '~/hooks'
@@ -13,6 +13,12 @@ import type {
 import { cn } from '~/utils'
 import { analytics } from '~/utils/analytics'
 import { getCoursePath } from '~/utils/i18n-routes'
+import {
+  decodePick,
+  encodePick,
+  loadPlanState,
+  savePlanState
+} from '~/utils/planStorage'
 import { ReportErrorNote } from '../common/ReportErrorNote'
 import type { AcademicTermInfo } from '../course/courseSections'
 import type { DegreeTrack } from './DegreeSections'
@@ -27,6 +33,7 @@ import {
   type PlanRow
 } from './planLayout'
 import { PlanVersionPicker } from './PlanVersionPicker'
+import { matchingVersions, pickOfVersion, versionAxes } from './planVersions'
 
 /**
  * The degree page's curricular plan (prds/curricular_plan.md, "What the
@@ -137,6 +144,38 @@ export function CurricularPlan({
   // (some plans run to six years and dozens of tracks, and the sections after
   // it shouldn't sit behind all of that). Any number can be open at once.
   const [openYears, setOpenYears] = useState<Set<string>>(new Set())
+
+  // The version and open years come back from the last visit to this plan
+  // (utils/planStorage: by plan id, so the same in PT and EN, and shared with
+  // the course listing's pick). Read after mount: the server has no storage.
+  useEffect(() => {
+    const saved = loadPlanState(plan.id)
+    if (!saved) return
+    const axes = versionAxes(plan.versions)
+    const pick = decodePick(plan.versions, axes, saved.pick)
+    const version = pick
+      ? matchingVersions(plan.versions, axes, pick)[0]
+      : undefined
+    if (version && version.id !== versionId) {
+      setVersionId(version.id)
+      setOpenPools(lonePoolKeys(plan, version.id))
+    }
+    if (saved.openYears) setOpenYears(new Set(saved.openYears.map(String)))
+    const pickedAxisCount = pick ? Object.keys(pick).length : 0
+    if (slugs && (pickedAxisCount > 0 || saved.openYears?.length))
+      analytics.discovery.degreePlanStateRestored({
+        ...slugs,
+        surface: 'degree_page',
+        versionId: version?.id ?? null,
+        pickedAxisCount,
+        yearCount: saved.openYears?.length ?? 0
+      })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plan.id])
+  const changeOpenYears = (next: Set<string>) => {
+    setOpenYears(next)
+    savePlanState(plan.id, { openYears: [...next].map(Number) })
+  }
 
   const slugs =
     track.facultySlug && track.degreeSlug
@@ -490,12 +529,10 @@ export function CurricularPlan({
   const toggleYear = (row: PlanRow) => {
     const key = String(row.year)
     const isOpen = openYears.has(key)
-    setOpenYears((prev) => {
-      const next = new Set(prev)
-      if (isOpen) next.delete(key)
-      else next.add(key)
-      return next
-    })
+    const next = new Set(openYears)
+    if (isOpen) next.delete(key)
+    else next.add(key)
+    changeOpenYears(next)
     if (slugs)
       analytics.discovery.degreePlanYearToggled({
         ...slugs,
@@ -611,21 +648,28 @@ export function CurricularPlan({
             onSelect={(version, pick) => {
               setVersionId(version.id)
               setOpenPools(lonePoolKeys(plan, version.id))
+              const axes = versionAxes(plan.versions)
+              savePlanState(plan.id, {
+                pick: encodePick(
+                  plan.versions,
+                  axes,
+                  pickOfVersion(axes, version)
+                )
+              })
               // Open the years where the versions differ (FDUL's turmas
               // from the 2nd year on), so picking one shows the change
-              setOpenYears(
-                (prev) =>
-                  new Set([
-                    ...prev,
-                    ...plan.items
-                      .filter((item) => item.versionId !== null)
-                      .flatMap((item) =>
-                        Array.from(
-                          { length: item.yearTo - item.yearFrom + 1 },
-                          (_, k) => String(item.yearFrom + k)
-                        )
+              changeOpenYears(
+                new Set([
+                  ...openYears,
+                  ...plan.items
+                    .filter((item) => item.versionId !== null)
+                    .flatMap((item) =>
+                      Array.from(
+                        { length: item.yearTo - item.yearFrom + 1 },
+                        (_, k) => String(item.yearFrom + k)
                       )
-                  ])
+                    )
+                ])
               )
               if (slugs)
                 analytics.discovery.degreePlanVersionSelected({

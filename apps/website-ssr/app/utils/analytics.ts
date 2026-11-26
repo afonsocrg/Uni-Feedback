@@ -1007,6 +1007,25 @@ export const analytics = {
      * list as one flat list. `matchingCount` is how many versions it matches;
      * `axis` is null on a plan with no facets (one unnamed row).
      */
+    /**
+     * Track a curricular plan opening on what the student chose last time
+     * (utils/planStorage: the version pick and open or folded years, kept per
+     * plan across pages and languages). Fires only when something was saved.
+     * A restored pick followed by `degree_plan_version_selected` on the same
+     * page view says the remembered pick was in the way. Added 2026-11-26.
+     */
+    degreePlanStateRestored: (props: {
+      facultySlug: string
+      degreeSlug: string
+      surface: 'degree_page' | 'course_list'
+      /** The single version restored, null for none or a partial pick */
+      versionId: number | null
+      /** Axes restored to a value (not "Todos") */
+      pickedAxisCount: number
+      /** Degree page: years open. Course list: years folded */
+      yearCount: number
+    }) => trackEvent('degree_plan_state_restored', props),
+
     degreePlanVersionSelected: (props: {
       facultySlug: string
       degreeSlug: string
