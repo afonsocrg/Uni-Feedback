@@ -1037,6 +1037,19 @@ export const analytics = {
     }) => trackEvent('degree_plan_version_selected', props),
 
     /**
+     * Track the plan's description ("Como funciona") or the picked version's
+     * text expanded or collapsed. Both start clamped to a few lines (fewer on
+     * phones) when longer, so this says whether students read past them.
+     */
+    degreePlanDescriptionToggled: (props: {
+      facultySlug: string
+      degreeSlug: string
+      surface: 'plan' | 'version'
+      versionId: number | null
+      expanded: boolean
+    }) => trackEvent('degree_plan_description_toggled', props),
+
+    /**
      * Track a kind of track opened under the plan ("› Áreas de especialização
      * (15)"). They start collapsed, so this says whether the areas, Majors or
      * paths are worth the space on the degree page.

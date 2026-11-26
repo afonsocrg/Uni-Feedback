@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { PlanVersion } from '~/lib/degreePlan.server'
 import { ToggleChip } from '../common/ToggleChip'
+import { PlanDescription } from './PlanDescription'
 import {
   changePick,
   matchingVersions,
@@ -18,6 +19,8 @@ interface PlanVersionPickerProps {
   versions: PlanVersion[]
   versionId: number | null
   onSelect: (version: PlanVersion, pick: PlanVersionPick) => void
+  /** The picked version's text expanded or collapsed (for analytics) */
+  onDescriptionToggle?: (version: PlanVersion, expanded: boolean) => void
 }
 
 /** The axis row clicked in the partial picker and its value ("all": Todos) */
@@ -56,7 +59,31 @@ export function PlanVersionPicker(
   return <SinglePicker {...props} />
 }
 
-function SinglePicker({
+/**
+ * The chips, then the picked version's text (migration 0067): the route's
+ * rules said once, not repeated in each option block (FCUL MEI's "2 das 3
+ * cadeiras nucleares da área ...").
+ */
+function SinglePicker(props: PlanVersionPickerProps) {
+  const current =
+    props.versions.find((v) => v.id === props.versionId) ?? props.versions[0]
+  return (
+    <div className="space-y-3">
+      <SingleChips {...props} />
+      {current?.description && (
+        <PlanDescription
+          key={current.id}
+          text={current.description}
+          onToggle={(expanded) =>
+            props.onDescriptionToggle?.(current, expanded)
+          }
+        />
+      )}
+    </div>
+  )
+}
+
+function SingleChips({
   versions,
   versionId,
   onSelect

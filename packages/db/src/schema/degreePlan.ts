@@ -97,6 +97,34 @@ export const degreePlanVersions = pgTable(
   (t) => [index('degree_plan_versions_plan_id_idx').on(t.planId)]
 )
 
+// A version's route said once, per language (migration 0067): the rules that
+// hold across its year ("2 das 3 cadeiras nucleares da área ..."), shown under
+// the version picker for the version picked instead of in every option block.
+export const degreePlanVersionTexts = pgTable(
+  'degree_plan_version_texts',
+  {
+    versionId: integer('version_id')
+      .notNull()
+      .references(() => degreePlanVersions.id, { onDelete: 'cascade' }),
+    lang: text('lang').$type<PlanLang>().notNull(),
+    description: text('description').notNull(),
+    translatedFrom: text('translated_from').$type<PlanLang>(),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow()
+  },
+  (t) => [
+    primaryKey({
+      name: 'degree_plan_version_texts_pk',
+      columns: [t.versionId, t.lang]
+    })
+  ]
+)
+
 // What a version is, one value per choice the student makes (migration 0065):
 // LMA's "Ramo de Aplicações Fundamentais com Minor em Física" is Ramo =
 // Aplicações Fundamentais, Minor = Física. The page picks a version in one row
@@ -295,6 +323,7 @@ export type DegreePlan = typeof degreePlans.$inferSelect
 export type DegreePlanText = typeof degreePlanTexts.$inferSelect
 export type DegreePlanVersion = typeof degreePlanVersions.$inferSelect
 export type DegreePlanVersionFacet = typeof degreePlanVersionFacets.$inferSelect
+export type DegreePlanVersionText = typeof degreePlanVersionTexts.$inferSelect
 export type DegreePlanItem = typeof degreePlanItems.$inferSelect
 export type DegreePlanItemText = typeof degreePlanItemTexts.$inferSelect
 export type DegreePlanPoolOption = typeof degreePlanPoolOptions.$inferSelect

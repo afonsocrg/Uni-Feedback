@@ -72,6 +72,8 @@ export interface PlanVersionFacet {
 export interface PlanVersion {
   id: number
   name: string
+  /** The route's rules said once (migration 0067), shown under the picker */
+  description: string | null
   /** One per axis, in axis order; empty for a plan with one unnamed axis */
   facets: PlanVersionFacet[]
 }
@@ -151,7 +153,7 @@ export async function loadDegreePlan(
   const itemIds = items.map((item) => item.id)
   const trackIds = tracks.map((track) => track.id)
   const versionIds = versions.map((version) => version.id)
-  const [itemTexts, options, trackTexts, trackCourses, facets] =
+  const [itemTexts, options, trackTexts, trackCourses, facets, versionTexts] =
     await Promise.all([
       itemIds.length
         ? db
@@ -187,6 +189,12 @@ export async function loadDegreePlan(
               inArray(schema.degreePlanVersionFacets.versionId, versionIds)
             )
             .orderBy(asc(schema.degreePlanVersionFacets.axisPosition))
+        : [],
+      versionIds.length
+        ? db
+            .select()
+            .from(schema.degreePlanVersionTexts)
+            .where(inArray(schema.degreePlanVersionTexts.versionId, versionIds))
         : []
     ])
 
@@ -228,6 +236,7 @@ export async function loadDegreePlan(
   const planText = byLang(planTexts, (row) => row.planId).get(plan.id)
   const itemText = byLang(itemTexts, (row) => row.itemId)
   const trackText = byLang(trackTexts, (row) => row.trackId)
+  const versionText = byLang(versionTexts, (row) => row.versionId)
 
   const optionsByItem = new Map<number, PlanEntry[]>()
   for (const option of options) {
@@ -273,6 +282,11 @@ export async function loadDegreePlan(
     versions: versions.map((version) => ({
       id: version.id,
       name: localized(version.name, version.nameEn) ?? version.name,
+      description: pick(
+        lang,
+        versionText.get(version.id),
+        (row) => row.description
+      ),
       facets: facetsByVersion.get(version.id) ?? []
     })),
     items: items.map((item) => ({

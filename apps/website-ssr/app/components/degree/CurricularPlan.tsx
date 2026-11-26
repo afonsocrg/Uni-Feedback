@@ -22,6 +22,7 @@ import {
 import { ReportErrorNote } from '../common/ReportErrorNote'
 import type { AcademicTermInfo } from '../course/courseSections'
 import type { DegreeTrack } from './DegreeSections'
+import { PlanDescription } from './PlanDescription'
 import {
   ECTS_PER_YEAR,
   groupEntries,
@@ -645,9 +646,18 @@ export function CurricularPlan({
   return (
     <div className="space-y-5">
       {plan.description && (
-        <div className="text-sm text-foreground">
-          <Markdown>{plan.description}</Markdown>
-        </div>
+        <PlanDescription
+          text={plan.description}
+          onToggle={(expanded) => {
+            if (slugs)
+              analytics.discovery.degreePlanDescriptionToggled({
+                ...slugs,
+                surface: 'plan',
+                versionId: null,
+                expanded
+              })
+          }}
+        />
       )}
 
       <div className="space-y-5">
@@ -655,6 +665,15 @@ export function CurricularPlan({
           <PlanVersionPicker
             versions={plan.versions}
             versionId={versionId}
+            onDescriptionToggle={(version, expanded) => {
+              if (slugs)
+                analytics.discovery.degreePlanDescriptionToggled({
+                  ...slugs,
+                  surface: 'version',
+                  versionId: version.id,
+                  expanded
+                })
+            }}
             onSelect={(version, pick) => {
               setVersionId(version.id)
               setOpenPools(lonePoolKeys(plan, version.id))
