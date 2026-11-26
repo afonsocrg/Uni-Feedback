@@ -199,6 +199,14 @@ export function CurricularPlan({
     [plan, versionId]
   )
 
+  const foldedGroups = useMemo(
+    () => foldedGroupNames(items),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [plan, versionId]
+  )
+  const foldsWithPlan = (item: PlanItem) =>
+    foldsAlongside(item.options, foldedGroups)
+
   /**
    * Each year's ECTS. Its own items count in full; items it shares with other
    * years count up to the year's share of the degree (60, the last year what's
@@ -393,6 +401,7 @@ export function CurricularPlan({
       onClose={() => togglePool(year, item)}
       onCourseClick={(id) => trackCourseClick(id, 'pool_option')}
       fmt={fmt}
+      foldGroups={foldsWithPlan(item)}
     />
   )
 
@@ -492,6 +501,7 @@ export function CurricularPlan({
                       onGroupToggle={(group, expanded) =>
                         groupToggled('pool', group, expanded)
                       }
+                      foldGroups={foldsWithPlan(item)}
                       compact
                     />
                   </div>
@@ -880,12 +890,49 @@ function EntryName({
 const FOLD_GROUPS_OVER = 20
 const FOLD_MANY_GROUPS = { over: 10, groups: 3 }
 
+const groupNames = (entries: PlanEntry[]) =>
+  groupEntries(entries)
+    .map((group) => group.label)
+    .filter((label): label is string => label !== null)
+
+/** Whether a list folds its groups on its own size (see above) */
+function foldsBySize(entries: PlanEntry[]) {
+  const labelled = groupNames(entries).length
+  return (
+    labelled > 1 &&
+    (entries.length > FOLD_GROUPS_OVER ||
+      (entries.length > FOLD_MANY_GROUPS.over &&
+        labelled >= FOLD_MANY_GROUPS.groups))
+  )
+}
+
+/**
+ * The group names of the plan's pools that fold. A pool split in the same
+ * groups folds with them even when it's too short to fold alone: FCUL MEBB's
+ * 2nd semester Opcionais (9 courses) stayed open next to the 1st semester's
+ * (13), the same five groups read two ways on one page.
+ */
+function foldedGroupNames(items: PlanItem[]) {
+  const names = new Set<string>()
+  for (const item of items)
+    if (item.kind === 'pool' && foldsBySize(item.options))
+      for (const name of groupNames(item.options)) names.add(name)
+  return names
+}
+
+/** A list folds alongside the plan's when all its groups are folded groups */
+function foldsAlongside(entries: PlanEntry[], folded: Set<string>) {
+  const names = groupNames(entries)
+  return names.length > 1 && names.every((name) => folded.has(name))
+}
+
 function EntryList<T extends PlanEntry>({
   entries,
   fmt,
   onCourseClick,
   onGroupToggle,
   noteOf,
+  foldGroups = false,
   compact = false,
   quietGroups = false
 }: {
@@ -894,6 +941,8 @@ function EntryList<T extends PlanEntry>({
   onCourseClick: (courseId: number) => void
   onGroupToggle?: (group: string, expanded: boolean) => void
   noteOf?: (entry: T) => string | null
+  /** Fold the groups even if the list is short: other pools with them fold */
+  foldGroups?: boolean
   /** Name and ECTS only, like the phone list's own rows */
   compact?: boolean
   /**
@@ -905,12 +954,7 @@ function EntryList<T extends PlanEntry>({
 }) {
   const { t } = useTranslation('browse')
   const groups = groupEntries(entries)
-  const labelled = groups.filter((group) => group.label).length
-  const folds =
-    labelled > 1 &&
-    (entries.length > FOLD_GROUPS_OVER ||
-      (entries.length > FOLD_MANY_GROUPS.over &&
-        labelled >= FOLD_MANY_GROUPS.groups))
+  const folds = foldGroups || foldsBySize(entries)
   const [openGroups, setOpenGroups] = useState<Set<number>>(new Set())
   const toggleGroup = (gi: number, label: string) => {
     const isOpen = openGroups.has(gi)
@@ -1012,12 +1056,14 @@ function PoolPanel({
   item,
   onClose,
   onCourseClick,
-  fmt
+  fmt,
+  foldGroups
 }: {
   item: PlanItem
   onClose: () => void
   onCourseClick: (courseId: number) => void
   fmt: (n: number) => string
+  foldGroups: boolean
 }) {
   const { t } = useTranslation('browse')
   return (
@@ -1043,6 +1089,7 @@ function PoolPanel({
             entries={item.options}
             fmt={fmt}
             onCourseClick={onCourseClick}
+            foldGroups={foldGroups}
           />
         ) : (
           <p className="text-sm text-muted-foreground">
