@@ -432,4 +432,126 @@ describe('ChatRetrievalService: entity resolution must not report false negative
       })
     })
   })
+
+  describe('English names', () => {
+    // Production, 2026-11: "Economics of Health and Health Care" is the exact
+    // name_en of Nova SBE's "Economia da Saúde", and the chat said no such
+    // course exists. Nova SBE and many masters are taught in English.
+    async function seedSbe() {
+      const sbe = await createFaculty({
+        name: 'Nova School of Business and Economics',
+        nameEn: 'Nova School of Business and Economics',
+        shortName: 'Nova SBE',
+        slug: 'nova-sbe'
+      })
+      const fdul = await createFaculty({
+        name: 'Faculdade de Direito da Universidade de Lisboa',
+        nameEn: 'University of Lisbon School of Law',
+        shortName: 'FDUL',
+        slug: 'fdul'
+      })
+      const economics = await createDegree(sbe.id, {
+        name: 'Licenciatura em Economia',
+        nameEn: 'Bachelor in Economics',
+        acronym: 'BE',
+        slug: 'be'
+      })
+      const direito = await createDegree(fdul.id, {
+        name: 'Licenciatura em Direito',
+        nameEn: 'Bachelor in Law',
+        acronym: 'LD',
+        slug: 'ld'
+      })
+      const health = await createCourse(economics.id, {
+        name: 'Economia da Saúde',
+        nameEn: 'Economics of Health and Health Care',
+        acronym: 'EHHC'
+      })
+      await initCourseStats(health.id)
+      const romano = await createCourse(direito.id, {
+        name: 'Direito Romano',
+        nameEn: 'Roman Law',
+        acronym: 'DR'
+      })
+      await initCourseStats(romano.id)
+      return { sbe, economics, health, romano }
+    }
+
+    it('finds a course by its exact English name, and says which name matched', async () => {
+      await withTestDb(async () => {
+        const { health } = await seedSbe()
+        const result = await service.searchCourses({
+          query: 'Economics of Health and Health Care'
+        })
+        expect(result).toMatchObject({ matchMode: 'exact' })
+        expect(result.courses.map((c) => c.courseId)).toEqual([health.id])
+        expect(result.courses[0]).toMatchObject({
+          name: 'Economia da Saúde',
+          nameEn: 'Economics of Health and Health Care'
+        })
+      })
+    })
+
+    it('finds a course by part of its English name, in any case', async () => {
+      await withTestDb(async () => {
+        const { health } = await seedSbe()
+        const result = await service.searchCourses({ query: 'health care' })
+        expect(result.courses.map((c) => c.courseId)).toContain(health.id)
+      })
+    })
+
+    it('finds a course by a misspelt English name in the fuzzy pass', async () => {
+      await withTestDb(async () => {
+        const { health } = await seedSbe()
+        const result = await service.searchCourses({
+          query: 'Economics of Helth and Helth Care'
+        })
+        expect(result).not.toMatchObject({ matchMode: 'exact' })
+        expect(result.courses.map((c) => c.courseId)).toContain(health.id)
+      })
+    })
+
+    it('leaves nameEn out when the Portuguese name matched', async () => {
+      await withTestDb(async () => {
+        await seedSbe()
+        const result = await service.searchCourses({ query: 'Economia da' })
+        expect(result.resultCount).toBe(1)
+        expect(result.courses[0]).not.toHaveProperty('nameEn')
+      })
+    })
+
+    it('finds a degree by its English name', async () => {
+      await withTestDb(async () => {
+        const { economics } = await seedSbe()
+        const result = await service.searchDegrees({
+          query: 'Bachelor in Economics'
+        })
+        expect(result.matchMode).toBe('exact')
+        expect(result.degrees.map((d) => d.degreeId)).toEqual([economics.id])
+        expect(result.degrees[0]).toMatchObject({
+          name: 'Licenciatura em Economia',
+          nameEn: 'Bachelor in Economics'
+        })
+      })
+    })
+
+    it('matches a faculty by its English name', async () => {
+      await withTestDb(async () => {
+        const { romano } = await seedSbe()
+        const result = await service.searchCourses({
+          query: 'Roman Law',
+          facultyName: 'School of Law'
+        })
+        expect(result.courses.map((c) => c.courseId)).toEqual([romano.id])
+      })
+    })
+
+    it('returns the English name with the full course record', async () => {
+      await withTestDb(async () => {
+        const { health } = await seedSbe()
+        const course = await service.getCourse(health.id)
+        expect(course?.nameEn).toBe('Economics of Health and Health Care')
+      })
+    })
+  })
 })

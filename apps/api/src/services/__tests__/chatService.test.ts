@@ -756,6 +756,77 @@ describe('ChatService', () => {
       })
     })
   })
+
+  describe('answer language', () => {
+    // Production, chat 33: English questions, Portuguese answers.
+    // What follows the student's message. The stub keeps the live array, so
+    // the model's own reply has been pushed onto it by the time we look.
+    function afterQuestion(call: CompleteOptions) {
+      const lastUser = call.messages.map((m) => m.role).lastIndexOf('user')
+      return call.messages[lastUser + 1]
+    }
+
+    it('tells the model to answer in English when the student writes in English on the Portuguese page', async () => {
+      await withTestDb(async () => {
+        const { user } = await seed()
+        const { service: chat, llm } = service([say('ok')])
+        const created = await chat.createChat({
+          userId: user.id,
+          language: 'pt'
+        })
+        await chat.sendMessage({
+          chat: created,
+          userId: user.id,
+          content: 'i want to know about the ageing and health course'
+        })
+
+        const note = afterQuestion(llm.calls[0])
+        expect(note.role).toBe('system')
+        expect('content' in note && note.content).toContain(
+          'Language for this answer: English'
+        )
+      })
+    })
+
+    it('falls back to the page language for a bare course name', async () => {
+      await withTestDb(async () => {
+        const { user } = await seed()
+        const { service: chat, llm } = service([say('ok')])
+        const created = await chat.createChat({
+          userId: user.id,
+          language: 'pt'
+        })
+        await chat.sendMessage({
+          chat: created,
+          userId: user.id,
+          content: 'Economics of Health and Health Care'
+        })
+
+        const note = afterQuestion(llm.calls[0])
+        expect('content' in note && note.content).toContain(
+          'Language for this answer: European Portuguese'
+        )
+      })
+    })
+
+    it('adds no note when nothing decides the language', async () => {
+      await withTestDb(async () => {
+        const { user } = await seed()
+        const { service: chat, llm } = service([say('ok')])
+        const created = await chat.createChat({ userId: user.id })
+        await chat.sendMessage({
+          chat: created,
+          userId: user.id,
+          content: 'AMS'
+        })
+
+        expect(afterQuestion(llm.calls[0])).toEqual({
+          role: 'assistant',
+          content: 'ok'
+        })
+      })
+    })
+  })
 })
 
 describe('guard predicates', () => {

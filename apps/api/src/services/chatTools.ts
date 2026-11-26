@@ -42,7 +42,7 @@ export const CHAT_TOOL_DEFINITIONS = [
           query: {
             type: 'string',
             description:
-              'Course name or acronym, e.g. "AMS" or "Análise Matemática". Omit to list or rank without a text filter.'
+              'Course name or acronym, e.g. "AMS", "Análise Matemática" or "Economics of Health and Health Care". Portuguese and English names both match; a course found through its English name comes back with `nameEn`. Omit to list or rank without a text filter.'
           },
           queries: {
             type: 'array',
@@ -161,7 +161,7 @@ export const CHAT_TOOL_DEFINITIONS = [
     function: {
       name: 'search_degrees',
       description:
-        'Find degrees (licenciaturas, mestrados) by name or acronym, to turn a degree the student named into a degree_id. Students often use a variant we do not store ("LEIC-A" when the degree is "LEIC"), so when `matchMode` is not "exact", name the degree you actually found instead of claiming theirs does not exist.',
+        'Find degrees (licenciaturas, mestrados) by name or acronym, in Portuguese or English, to turn a degree the student named into a degree_id. Students often use a variant we do not store ("LEIC-A" when the degree is "LEIC"), so when `matchMode` is not "exact", name the degree you actually found instead of claiming theirs does not exist.',
       parameters: {
         type: 'object',
         properties: {

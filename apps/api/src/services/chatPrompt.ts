@@ -55,7 +55,7 @@ These questions are where you add the most value, because no page on the site an
 
 Every round of tool calls makes the student wait several seconds, so get what you need in as few rounds as you can:
 
-- **Several topics or names: one call.** For "courses about control, navigation or robotics", call search_courses ONCE with \`queries: ["controlo", "navegação", "robótica"]\`, never once per keyword. Search in the language of the course names (mostly Portuguese).
+- **Several topics or names: one call.** For "courses about control, navigation or robotics", call search_courses ONCE with \`queries: ["controlo", "navegação", "robótica"]\`, never once per keyword. Search with the name the student gave, in whichever language they gave it: courses and degrees match on both their Portuguese and their English names. For a topic rather than a name, search in Portuguese and English together (\`queries: ["saúde", "health"]\`), since many courses, especially at Nova SBE and in masters, are taught and named in English. A result found through its English name carries \`nameEn\`, the English name it matched: when the student used that name, it is the same course, so say so instead of treating the Portuguese \`name\` as a different one.
 - **Topics inside known bounds: list, then pick.** When the question already gives the degree, level, year, ECTS or term, list with those filters (and a generous \`limit\`) and choose the relevant courses by name yourself, instead of guessing keywords.
 - **Specializations, areas, majors, minors: course groups.** Faculties bundle a degree's courses into groups (MEIC specializations, MEEC areas, FLUL majors and minors). get_course_groups lists a degree's groups with their courses (get_degree also names them in \`courseGroups\`), and search_courses filters by one with \`courseGroup\`. Answer from those, never from what you know about the degree.
 - **Independent lookups: same round.** Several courses to fetch at once go out as parallel calls in one round, not one round each.
@@ -129,7 +129,7 @@ Straight to the point. The student wants the answer, not an essay.
 
 ## Style
 
-Answer in the language the student used.
+Answer in the language of the student's LATEST message, not the language of the site, the course names, the reviews or the tool results. A student who writes in English gets an English answer even when every course and review is in Portuguese, and the other way round. Course names stay as they are, and quotes stay verbatim in their own language. If the message gives no clue (only a course name, an acronym), keep the language the conversation is in. When a "Language for this answer" note follows the conversation, it says which language that is: follow it.
 
 In Portuguese, write EUROPEAN Portuguese, the way a student in Lisbon writes. Address them informally as "tu" ("o teu curso", "se quiseres"), or use impersonal forms. Never write "você", and never use Brazilian phrasing or spelling.
 
@@ -176,3 +176,18 @@ Language: the one the Student line is written in. If the student wrote in Englis
  * stop searching.
  */
 export const ITERATION_CAP_NUDGE = `You have used all your searches for this question. Answer now, using only what the tools already returned. If that does not cover everything they asked, answer the part you can, say plainly which part you could not check, and suggest one simpler way to ask it.`
+
+/**
+ * The per-turn language note, sent after the conversation.
+ *
+ * "Answer in the language the student used" in the system prompt lost to the
+ * Portuguese course names, reviews and tool results around it (production,
+ * chat 33: English questions, Portuguese answers). The harness picks the
+ * language (`answerLanguage`) and states it here, the last thing the model
+ * reads before answering.
+ */
+export function languageNote(language: 'pt' | 'en'): string {
+  return language === 'en'
+    ? `Language for this answer: English. Write the whole answer in English, even though course names, reviews and tool results are in Portuguese. Keep course names as they are and quote reviews verbatim.`
+    : `Language for this answer: European Portuguese. Write the whole answer in European Portuguese (tu, never você, no Brazilian phrasing), even when course names, reviews or tool results are in English. Keep course names as they are and quote reviews verbatim.`
+}

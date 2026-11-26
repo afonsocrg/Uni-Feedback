@@ -147,6 +147,37 @@ function unaccented(value: string) {
 }
 
 /**
+ * A search term against a name column, the way every name search matches:
+ * substring (ILIKE) for the exact and relaxed passes, trigram similarity for the
+ * fuzzy one.
+ */
+function nameMatches(column: unknown, searchTerm: string, fuzzy: boolean) {
+  return fuzzy
+    ? sql`similarity(${normalized(column)}, ${unaccented(searchTerm)}) > ${SIMILARITY_THRESHOLD}`
+    : sql`${normalized(column)} ILIKE ${unaccented(`%${searchTerm}%`)}`
+}
+
+/**
+ * The English name, only when the search found the row through it.
+ *
+ * Nova SBE and many masters are taught in English, so students name courses
+ * and degrees in English ("Economics of Health and Health Care" for "Economia
+ * da Saúde"). Returned so the model can tell the student it is the same thing,
+ * and left out otherwise: nearly every row has one, and listing it on every
+ * result would only spend tokens.
+ */
+function matchedNameEn(
+  name: unknown,
+  nameEn: unknown,
+  searchTerm: string,
+  fuzzy: boolean
+) {
+  if (!searchTerm) return sql<string | null>`null`
+  return sql<string | null>`case when ${nameEn} is distinct from ${name}
+    and ${nameMatches(nameEn, searchTerm, fuzzy)} then ${nameEn} end`
+}
+
+/**
  * The workload scale is INVERTED: 1 is the heaviest, 5 is the lightest
  * (`getWorkloadLabel` in packages/utils/src/workload.ts).
  *
@@ -195,7 +226,8 @@ export function courseUrl(courseId: number): string {
  * name, in any order.
  */
 function facultyMatches(input: string) {
-  const haystack = sql`immutable_unaccent(${faculties.shortName} || ' ' || ${faculties.name})`
+  // The English name too: "School of Law" is how an Erasmus student says FDUL.
+  const haystack = sql`immutable_unaccent(${faculties.shortName} || ' ' || ${faculties.name} || ' ' || coalesce(${faculties.nameEn}, ''))`
   const tokens = input
     .split(/[^a-zA-Z0-9À-ÿ]+/)
     .filter((t) => t.length >= 2)
@@ -233,6 +265,8 @@ function lastTaughtSchoolYear(lastTaughtYear: number | null) {
 interface CourseRow {
   courseId: number
   name: string
+  /** Set only when the search matched the English name. */
+  nameEn: string | null
   acronym: string
   ects: number | null
   degreeAcronym: string
@@ -422,11 +456,9 @@ export class ChatRetrievalService {
 
     if (searchTerm) {
       conditions.push(
-        fuzzy
-          ? sql`(similarity(${normalized(courses.name)}, ${unaccented(searchTerm)}) > ${SIMILARITY_THRESHOLD}
-              OR similarity(${normalized(courses.acronym)}, ${unaccented(searchTerm)}) > ${SIMILARITY_THRESHOLD})`
-          : sql`(${normalized(courses.name)} ILIKE ${unaccented(`%${searchTerm}%`)}
-              OR ${normalized(courses.acronym)} ILIKE ${unaccented(`%${searchTerm}%`)})`
+        sql`(${nameMatches(courses.name, searchTerm, fuzzy)}
+              OR ${nameMatches(courses.nameEn, searchTerm, fuzzy)}
+              OR ${nameMatches(courses.acronym, searchTerm, fuzzy)})`
       )
     }
     if (args.facultyName) {
@@ -485,6 +517,7 @@ export class ChatRetrievalService {
       .select({
         courseId: courses.id,
         name: courses.name,
+        nameEn: matchedNameEn(courses.name, courses.nameEn, searchTerm, fuzzy),
         acronym: courses.acronym,
         ects: courses.ects,
         degreeAcronym: degrees.acronym,
@@ -555,10 +588,11 @@ export class ChatRetrievalService {
    */
   private async collapseIdenticalCourses(rows: CourseRow[]) {
     const decorate = (
-      { lastTaughtYear, averageWorkload, ...row }: CourseRow,
+      { lastTaughtYear, averageWorkload, nameEn, ...row }: CourseRow,
       alsoInDegrees: string[]
     ) => ({
       ...row,
+      ...(nameEn ? { nameEn } : {}),
       lastTaughtSchoolYear: lastTaughtSchoolYear(lastTaughtYear),
       reviewCount: row.reviewCount ?? 0,
       hasDescription: Boolean(row.hasDescription),
@@ -631,6 +665,8 @@ export class ChatRetrievalService {
       .select({
         courseId: courses.id,
         name: courses.name,
+        // One row, so always carried: an answer in English can use it.
+        nameEn: courses.nameEn,
         acronym: courses.acronym,
         ects: courses.ects,
         description: courses.description,
@@ -866,7 +902,9 @@ export class ChatRetrievalService {
       matchMode,
       matchedTerm: matchMode === 'exact' ? q : matchedTerm,
       resultCount: rows.length,
-      degrees: rows
+      degrees: rows.map(({ nameEn, ...degree }) =>
+        nameEn ? { ...degree, nameEn } : degree
+      )
     }
   }
 
@@ -880,11 +918,9 @@ export class ChatRetrievalService {
 
     if (searchTerm) {
       conditions.push(
-        fuzzy
-          ? sql`(similarity(${normalized(degrees.name)}, ${unaccented(searchTerm)}) > ${SIMILARITY_THRESHOLD}
-              OR similarity(${normalized(degrees.acronym)}, ${unaccented(searchTerm)}) > ${SIMILARITY_THRESHOLD})`
-          : sql`(${normalized(degrees.name)} ILIKE ${unaccented(`%${searchTerm}%`)}
-              OR ${normalized(degrees.acronym)} ILIKE ${unaccented(`%${searchTerm}%`)})`
+        sql`(${nameMatches(degrees.name, searchTerm, fuzzy)}
+              OR ${nameMatches(degrees.nameEn, searchTerm, fuzzy)}
+              OR ${nameMatches(degrees.acronym, searchTerm, fuzzy)})`
       )
     }
     if (args.facultyName) {
@@ -895,6 +931,7 @@ export class ChatRetrievalService {
       .select({
         degreeId: degrees.id,
         name: degrees.name,
+        nameEn: matchedNameEn(degrees.name, degrees.nameEn, searchTerm, fuzzy),
         acronym: degrees.acronym,
         type: degrees.type,
         facultyShortName: faculties.shortName,

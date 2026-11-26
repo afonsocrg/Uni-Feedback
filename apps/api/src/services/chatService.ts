@@ -15,11 +15,13 @@ import {
   type ChatScope
 } from './chatContextService'
 import { ChatGapDetector, type ChatGap } from './chatGap'
+import { answerLanguage } from './chatLanguage'
 import { ChatLlmClient, type LlmMessage, type LlmUsage } from './chatLlm'
 import {
   CHAT_SYSTEM_PROMPT,
   GROUNDING_CORRECTION,
   ITERATION_CAP_NUDGE,
+  languageNote,
   TITLE_PROMPT
 } from './chatPrompt'
 import { ChatToolExecutor, REVIEW_TOOL_NAMES } from './chatTools'
@@ -366,6 +368,13 @@ export class ChatService {
     )
 
     const history = await this.buildHistory(chat.id)
+    // The student's latest message decides the language, the page they started
+    // on only breaks a tie. Sent after the history, where it is the last thing
+    // read: in the system prompt it lost to the Portuguese tool results.
+    const language = answerLanguage(
+      history.flatMap((m) => (m.role === 'user' ? [m.content] : [])),
+      chat.language
+    )
     const messages: LlmMessage[] = [
       {
         role: 'system',
@@ -373,7 +382,10 @@ export class ChatService {
           .filter(Boolean)
           .join('\n\n')
       },
-      ...history
+      ...history,
+      ...(language
+        ? [{ role: 'system' as const, content: languageNote(language) }]
+        : [])
     ]
 
     // Owned here rather than by the loop, so a turn that throws halfway still
