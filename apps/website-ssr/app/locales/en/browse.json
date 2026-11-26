@@ -273,6 +273,9 @@
     },
     "plan": {
       "version_label": "Plan version",
+      "version_none": "None",
+      "version_all": "All",
+      "version_all_versions": "All",
       "year_one": "Year {{year}}",
       "year_or": "Year {{from}} or {{to}}",
       "year_range": "Years {{from}} to {{to}}",
@@ -375,7 +378,17 @@
     "other_courses_hint": "Courses of this degree that aren't in its current curricular plan.",
     "also_in": "Also in {{slots}}",
     "slot_no_match": "No courses",
-    "slot_empty": "No courses this semester"
+    "slot_empty": "No courses this semester",
+    "merged": {
+      "only_in": "only {{where}}",
+      "more": "+{{count}}",
+      "also_year_one": "also year {{years}}",
+      "also_year_other": "also years {{years}}",
+      "also_year_hint": "Other versions of the plan put it in another year",
+      "where_facet": "{{axis}} {{value}}",
+      "where_minor": "Minor in {{value}}",
+      "where_none": "No {{axis}}"
+    }
   },
   "faculty_hub": {
     "search_placeholder": "Search by name or acronym...",

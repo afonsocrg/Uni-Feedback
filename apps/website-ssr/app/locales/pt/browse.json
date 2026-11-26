@@ -273,6 +273,9 @@
     },
     "plan": {
       "version_label": "Versão do plano",
+      "version_none": "Nenhum",
+      "version_all": "Todos",
+      "version_all_versions": "Todas",
       "year_one": "{{year}}.º ano",
       "year_or": "{{from}}.º ou {{to}}.º ano",
       "year_range": "{{from}}.º a {{to}}.º ano",
@@ -375,7 +378,17 @@
     "other_courses_hint": "Cadeiras do curso que não estão no plano curricular atual.",
     "also_in": "Também no {{slots}}",
     "slot_no_match": "Nenhuma cadeira",
-    "slot_empty": "Sem cadeiras neste semestre"
+    "slot_empty": "Sem cadeiras neste semestre",
+    "merged": {
+      "only_in": "só {{where}}",
+      "more": "+{{count}}",
+      "also_year_one": "também {{years}} ano",
+      "also_year_other": "também {{years}} ano",
+      "also_year_hint": "Noutras versões do plano aparece noutro ano",
+      "where_facet": "{{axis}} {{value}}",
+      "where_minor": "Minor em {{value}}",
+      "where_none": "Sem {{axis}}"
+    }
   },
   "faculty_hub": {
     "search_placeholder": "Procurar por nome ou sigla...",

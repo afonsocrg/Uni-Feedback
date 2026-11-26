@@ -59,6 +59,23 @@ export interface PlanTrack {
   courses: (PlanEntry & { isMandatory: boolean })[]
 }
 
+/**
+ * One choice a version stands for (migration 0065): Ramo = Aplicações
+ * Fundamentais. `value` null is none on this axis, read as `noneLabel`.
+ */
+export interface PlanVersionFacet {
+  axis: string
+  value: string | null
+  noneLabel: string | null
+}
+
+export interface PlanVersion {
+  id: number
+  name: string
+  /** One per axis, in axis order; empty for a plan with one unnamed axis */
+  facets: PlanVersionFacet[]
+}
+
 export interface DegreePlanData {
   id: number
   schoolYear: number
@@ -66,7 +83,7 @@ export interface DegreePlanData {
   sourceUrls: string[]
   description: string | null
   trackRules: string | null
-  versions: { id: number; name: string }[]
+  versions: PlanVersion[]
   items: PlanItem[]
   tracks: PlanTrack[]
 }
@@ -133,34 +150,45 @@ export async function loadDegreePlan(
 
   const itemIds = items.map((item) => item.id)
   const trackIds = tracks.map((track) => track.id)
-  const [itemTexts, options, trackTexts, trackCourses] = await Promise.all([
-    itemIds.length
-      ? db
-          .select()
-          .from(schema.degreePlanItemTexts)
-          .where(inArray(schema.degreePlanItemTexts.itemId, itemIds))
-      : [],
-    itemIds.length
-      ? db
-          .select()
-          .from(schema.degreePlanPoolOptions)
-          .where(inArray(schema.degreePlanPoolOptions.itemId, itemIds))
-          .orderBy(asc(schema.degreePlanPoolOptions.position))
-      : [],
-    trackIds.length
-      ? db
-          .select()
-          .from(schema.degreeTrackTexts)
-          .where(inArray(schema.degreeTrackTexts.trackId, trackIds))
-      : [],
-    trackIds.length
-      ? db
-          .select()
-          .from(schema.degreeTrackCourses)
-          .where(inArray(schema.degreeTrackCourses.trackId, trackIds))
-          .orderBy(asc(schema.degreeTrackCourses.position))
-      : []
-  ])
+  const versionIds = versions.map((version) => version.id)
+  const [itemTexts, options, trackTexts, trackCourses, facets] =
+    await Promise.all([
+      itemIds.length
+        ? db
+            .select()
+            .from(schema.degreePlanItemTexts)
+            .where(inArray(schema.degreePlanItemTexts.itemId, itemIds))
+        : [],
+      itemIds.length
+        ? db
+            .select()
+            .from(schema.degreePlanPoolOptions)
+            .where(inArray(schema.degreePlanPoolOptions.itemId, itemIds))
+            .orderBy(asc(schema.degreePlanPoolOptions.position))
+        : [],
+      trackIds.length
+        ? db
+            .select()
+            .from(schema.degreeTrackTexts)
+            .where(inArray(schema.degreeTrackTexts.trackId, trackIds))
+        : [],
+      trackIds.length
+        ? db
+            .select()
+            .from(schema.degreeTrackCourses)
+            .where(inArray(schema.degreeTrackCourses.trackId, trackIds))
+            .orderBy(asc(schema.degreeTrackCourses.position))
+        : [],
+      versionIds.length
+        ? db
+            .select()
+            .from(schema.degreePlanVersionFacets)
+            .where(
+              inArray(schema.degreePlanVersionFacets.versionId, versionIds)
+            )
+            .orderBy(asc(schema.degreePlanVersionFacets.axisPosition))
+        : []
+    ])
 
   const courseIds = [
     ...new Set(
@@ -212,6 +240,16 @@ export async function loadDegreePlan(
     })
     optionsByItem.set(option.itemId, list)
   }
+  const facetsByVersion = new Map<number, PlanVersionFacet[]>()
+  for (const row of facets) {
+    const list = facetsByVersion.get(row.versionId) ?? []
+    list.push({
+      axis: localized(row.axis, row.axisEn) ?? row.axis,
+      value: localized(row.value, row.valueEn),
+      noneLabel: localized(row.noneLabel, row.noneLabelEn)
+    })
+    facetsByVersion.set(row.versionId, list)
+  }
   const coursesByTrack = new Map<number, PlanTrack['courses']>()
   for (const row of trackCourses) {
     const list = coursesByTrack.get(row.trackId) ?? []
@@ -234,7 +272,8 @@ export async function loadDegreePlan(
     trackRules: pick(lang, planText, (row) => row.trackRules),
     versions: versions.map((version) => ({
       id: version.id,
-      name: localized(version.name, version.nameEn) ?? version.name
+      name: localized(version.name, version.nameEn) ?? version.name,
+      facets: facetsByVersion.get(version.id) ?? []
     })),
     items: items.map((item) => ({
       id: item.id,

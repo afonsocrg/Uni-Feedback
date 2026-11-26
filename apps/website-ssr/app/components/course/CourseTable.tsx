@@ -33,17 +33,20 @@ export function CourseRow({
   planSection,
   filtered,
   hideOptionalTag = false,
-  trailing
+  trailing,
+  tags
 }: CourseListingEntry & {
   positionInList: number
   stacked?: boolean
   note?: ReactNode
-  planSection?: 'course' | 'pool_option' | 'not_in_plan'
+  planSection?: 'course' | 'pool_option' | 'not_in_plan' | 'merged'
   filtered?: boolean
   /** Inside a pool, which already says the course is a choice */
   hideOptionalTag?: boolean
   /** Right of the ratings, muted: the course's ECTS in a curricular plan */
   trailing?: ReactNode
+  /** More tags after the row's own (the merged plan listing's "só …") */
+  tags?: ReactNode
 }) {
   const { t } = useTranslation('browse')
   const workloadLabel = useWorkloadLabel()
@@ -118,6 +121,7 @@ export function CourseRow({
           {/* A course no longer taught says when it last ran: the reviews
               under it describe editions up to that year */}
           <LastTaughtTag lastTaughtYear={course.lastTaughtYear} />
+          {tags}
         </>
       }
     >

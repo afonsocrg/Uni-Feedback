@@ -5,6 +5,8 @@ interface ToggleChipProps {
   label: string
   isActive: boolean
   onClick: () => void
+  /** Shown but not pickable (a plan version that doesn't exist with the other picks) */
+  disabled?: boolean
 }
 
 /**
@@ -17,7 +19,12 @@ interface ToggleChipProps {
  * Active styling matches <FilterChip>'s so a row can mix the two without
  * looking like two different controls.
  */
-export function ToggleChip({ label, isActive, onClick }: ToggleChipProps) {
+export function ToggleChip({
+  label,
+  isActive,
+  onClick,
+  disabled = false
+}: ToggleChipProps) {
   return (
     <Badge
       asChild
@@ -26,10 +33,16 @@ export function ToggleChip({ label, isActive, onClick }: ToggleChipProps) {
         'cursor-pointer text-xs px-2 py-0.5 transition-colors',
         isActive
           ? 'bg-primary/10 text-primaryBlue border-primaryBlue/30'
-          : 'bg-tint-gray text-tint-gray-fg border-tint-gray-border hover:bg-muted'
+          : 'bg-tint-gray text-tint-gray-fg border-tint-gray-border hover:bg-muted',
+        disabled && 'cursor-not-allowed opacity-40 hover:bg-tint-gray'
       )}
     >
-      <button type="button" onClick={onClick} aria-pressed={isActive}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={isActive}
+        disabled={disabled}
+      >
         {label}
       </button>
     </Badge>

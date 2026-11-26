@@ -14,7 +14,6 @@ import { cn } from '~/utils'
 import { analytics } from '~/utils/analytics'
 import { getCoursePath } from '~/utils/i18n-routes'
 import { ReportErrorNote } from '../common/ReportErrorNote'
-import { ToggleChip } from '../common/ToggleChip'
 import type { AcademicTermInfo } from '../course/courseSections'
 import type { DegreeTrack } from './DegreeSections'
 import {
@@ -27,6 +26,7 @@ import {
   usePlanText,
   type PlanRow
 } from './planLayout'
+import { PlanVersionPicker } from './PlanVersionPicker'
 
 /**
  * The degree page's curricular plan (prds/curricular_plan.md, "What the
@@ -605,48 +605,37 @@ export function CurricularPlan({
 
       <div className="space-y-5">
         {plan.versions.length > 1 && (
-          <div
-            className="flex flex-wrap items-center gap-2"
-            role="group"
-            aria-label={t('degree_page.plan.version_label')}
-          >
-            <span className="text-xs font-medium text-muted-foreground">
-              {t('degree_page.plan.version_label')}
-            </span>
-            {plan.versions.map((version) => (
-              <ToggleChip
-                key={version.id}
-                label={version.name}
-                isActive={versionId === version.id}
-                onClick={() => {
-                  setVersionId(version.id)
-                  setOpenPools(lonePoolKeys(plan, version.id))
-                  // Open the years where the versions differ (FDUL's turmas
-                  // from the 2nd year on), so picking one shows the change
-                  setOpenYears(
-                    (prev) =>
-                      new Set([
-                        ...prev,
-                        ...plan.items
-                          .filter((item) => item.versionId !== null)
-                          .flatMap((item) =>
-                            Array.from(
-                              { length: item.yearTo - item.yearFrom + 1 },
-                              (_, k) => String(item.yearFrom + k)
-                            )
-                          )
-                      ])
-                  )
-                  if (slugs)
-                    analytics.discovery.degreePlanVersionSelected({
-                      ...slugs,
-                      versionId: version.id,
-                      version: version.name
-                    })
-                }}
-              />
-            ))}
-          </div>
+          <PlanVersionPicker
+            versions={plan.versions}
+            versionId={versionId}
+            onSelect={(version, pick) => {
+              setVersionId(version.id)
+              setOpenPools(lonePoolKeys(plan, version.id))
+              // Open the years where the versions differ (FDUL's turmas
+              // from the 2nd year on), so picking one shows the change
+              setOpenYears(
+                (prev) =>
+                  new Set([
+                    ...prev,
+                    ...plan.items
+                      .filter((item) => item.versionId !== null)
+                      .flatMap((item) =>
+                        Array.from(
+                          { length: item.yearTo - item.yearFrom + 1 },
+                          (_, k) => String(item.yearFrom + k)
+                        )
+                      )
+                  ])
+              )
+              if (slugs)
+                analytics.discovery.degreePlanVersionSelected({
+                  ...slugs,
+                  versionId: version.id,
+                  version: version.name,
+                  ...pick
+                })
+            }}
+          />
         )}
 
         {soloPool ? (

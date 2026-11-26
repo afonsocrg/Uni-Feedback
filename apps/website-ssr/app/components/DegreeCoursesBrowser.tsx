@@ -46,7 +46,15 @@ import {
   usePlanListing,
   type PlanFilter
 } from './degree/PlanCourseList'
+import { PlanMergedList, usePlanMergedListing } from './degree/PlanMergedList'
+import { PlanVersionPicker } from './degree/PlanVersionPicker'
 import { itemsOfVersion, planRows } from './degree/planLayout'
+import {
+  defaultPick,
+  matchingVersions,
+  versionAxes,
+  type VersionPick
+} from './degree/planVersions'
 import {
   scrollToSection,
   useHeaderHeight,
@@ -78,6 +86,12 @@ const FALLBACK_STICKY_OFFSET = 180
  * course or choice, a track), the sort orders each list (a semester, a pool's
  * group) rather than the whole page, and the degree's courses the plan
  * doesn't name follow under "Outras cadeiras".
+ *
+ * A plan with several versions opens a partial version picker: per axis
+ * (Ramo, Minor, or the one unnamed row) a value or "Todos". While the pick
+ * matches one version the plan view shows it; while it matches several, every
+ * course they allow is one flat list by year (`PlanMergedList`). It opens on
+ * "Todos" when the plan has facets or more than 3 versions (`defaultPick`).
  */
 export function DegreeCoursesBrowser({
   faculty,
@@ -110,10 +124,11 @@ export function DegreeCoursesBrowser({
   >(null)
   const [courseTypeFilter, setCourseTypeFilter] = useState<boolean | null>(null)
   const [sortBy, setSortBy] = useState<SortOption>('rating')
-  // The plan-shaped listing's own state: the plan version shown (Nova SBE's
-  // A/B) and a track narrowing it
-  const [versionId, setVersionId] = useState<number | null>(
-    plan?.versions[0]?.id ?? null
+  // The plan-shaped listing's own state: the versions shown (Nova SBE's A/B;
+  // a partial pick of FCUL's ramos and minors, "Todos" by default) and a
+  // track narrowing it
+  const [versionPick, setVersionPick] = useState<VersionPick>(() =>
+    defaultPick(plan?.versions ?? [])
   )
   const [selectedTrackId, setSelectedTrackId] = useState<number | null>(null)
   const [collapsedYears, setCollapsedYears] = useState<Set<number>>(new Set())
@@ -265,10 +280,29 @@ export function DegreeCoursesBrowser({
   // choices, its tracks. The terms and course groups are then the columns and
   // pools on the page, so their chips go.
   const hasPlan = plan !== null
-  const planItems = useMemo(
-    () => (plan ? itemsOfVersion(plan, versionId) : []),
-    [plan, versionId]
+  // The versions the pick allows. One (or a plan without versions): the plan
+  // view. Several: one flat list of every course they allow (PlanMergedList).
+  const matchingPlanVersions = useMemo(
+    () =>
+      plan
+        ? matchingVersions(
+            plan.versions,
+            versionAxes(plan.versions),
+            versionPick
+          )
+        : [],
+    [plan, versionPick]
   )
+  const isMerged = matchingPlanVersions.length > 1
+  const versionId = isMerged ? null : (matchingPlanVersions[0]?.id ?? null)
+  const planItems = useMemo(() => {
+    if (!plan) return []
+    if (!isMerged) return itemsOfVersion(plan, versionId)
+    const ids = new Set(matchingPlanVersions.map((version) => version.id))
+    return plan.items.filter(
+      (item) => item.versionId === null || ids.has(item.versionId)
+    )
+  }, [plan, isMerged, versionId, matchingPlanVersions])
   const planYears = useMemo(
     () => planRows(planItems).map((row) => row.year),
     [planItems]
@@ -551,6 +585,18 @@ export function DegreeCoursesBrowser({
     filter: planFilter,
     sortBy
   })
+  const mergedListing = usePlanMergedListing({
+    plan,
+    matching: matchingPlanVersions,
+    academicTerms,
+    coursesById,
+    filter: planFilter,
+    sortBy
+  })
+  const planCount = isMerged ? mergedListing.count : planListing.count
+  const planFiltering = isMerged
+    ? mergedListing.filtering
+    : planListing.filtering
   // Taught in the degree but not in its plan (an old option, a course the plan
   // hasn't caught up with). Not a fixed course nor a choice of the plan, so a
   // type filter leaves them out.
@@ -584,7 +630,7 @@ export function DegreeCoursesBrowser({
     ]
   )
   const listedCount = hasPlan
-    ? planListing.count + otherCourses.length
+    ? planCount + otherCourses.length
     : filteredCourses.length
 
   // A new query hands the section back to the search
@@ -632,7 +678,9 @@ export function DegreeCoursesBrowser({
   // and its tab then has nothing to jump to
   const listedYears = new Set(
     hasPlan
-      ? planListing.years.map((year) => year.year)
+      ? (isMerged ? mergedListing.years : planListing.years).map(
+          (year) => year.year
+        )
       : sections.flatMap((section) =>
           section.group ? [section.group.year] : []
         )
@@ -889,35 +937,31 @@ export function DegreeCoursesBrowser({
       </Sheet>
 
       {plan && plan.versions.length > 1 && (
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          {plan.versions.length > 1 && (
-            <div
-              className="flex flex-wrap items-center gap-2"
-              role="group"
-              aria-label={t('degree_page.plan.version_label')}
-            >
-              <span className="text-xs font-medium text-muted-foreground">
-                {t('degree_page.plan.version_label')}
-              </span>
-              {plan.versions.map((version) => (
-                <ToggleChip
-                  key={version.id}
-                  label={version.name}
-                  isActive={versionId === version.id}
-                  onClick={() => {
-                    setVersionId(version.id)
-                    if (faculty.slug && degree.slug)
-                      analytics.discovery.degreePlanVersionSelected({
-                        facultySlug: faculty.slug,
-                        degreeSlug: degree.slug,
-                        versionId: version.id,
-                        version: version.name
-                      })
-                  }}
-                />
-              ))}
-            </div>
-          )}
+        <div className="mb-6">
+          <PlanVersionPicker
+            allowAll
+            versions={plan.versions}
+            pick={versionPick}
+            onPickChange={(pick, change) => {
+              setVersionPick(pick)
+              const matching = matchingVersions(
+                plan.versions,
+                versionAxes(plan.versions),
+                pick
+              )
+              const single = matching.length === 1 ? matching[0] : null
+              if (faculty.slug && degree.slug)
+                analytics.discovery.degreePlanVersionSelected({
+                  facultySlug: faculty.slug,
+                  degreeSlug: degree.slug,
+                  versionId: single?.id ?? null,
+                  version: single?.name ?? null,
+                  axis: change.axis,
+                  value: change.value,
+                  matchingCount: matching.length
+                })
+            }}
+          />
         </div>
       )}
 
@@ -941,25 +985,33 @@ export function DegreeCoursesBrowser({
         <div className="space-y-8">
           {hasPlan ? (
             <>
-              {planListing.years.length > 0 && (
-                <PlanCourseList
-                  listing={planListing}
-                  onInfoOpened={planInfoOpened}
+              {isMerged ? (
+                <PlanMergedList
+                  listing={mergedListing}
                   collapsedYears={collapsedYears}
                   onYearToggle={toggleYear}
-                  onPoolToggled={(item, expanded) => {
-                    if (faculty.slug && degree.slug)
-                      analytics.discovery.degreeCoursesPoolToggled({
-                        facultySlug: faculty.slug,
-                        degreeSlug: degree.slug,
-                        itemId: item.id,
-                        label: item.label ?? '',
-                        optionCount: item.options.length,
-                        expanded,
-                        filtered: planListing.filtering
-                      })
-                  }}
                 />
+              ) : (
+                planListing.years.length > 0 && (
+                  <PlanCourseList
+                    listing={planListing}
+                    onInfoOpened={planInfoOpened}
+                    collapsedYears={collapsedYears}
+                    onYearToggle={toggleYear}
+                    onPoolToggled={(item, expanded) => {
+                      if (faculty.slug && degree.slug)
+                        analytics.discovery.degreeCoursesPoolToggled({
+                          facultySlug: faculty.slug,
+                          degreeSlug: degree.slug,
+                          itemId: item.id,
+                          label: item.label ?? '',
+                          optionCount: item.options.length,
+                          expanded,
+                          filtered: planListing.filtering
+                        })
+                    }}
+                  />
+                )
               )}
               {otherCourses.length > 0 && (
                 <section>
@@ -977,9 +1029,9 @@ export function DegreeCoursesBrowser({
                       key={course.id}
                       course={course}
                       terms={[]}
-                      positionInList={planListing.count + i}
+                      positionInList={planCount + i}
                       planSection="not_in_plan"
-                      filtered={planListing.filtering}
+                      filtered={planFiltering}
                     />
                   ))}
                 </section>

@@ -80,7 +80,9 @@ export const degreePlanTexts = pgTable(
 )
 
 // An alternative ordering the faculty publishes for the same plan (Nova SBE's
-// Versão A/B, FDUL's turmas). Most plans have none.
+// Versão A/B, FDUL's turmas), or one combination of choices that changes the
+// plan's structure (a ramo, a minor; see degree_plan_version_facets). Most
+// plans have none.
 export const degreePlanVersions = pgTable(
   'degree_plan_versions',
   {
@@ -93,6 +95,33 @@ export const degreePlanVersions = pgTable(
     position: integer('position').notNull().default(0)
   },
   (t) => [index('degree_plan_versions_plan_id_idx').on(t.planId)]
+)
+
+// What a version is, one value per choice the student makes (migration 0065):
+// LMA's "Ramo de Aplicações Fundamentais com Minor em Física" is Ramo =
+// Aplicações Fundamentais, Minor = Física. The page picks a version in one row
+// per axis. `value` NULL is none on that axis, read as `noneLabel` ("Sem
+// minor"). Versions with no facets are one unnamed axis (Versão A/B, turmas).
+export const degreePlanVersionFacets = pgTable(
+  'degree_plan_version_facets',
+  {
+    versionId: integer('version_id')
+      .notNull()
+      .references(() => degreePlanVersions.id, { onDelete: 'cascade' }),
+    axisPosition: integer('axis_position').notNull(),
+    axis: text('axis').notNull(),
+    axisEn: text('axis_en'),
+    value: text('value'),
+    valueEn: text('value_en'),
+    noneLabel: text('none_label'),
+    noneLabelEn: text('none_label_en')
+  },
+  (t) => [
+    primaryKey({
+      name: 'degree_plan_version_facets_pk',
+      columns: [t.versionId, t.axisPosition]
+    })
+  ]
 )
 
 export type DegreePlanItemKind = 'course' | 'pool'
@@ -265,6 +294,7 @@ export const degreeTrackCourses = pgTable(
 export type DegreePlan = typeof degreePlans.$inferSelect
 export type DegreePlanText = typeof degreePlanTexts.$inferSelect
 export type DegreePlanVersion = typeof degreePlanVersions.$inferSelect
+export type DegreePlanVersionFacet = typeof degreePlanVersionFacets.$inferSelect
 export type DegreePlanItem = typeof degreePlanItems.$inferSelect
 export type DegreePlanItemText = typeof degreePlanItemTexts.$inferSelect
 export type DegreePlanPoolOption = typeof degreePlanPoolOptions.$inferSelect

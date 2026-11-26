@@ -995,12 +995,26 @@ export const analytics = {
       optionCount: number
     }) => trackEvent('degree_plan_pool_opened', props),
 
-    /** Track a version picked in the plan's "Versão do plano" toggle (Nova SBE A/B, FDUL turmas). */
+    /**
+     * Track a version picked in the plan's version picker (Nova SBE A/B, FDUL
+     * turmas). On a plan with facets (Ramo, Minor), `axis` and `value` say
+     * which row was clicked (`value` null: none, "Sem minor"); `version` is
+     * the version it landed on.
+     *
+     * The course browser's picker (since 2026-11-26) takes a partial pick:
+     * each row has "Todos" (`value: 'all'`), and `versionId`/`version` are
+     * null when the pick still matches more than one version, which then
+     * list as one flat list. `matchingCount` is how many versions it matches;
+     * `axis` is null on a plan with no facets (one unnamed row).
+     */
     degreePlanVersionSelected: (props: {
       facultySlug: string
       degreeSlug: string
-      versionId: number
-      version: string
+      versionId: number | null
+      version: string | null
+      axis?: string | null
+      value?: string | null
+      matchingCount?: number
     }) => trackEvent('degree_plan_version_selected', props),
 
     /**
@@ -1266,9 +1280,11 @@ export const analytics = {
       positionInList: number
       /**
        * Where the row sat in a plan-shaped course browser (since 2026-11-19):
-       * a fixed course, a pool's option, or a course outside the plan
+       * a fixed course, a pool's option, or a course outside the plan;
+       * `merged` (since 2026-11-26): the flat list of several versions at
+       * once (a partial pick in the version picker)
        */
-      planSection?: 'course' | 'pool_option' | 'not_in_plan'
+      planSection?: 'course' | 'pool_option' | 'not_in_plan' | 'merged'
       /** A search or filter narrowed the list when the row was clicked */
       filtered?: boolean
     }) => trackEvent('course_card_clicked', props),
