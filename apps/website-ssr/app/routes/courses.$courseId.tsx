@@ -11,6 +11,7 @@ import { detectLang, getCoursePath } from '~/utils/i18n-routes'
 import {
   type ContentLang,
   type Localized,
+  isMostlyFallback,
   pickName,
   pickTextEither
 } from '~/utils/localizedContent'
@@ -118,8 +119,12 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
     description,
     url: `${origin}${getCoursePath(lang, course.id)}`,
     // Same predicate the sitemap uses, so a page we don't list is also one we
-    // ask crawlers not to index.
-    robots: isCourseIndexable(course) ? undefined : 'noindex, follow',
+    // ask crawlers not to index. EN pages whose text is all Portuguese
+    // fallback are also left out (decision 8).
+    robots:
+      isCourseIndexable(course) && !course.enContentFellBack
+        ? undefined
+        : 'noindex, follow',
     structuredData: [structuredData, breadcrumbs]
   })
 }
@@ -316,6 +321,13 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       assessment: content.assessment?.value ?? null,
       bibliography: content.bibliography?.value ?? null,
       contentLang: content.langs,
+      // An EN page whose description and assessment are both Portuguese
+      // fallback is the PT page again: `noindex` it until the EN text is in
+      // (decision 8, as on university, faculty and degree pages). The
+      // bibliography never counts, it is shown as written on both pages.
+      enContentFellBack:
+        lang === 'en' &&
+        isMostlyFallback([content.description, content.assessment]),
       offerings: course.offerings.map((o) => ({
         curriculumYear: o.curriculumYear,
         academicTerm: {
