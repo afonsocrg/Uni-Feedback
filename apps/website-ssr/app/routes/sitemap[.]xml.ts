@@ -1,6 +1,6 @@
 import { database, schema } from '@uni-feedback/db'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
-import { eq, isNotNull, max, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, max, ne, sql } from 'drizzle-orm'
 import { FEES_PAGE_MIN_INDEXED } from '~/components/faculty/feesContent'
 import { FEE_PAGE_TYPES } from '~/components/faculty/types'
 import { isCourseIndexable } from '~/utils/course'
@@ -8,8 +8,16 @@ import {
   getDegreeCoursesPath,
   getFacultyAdmissionsPath,
   getFacultyFeesPath,
-  getLocalePath
+  getLocalePath,
+  getUniversityPath
 } from '~/utils/i18n-routes'
+import {
+  isMostlyFallback,
+  pickText,
+  pickTextEither,
+  type ContentLang,
+  type Localized
+} from '~/utils/localizedContent'
 import { getRequestOrigin } from '~/utils/request'
 
 interface PagePair {
@@ -22,6 +30,12 @@ interface PagePair {
    * lastmod that is always "now" teaches crawlers to ignore the field.
    */
   lastmod?: Date | null
+  /**
+   * False when the EN page is `noindex` because its text is all Portuguese
+   * fallback (decision 8): the sitemap then lists only the PT page, with no EN
+   * alternate, so it never submits a URL the page itself asks not to index.
+   */
+  enIndexable?: boolean
 }
 
 function renderUrlEntry(
@@ -34,7 +48,11 @@ function renderUrlEntry(
     '  <url>',
     `    <loc>${loc}</loc>`,
     `    <xhtml:link rel="alternate" hreflang="pt" href="${origin}${pair.pt}"/>`,
-    `    <xhtml:link rel="alternate" hreflang="en" href="${origin}${pair.en}"/>`,
+    ...(pair.enIndexable === false
+      ? []
+      : [
+          `    <xhtml:link rel="alternate" hreflang="en" href="${origin}${pair.en}"/>`
+        ]),
     `    <xhtml:link rel="alternate" hreflang="x-default" href="${origin}${pair.pt}"/>`,
     ...(pair.lastmod
       ? [`    <lastmod>${pair.lastmod.toISOString()}</lastmod>`]
@@ -48,8 +66,57 @@ function renderUrlEntry(
 function renderPair(origin: string, pair: PagePair): string {
   return [
     renderUrlEntry(origin, pair, 'pt'),
-    renderUrlEntry(origin, pair, 'en')
+    ...(pair.enIndexable === false ? [] : [renderUrlEntry(origin, pair, 'en')])
   ].join('\n')
+}
+
+/** Languages each entity has text in, as `id -> Set<lang>` */
+function langsById(rows: { id: number; lang: string }[]) {
+  const out = new Map<number, Set<string>>()
+  for (const { id, lang } of rows) {
+    out.set(id, (out.get(id) ?? new Set()).add(lang))
+  }
+  return out
+}
+
+/**
+ * Whether a reviewed intro (faculty, degree) leaves the EN page indexable: the
+ * page's own rule, `isMostlyFallback([pickText('en', ...)])`, on the languages
+ * the intro exists in.
+ */
+function isIntroEnIndexable(langs: Set<string> | undefined): boolean {
+  const intro = pickText('en', {
+    pt: langs?.has('pt') ? 'pt' : null,
+    en: langs?.has('en') ? 'en' : null
+  })
+  return !isMostlyFallback([intro])
+}
+
+const COURSE_FALLBACK_FIELDS = ['description', 'assessment'] as const
+
+/**
+ * The course page's `enContentFellBack`, from the languages each field has
+ * rows in: per field `pickTextEither('en', ...)`, else the legacy column (no
+ * language, never a fallback); bibliography never counts. See
+ * `pickCourseContent` in `courses.$courseId.tsx`.
+ */
+function isCourseEnIndexable(
+  fieldLangs: Map<string, Set<string>> | undefined,
+  legacy: { description: string | null; assessment: string | null }
+): boolean {
+  const picked = COURSE_FALLBACK_FIELDS.map(
+    (field): Localized<unknown> | null => {
+      const langs = fieldLangs?.get(field)
+      return (
+        pickTextEither('en', {
+          pt: langs?.has('pt') ? 'pt' : null,
+          en: langs?.has('en') ? 'en' : null
+        } satisfies Partial<Record<ContentLang, string | null>>) ??
+        (legacy[field] ? { value: null, lang: 'en', fellBack: false } : null)
+      )
+    }
+  )
+  return !isMostlyFallback(picked)
 }
 
 function latest(...dates: (Date | null | undefined)[]): Date | null {
@@ -64,16 +131,40 @@ export async function loader({ request }: { request: Request }) {
   const origin = getRequestOrigin(request)
 
   const [
+    universities,
+    universityIntroLangs,
     faculties,
     degrees,
     courses,
     feedbackStats,
     identicalPairs,
     fees,
-    admissionPages
+    admissionPages,
+    facultyIntroLangs,
+    degreeIntroLangs,
+    courseTextLangs
   ] = await Promise.all([
     db
-      .select({ id: schema.faculties.id, slug: schema.faculties.slug })
+      .select({ id: schema.universities.id, slug: schema.universities.slug })
+      .from(schema.universities),
+    db
+      .selectDistinct({
+        id: schema.universityDetails.universityId,
+        lang: schema.universityDetails.lang
+      })
+      .from(schema.universityDetails)
+      .where(
+        and(
+          isNotNull(schema.universityDetails.reviewedAt),
+          ne(schema.universityDetails.description, '')
+        )
+      ),
+    db
+      .select({
+        id: schema.faculties.id,
+        slug: schema.faculties.slug,
+        universityId: schema.faculties.universityId
+      })
       .from(schema.faculties),
     db
       .select({
@@ -146,8 +237,58 @@ export async function loader({ request }: { request: Request }) {
               AND (g.degree_type IS NULL OR d.type = g.degree_type)
           )
         GROUP BY fa.slug
-      `)
+      `),
+    // Languages of each reviewed intro and course text, for the EN pages'
+    // fallback `noindex` (decision 8). Only which languages exist, not the text.
+    db
+      .selectDistinct({
+        id: schema.facultyDetails.facultyId,
+        lang: schema.facultyDetails.lang
+      })
+      .from(schema.facultyDetails)
+      .where(
+        and(
+          isNotNull(schema.facultyDetails.reviewedAt),
+          ne(schema.facultyDetails.description, '')
+        )
+      ),
+    db
+      .selectDistinct({
+        id: schema.degreeDetails.degreeId,
+        lang: schema.degreeDetails.lang
+      })
+      .from(schema.degreeDetails)
+      .where(
+        and(
+          isNotNull(schema.degreeDetails.reviewedAt),
+          ne(schema.degreeDetails.description, '')
+        )
+      ),
+    // Same rows the course page reads: originals, and translations once reviewed
+    db
+      .selectDistinct({
+        courseId: schema.courseTexts.courseId,
+        field: schema.courseTexts.field,
+        lang: schema.courseTexts.lang
+      })
+      .from(schema.courseTexts)
+      .where(
+        and(
+          inArray(schema.courseTexts.field, [...COURSE_FALLBACK_FIELDS]),
+          sql`(${schema.courseTexts.source} <> 'translation' or ${schema.courseTexts.reviewedAt} is not null)`
+        )
+      )
   ])
+
+  const universityLangs = langsById(universityIntroLangs)
+  const facultyLangs = langsById(facultyIntroLangs)
+  const degreeLangs = langsById(degreeIntroLangs)
+  const courseFieldLangs = new Map<number, Map<string, Set<string>>>()
+  for (const { courseId, field, lang } of courseTextLangs) {
+    const fields = courseFieldLangs.get(courseId) ?? new Map()
+    fields.set(field, (fields.get(field) ?? new Set()).add(lang))
+    courseFieldLangs.set(courseId, fields)
+  }
 
   // A course page shows its own feedback plus that of its "identical"
   // courses (see getFeedbackWhereCondition), so count it the same way here.
@@ -177,7 +318,16 @@ export async function loader({ request }: { request: Request }) {
       const current = latest(degreeLastmod.get(course.degreeId), lastmod)
       if (current) degreeLastmod.set(course.degreeId, current)
     }
-    return [{ id: course.id, lastmod }]
+    return [
+      {
+        id: course.id,
+        lastmod,
+        enIndexable: isCourseEnIndexable(
+          courseFieldLangs.get(course.id),
+          course
+        )
+      }
+    ]
   })
 
   const facultyLastmod = new Map<number, Date>()
@@ -187,6 +337,16 @@ export async function loader({ request }: { request: Request }) {
       degreeLastmod.get(degree.id)
     )
     if (current) facultyLastmod.set(degree.facultyId, current)
+  }
+
+  const universityLastmod = new Map<number, Date>()
+  for (const faculty of faculties) {
+    if (!faculty.universityId) continue
+    const current = latest(
+      universityLastmod.get(faculty.universityId),
+      facultyLastmod.get(faculty.id)
+    )
+    if (current) universityLastmod.set(faculty.universityId, current)
   }
 
   const staticPairs: PagePair[] = [
@@ -223,6 +383,16 @@ export async function loader({ request }: { request: Request }) {
   ]
 
   const dynamicPairs: PagePair[] = [
+    ...universities
+      .filter((u) => u.slug)
+      .map((u) => ({
+        pt: getUniversityPath('pt', u.slug),
+        en: getUniversityPath('en', u.slug),
+        changefreq: 'weekly',
+        priority: 0.7,
+        lastmod: universityLastmod.get(u.id),
+        enIndexable: isIntroEnIndexable(universityLangs.get(u.id))
+      })),
     ...faculties
       .filter((f) => f.slug)
       .map((f) => ({
@@ -230,7 +400,8 @@ export async function loader({ request }: { request: Request }) {
         en: `/en/${f.slug}`,
         changefreq: 'weekly',
         priority: 0.7,
-        lastmod: facultyLastmod.get(f.id)
+        lastmod: facultyLastmod.get(f.id),
+        enIndexable: isIntroEnIndexable(facultyLangs.get(f.id))
       })),
     ...degrees
       .filter((d) => d.facultySlug && d.degreeSlug)
@@ -239,7 +410,8 @@ export async function loader({ request }: { request: Request }) {
         en: `/en/${d.facultySlug}/${d.degreeSlug}`,
         changefreq: 'weekly',
         priority: 0.8,
-        lastmod: degreeLastmod.get(d.id)
+        lastmod: degreeLastmod.get(d.id),
+        enIndexable: isIntroEnIndexable(degreeLangs.get(d.id))
       })),
     // Each degree's course browser, indexed like the degree page itself
     ...degrees
@@ -274,7 +446,8 @@ export async function loader({ request }: { request: Request }) {
       en: `/en/courses/${c.id}`,
       changefreq: 'weekly',
       priority: 0.9,
-      lastmod: c.lastmod
+      lastmod: c.lastmod,
+      enIndexable: c.enIndexable
     }))
   ]
 
