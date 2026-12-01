@@ -424,7 +424,7 @@ export function PlanCourseList({
   onPoolToggled: (item: PlanItem, expanded: boolean) => void
 }) {
   const { t } = useTranslation('browse')
-  const { fmt, yearLabel, yearsNote, poolSub } = usePlanText()
+  const { fmt, yearLabel, yearsNote, poolEcts, poolSub } = usePlanText()
   // Pools opened or closed by hand, per slot ("1:12:345"): a pool shows in every
   // slot it's open to, and opening it in one doesn't unfold the others
   const [toggled, setToggled] = useState<Map<string, boolean>>(new Map())
@@ -493,7 +493,7 @@ export function PlanCourseList({
   /**
    * A choice: a row of the listing like a fixed course's (same height,
    * divider and hover), with its name, its (?) (what it asks for, how it
-   * works) and how many options it has where a course's ECTS would be. Its
+   * works) and the ECTS to take from it where a course's ECTS would be. Its
    * options run below, indented (no rule: the indent says enough), scrolling inside
    * it. Not a box: as a card (a dashed one, then a rounded one) it read as a
    * different kind of thing from the rows around it. Full width (a pool with
@@ -521,10 +521,6 @@ export function PlanCourseList({
       setByHand((prev) => new Map(prev).set(key, !isOpen))
       onPoolToggled(item, !isOpen)
     }
-    const optionCount = groups.reduce(
-      (sum, group) => sum + group.entries.length,
-      0
-    )
     // A line above unless it opens the slot, where the semester heading's
     // own line already sits
     const afterRows = slot.courses.length > 0 || slot.pools[0]?.item !== item
@@ -585,7 +581,7 @@ export function PlanCourseList({
             </span>
           </h4>
           <span className="whitespace-nowrap text-xs tabular-nums text-muted-foreground">
-            {t('degree_courses.pool_option_count', { count: optionCount })}
+            {poolEcts(item)}
           </span>
         </div>
         <div

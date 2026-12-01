@@ -133,11 +133,16 @@ export function usePlanText() {
   }
 
   /** "12 ECTS · 1 de 9": what a pool asks for */
+  /** The ECTS a pool asks for: "12 ECTS", or "6–12 ECTS" when it's a range */
+  const poolEcts = (item: PlanItem) =>
+    t('degree_page.plan.ects', {
+      value:
+        item.ectsMin !== null && item.ectsMax !== null
+          ? `${fmt(item.ectsMin)}–${fmt(item.ectsMax)}`
+          : fmt(item.ects)
+    })
+
   const poolSub = (item: PlanItem) => {
-    const ects =
-      item.ectsMin !== null && item.ectsMax !== null
-        ? `${fmt(item.ectsMin)}–${fmt(item.ectsMax)}`
-        : fmt(item.ects)
     let count = ''
     if (item.coursesMin !== null) {
       const max = item.coursesMax ?? item.coursesMin
@@ -152,10 +157,8 @@ export function usePlanText() {
                   : `${item.coursesMin}–${max}`
             })
     }
-    return [t('degree_page.plan.ects', { value: ects }), count]
-      .filter(Boolean)
-      .join(' · ')
+    return [poolEcts(item), count].filter(Boolean).join(' · ')
   }
 
-  return { fmt, yearLabel, yearsNote, poolSub }
+  return { fmt, yearLabel, yearsNote, poolEcts, poolSub }
 }

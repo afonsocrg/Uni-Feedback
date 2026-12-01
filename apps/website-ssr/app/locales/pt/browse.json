@@ -372,8 +372,6 @@
     "track_any": "Todos os percursos",
     "plan_info": "Como funciona o plano",
     "pool_info": "Como funciona: {{name}}",
-    "pool_option_count_one": "{{count}} opção",
-    "pool_option_count_other": "{{count}} opções",
     "other_courses": "Outras cadeiras",
     "other_courses_hint": "Cadeiras do curso que não estão no plano curricular atual.",
     "also_in": "Também no {{slots}}",
