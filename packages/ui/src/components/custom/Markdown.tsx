@@ -7,7 +7,62 @@ import remarkGfm from 'remark-gfm'
 interface MarkdownProps {
   children: string
   className?: string
+  /**
+   * Overrides, keyed by the RENDERED tag. With the default `headingOffset`, a
+   * markdown `#` renders as `h2`, so override `h2` to style it.
+   */
   components?: Partial<Components>
+  /**
+   * How many levels to push markdown headings down (`#` -> `h{1 + offset}`,
+   * capped at `h6`). Defaults to 1: almost every use renders text inside a
+   * page that already has its own `<h1>` (course and degree text, reviews,
+   * chat answers, FAQ), and a second `<h1>` from the content is an SEO error
+   * (Bing flagged it on course pages, 2026-11-26). Pass 0 only when the
+   * markdown's `#` IS the page title (the legal pages).
+   */
+  headingOffset?: number
+}
+
+const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
+
+/** Demotes heading tags by `offset` levels. Runs after sanitising. */
+function rehypeDemoteHeadings(offset: number) {
+  return () => (tree: unknown) => {
+    const visit = (node: { tagName?: string; children?: unknown[] }) => {
+      const level = node.tagName
+        ? HEADING_TAGS.indexOf(node.tagName as 'h1')
+        : -1
+      if (level >= 0) {
+        node.tagName = HEADING_TAGS[Math.min(level + offset, 5)]
+      }
+      for (const child of node.children ?? []) {
+        visit(child as { tagName?: string; children?: unknown[] })
+      }
+    }
+    if (offset > 0) visit(tree as { children?: unknown[] })
+  }
+}
+
+/**
+ * Heading styles by SOURCE level (`#` = index 0), so demoting a heading
+ * changes its tag but not how it looks.
+ */
+const HEADING_STYLES = [
+  'text-2xl font-bold text-foreground mt-4 mb-4',
+  'text-xl font-bold text-foreground mt-3 mb-3',
+  'text-lg font-bold text-foreground mt-2 mb-2'
+]
+
+function headingComponents(offset: number): Partial<Components> {
+  const components: Partial<Components> = {}
+  HEADING_TAGS.forEach((Tag, renderedLevel) => {
+    const className = HEADING_STYLES[renderedLevel - offset]
+    if (!className) return
+    components[Tag] = ({ node: _node, ...props }) => (
+      <Tag {...props} className={className} />
+    )
+  })
+  return components
 }
 
 /**
@@ -77,15 +132,6 @@ const defaultComponents: Components = {
       />
     )
   },
-  h1: ({ node: _node, ...props }) => (
-    <h1 {...props} className="text-2xl font-bold text-foreground mt-4 mb-4" />
-  ),
-  h2: ({ node: _node, ...props }) => (
-    <h2 {...props} className="text-xl font-bold text-foreground mt-3 mb-3" />
-  ),
-  h3: ({ node: _node, ...props }) => (
-    <h3 {...props} className="text-lg font-bold text-foreground mt-2 mb-2" />
-  ),
   ul: ({ node: _node, ...props }) => (
     <ul {...props} className="list-disc pl-6 space-y-1 my-2" />
   ),
@@ -111,10 +157,12 @@ const defaultComponents: Components = {
 export function Markdown({
   children,
   className = '',
-  components = {}
+  components = {},
+  headingOffset = 1
 }: MarkdownProps) {
   const mergedComponents = {
     ...defaultComponents,
+    ...headingComponents(headingOffset),
     ...components
   }
 
@@ -124,7 +172,11 @@ export function Markdown({
     >
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkNoIndentedCode]}
-        rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
+        rehypePlugins={[
+          rehypeRaw,
+          [rehypeSanitize, sanitizeSchema],
+          rehypeDemoteHeadings(headingOffset)
+        ]}
         components={mergedComponents}
       >
         {children}

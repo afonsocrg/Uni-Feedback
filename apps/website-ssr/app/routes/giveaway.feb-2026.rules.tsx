@@ -18,6 +18,7 @@ export default function GiveawayFeb2026RulesPage() {
       <div className="mx-auto max-w-2xl">
         <Markdown
           className="prose-lg text-muted-foreground"
+          headingOffset={0}
           components={{
             h1: ({ node: _node, ref: _ref, ...props }) => (
               <h1
