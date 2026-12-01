@@ -49,8 +49,9 @@ interface CourseContentSectionProps {
 /**
  * A long-form course section (description / assessment / bibliography). These
  * are crowd-maintained: when we have nothing the section asks students to write
- * it, and when we do it offers an edit, both through the correction dialog with
- * the field already chosen.
+ * it, and when we do it offers an edit (one quiet link in the section header,
+ * never repeated under the text), both through the correction dialog with the
+ * field already chosen.
  */
 export function CourseContentSection({
   course,
@@ -124,15 +125,6 @@ export function CourseContentSection({
               )}
             </p>
           )}
-          <p className="mt-6 text-sm text-muted-foreground">
-            {t(`${field}.outdated_help`)}{' '}
-            <button
-              onClick={() => openDialog()}
-              className="text-primaryBlue hover:underline cursor-pointer font-medium"
-            >
-              {t('correction.suggest_edit')}
-            </button>
-          </p>
         </>
       ) : (
         <div className="rounded-lg border border-dashed border-border bg-muted/40 px-6 py-8 text-center">

@@ -44,20 +44,17 @@
   "description": {
     "no_content": "We don't have a description for this course yet.",
     "empty_help": "If you have taken this course, write what it covers. It helps students who are deciding whether to take it.",
-    "empty_cta": "Write a description",
-    "outdated_help": "Something missing or out of date?"
+    "empty_cta": "Write a description"
   },
   "assessment": {
     "no_content": "We don't have assessment information for this course yet.",
     "empty_help": "Do you know how the final grade is calculated? Write it here and save the next student the search.",
-    "empty_cta": "Add assessment info",
-    "outdated_help": "Has the assessment changed, or is something missing?"
+    "empty_cta": "Add assessment info"
   },
   "bibliography": {
     "no_content": "We don't have a bibliography for this course yet.",
     "empty_help": "Do you know which books or materials this course uses? Leave the list here.",
-    "empty_cta": "Add bibliography",
-    "outdated_help": "Missing a book or some materials?"
+    "empty_cta": "Add bibliography"
   },
   "card": {
     "workload_prefix": "Workload:",
