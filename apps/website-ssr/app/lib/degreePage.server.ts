@@ -127,32 +127,45 @@ export async function loadDegreeExtrasWithSources(
     admissions !== null
   )
 
-  // InfoCursos uses the same (unit, course) pair as DGES. An explicit
-  // 'infocursos' id wins (mestrados, which have no DGES pair); otherwise the
-  // main admission track's current pair.
-  const outcomesPair =
-    infocursosPairs[0] ?? admissionsResult?.currentPair ?? dgesPairs[0] ?? null
-  const [outcomes, sharingDegrees] = outcomesPair
-    ? await Promise.all([
-        loadOutcomes(db, outcomesPair),
-        // An InfoCursos programme can cover several of our degrees
-        infocursosPairs[0]
-          ? db
-              .select({ count: sql<number>`count(*)::int` })
-              .from(schema.degreeExternalIds)
-              .where(
-                and(
-                  eq(schema.degreeExternalIds.source, 'infocursos'),
-                  eq(
-                    schema.degreeExternalIds.externalId,
-                    `${infocursosPairs[0].unit}/${infocursosPairs[0].course}`
-                  )
-                )
+  // InfoCursos uses the same (unit, course) pairs as DGES. Explicit
+  // 'infocursos' ids win (mestrados, which have no DGES pair); otherwise the
+  // degree's DGES pairs, the main admission track's current one first. A
+  // degree whose code changed has several: each indicator comes from the
+  // newest edition any of them has.
+  const currentPair = admissionsResult?.currentPair ?? null
+  const outcomesPairs = infocursosPairs.length
+    ? infocursosPairs
+    : [
+        ...(currentPair ? [currentPair] : []),
+        ...dgesPairs.filter(
+          (p) =>
+            !currentPair ||
+            p.unit !== currentPair.unit ||
+            p.course !== currentPair.course
+        )
+      ]
+  const loaded = outcomesPairs.length
+    ? await loadOutcomes(db, outcomesPairs)
+    : null
+  const outcomes = loaded?.outcomes ?? null
+  const outcomesPair = loaded?.pair ?? outcomesPairs[0] ?? null
+  // An InfoCursos programme can cover several of our degrees
+  const sharingDegrees =
+    infocursosPairs.length && outcomesPair
+      ? await db
+          .select({ count: sql<number>`count(*)::int` })
+          .from(schema.degreeExternalIds)
+          .where(
+            and(
+              eq(schema.degreeExternalIds.source, 'infocursos'),
+              eq(
+                schema.degreeExternalIds.externalId,
+                `${outcomesPair.unit}/${outcomesPair.course}`
               )
-              .then(([row]) => row?.count ?? 1)
-          : Promise.resolve(1)
-      ])
-    : [null, 1]
+            )
+          )
+          .then(([row]) => row?.count ?? 1)
+      : 1
   if (outcomes && sharingDegrees <= 1) outcomes.broaderProgramme = null
   const applyRoutes = await applyRoutesQuery
 
@@ -349,6 +362,18 @@ async function loadAdmissions(
   const afterWork = tracks.filter(
     (t) => t !== main && t.isAfterWork && t.series.length > 0
   )
+  // A degree whose course code changed (FLUL Estudos Artísticos: 8104 until
+  // 2024, 9132 since 2025; Iscte-Sintra's renamed degrees): an older daytime
+  // track that shares no year with the main one continues its series.
+  // Overlapping daytime tracks are different programmes and stay apart.
+  for (const track of tracks) {
+    if (track === main || track.isAfterWork) continue
+    const mainYears = new Set(main.series.map((p) => p.year))
+    if (track.series.some((p) => mainYears.has(p.year))) continue
+    main.series = [...track.series, ...main.series].sort(
+      (a, b) => a.year - b.year
+    )
+  }
 
   const guideRow =
     guides.find(
@@ -512,7 +537,8 @@ async function loadFees(db: Db, degreeId: number): Promise<DegreeFees | null> {
 }
 
 /**
- * The latest InfoCursos edition of each indicator the page shows. A suppressed
+ * The latest InfoCursos edition of each indicator the page shows, across the
+ * degree's pairs (a degree whose code changed has several). A suppressed
  * figure (small courses) has a null rate and is left out; we never fall back to
  * an older edition, which would present stale data as current. (The 2024
  * unemployment sheet repeats 2023's: only relevant if 2024 is the latest
@@ -520,20 +546,28 @@ async function loadFees(db: Db, degreeId: number): Promise<DegreeFees | null> {
  */
 async function loadOutcomes(
   db: Db,
-  pair: Pair
-): Promise<DegreeOutcomes | null> {
+  pairs: Pair[]
+): Promise<{ outcomes: DegreeOutcomes; pair: Pair } | null> {
   const rows = await db
     .selectDistinctOn([schema.infocursosIndicators.indicator], {
       indicator: schema.infocursosIndicators.indicator,
       edition: schema.infocursosIndicators.edition,
       degreeLevel: schema.infocursosIndicators.degreeLevel,
-      data: schema.infocursosIndicators.data
+      data: schema.infocursosIndicators.data,
+      unit: schema.infocursosIndicators.unitCode,
+      course: schema.infocursosIndicators.courseCode
     })
     .from(schema.infocursosIndicators)
     .where(
       and(
-        eq(schema.infocursosIndicators.unitCode, pair.unit),
-        eq(schema.infocursosIndicators.courseCode, pair.course),
+        or(
+          ...pairs.map((p) =>
+            and(
+              eq(schema.infocursosIndicators.unitCode, p.unit),
+              eq(schema.infocursosIndicators.courseCode, p.course)
+            )
+          )
+        ),
         inArray(schema.infocursosIndicators.indicator, [
           'unemployment',
           'completion',
@@ -592,6 +626,12 @@ async function loadOutcomes(
 
   if (editions.length === 0) return null
 
+  // The pair of the newest edition shown: its programme name and source link
+  const newest = rows.reduce((a, b) => (b.edition > a.edition ? b : a))
+  const pair = pairs.find(
+    (p) => p.unit === newest.unit && p.course === newest.course
+  ) ?? { unit: newest.unit, course: newest.course, url: null }
+
   // The programme as InfoCursos names it (used when it covers several of our
   // degrees; the caller clears it otherwise)
   const named = rows.find(
@@ -604,16 +644,19 @@ async function loadOutcomes(
     : null
 
   return {
-    edition: Math.max(...editions),
-    unemployment,
-    completion,
-    stillInCourse,
-    broaderProgramme: programmeName
-      ? { name: programmeName, level: named?.degreeLevel ?? null }
-      : null,
-    sourceUrl:
-      pair.url ??
-      `https://infocursos.medu.pt/dges.asp?code=${pair.unit}&codc=${pair.course}`
+    pair,
+    outcomes: {
+      edition: Math.max(...editions),
+      unemployment,
+      completion,
+      stillInCourse,
+      broaderProgramme: programmeName
+        ? { name: programmeName, level: named?.degreeLevel ?? null }
+        : null,
+      sourceUrl:
+        pair.url ??
+        `https://infocursos.medu.pt/dges.asp?code=${pair.unit}&codc=${pair.course}`
+    }
   }
 }
 
