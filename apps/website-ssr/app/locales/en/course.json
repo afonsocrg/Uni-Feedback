@@ -62,6 +62,9 @@
     "show_more": "Show more",
     "show_less": "Show less",
     "edit": "Edit your review",
+    "report": {
+      "label": "Report this review"
+    },
     "share": {
       "label": "Share this review",
       "copy": "Copy link",

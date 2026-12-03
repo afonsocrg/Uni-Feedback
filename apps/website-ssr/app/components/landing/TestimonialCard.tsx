@@ -36,7 +36,7 @@ export function TestimonialCard({
         </p>
         <div className="flex items-center gap-3 pt-2">
           <Avatar>
-            {avatarUrl && <AvatarImage src={avatarUrl} />}
+            {avatarUrl && <AvatarImage src={avatarUrl} alt={name} />}
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           <div>

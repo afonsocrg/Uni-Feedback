@@ -62,6 +62,9 @@
     "show_more": "Ver mais",
     "show_less": "Ver menos",
     "edit": "Editar o teu feedback",
+    "report": {
+      "label": "Denunciar este feedback"
+    },
     "share": {
       "label": "Partilhar este feedback",
       "copy": "Copiar link",

@@ -123,12 +123,17 @@ const defaultComponents: Components = {
     // Make sure external links start with https://
     const fullHref = href?.startsWith('www.') ? `https://${href}` : href
 
+    // Markdown is text we don't vouch for (imported course texts, student
+    // feedback, AI chat answers), so outbound links are always nofollow.
     return (
       <a
         {...props}
         href={fullHref}
         className="text-primaryBlue hover:underline hover:text-primaryBlue/80"
-        {...(isExternal && { target: '_blank', rel: 'noopener noreferrer' })}
+        {...(isExternal && {
+          target: '_blank',
+          rel: 'nofollow noopener noreferrer'
+        })}
       />
     )
   },

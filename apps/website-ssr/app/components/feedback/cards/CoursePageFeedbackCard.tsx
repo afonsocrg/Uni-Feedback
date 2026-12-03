@@ -302,6 +302,8 @@ export function CoursePageFeedbackCard({
                 size="sm"
                 onClick={() => setIsReportDialogOpen(true)}
                 className="h-8 px-2 text-muted-foreground hover:text-muted-foreground"
+                title={t('card.report.label')}
+                aria-label={t('card.report.label')}
               >
                 <Flag className="size-4" />
               </Button>
