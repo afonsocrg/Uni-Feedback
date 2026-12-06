@@ -87,7 +87,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       setUser(response.user)
     } catch (error) {
       console.error('Token refresh failed:', error)
-      setUser(null)
+      // Only a 401 means the session is gone; a network error or a 5xx says
+      // nothing about it (same rule as the check on load above).
+      if (error instanceof MeicFeedbackAPIError && error.status === 401) {
+        setUser(null)
+      }
       throw error
     }
   }

@@ -31,15 +31,50 @@ export async function fetchWithRefresh(
   const response = await fetch(url, init)
   if (response.status !== 401) return response
 
-  const refreshed = await fetch(`${API_BASE_URL}/auth/refresh`, {
-    method: 'POST',
-    credentials: 'include',
-    signal: init.signal
-  }).catch(() => null)
+  const refreshed = await refreshSessionOnce().catch(() => null)
 
   // A failed refresh falls through to the original 401, so the caller reports
   // "not signed in" rather than whatever the refresh endpoint said.
   return refreshed?.ok ? fetch(url, init) : response
+}
+
+interface RefreshResult {
+  ok: boolean
+  status: number
+  body: any
+}
+
+let inFlightRefresh: Promise<RefreshResult> | null = null
+
+/**
+ * Call `/auth/refresh`, sharing one request between every caller that asks
+ * while it is in flight.
+ *
+ * Each refresh rotates the refresh token, so two refreshes sent at once with
+ * the same cookie race: the first wins and the second used to get a 401,
+ * which logged the user out even though the browser held fresh cookies. This
+ * happens whenever a page wakes up (laptop sleep, background tab) and several
+ * queries 401 together. The API also accepts the just-rotated token for a few
+ * seconds (two tabs refreshing at once), but within a tab this is the fix.
+ *
+ * Rejects only on a network error; an HTTP error resolves with `ok: false`.
+ */
+export function refreshSessionOnce(): Promise<RefreshResult> {
+  if (!inFlightRefresh) {
+    inFlightRefresh = fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include'
+    })
+      .then(async (res) => ({
+        ok: res.ok,
+        status: res.status,
+        body: await res.json().catch(() => null)
+      }))
+      .finally(() => {
+        inFlightRefresh = null
+      })
+  }
+  return inFlightRefresh
 }
 
 /**

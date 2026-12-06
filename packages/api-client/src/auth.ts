@@ -1,4 +1,12 @@
-import { apiDelete, apiGet, apiPost, apiPostVoid, apiPut } from './utils'
+import { MeicFeedbackAPIError } from './errors'
+import {
+  apiDelete,
+  apiGet,
+  apiPost,
+  apiPostVoid,
+  apiPut,
+  refreshSessionOnce
+} from './utils'
 
 export interface LoginRequest {
   email: string
@@ -207,7 +215,16 @@ export async function logout(): Promise<void> {
  * Refresh authentication token
  */
 export async function refreshToken(): Promise<LoginResponse> {
-  return apiPost<LoginResponse>('/auth/refresh')
+  // Shares the in-flight refresh with `fetchWithRefresh` (see
+  // `refreshSessionOnce`), and never tries to refresh a failed refresh.
+  const result = await refreshSessionOnce()
+  if (!result.ok) {
+    throw new MeicFeedbackAPIError(result.body?.error ?? 'Refresh failed', {
+      status: result.status,
+      requestId: result.body?.requestId
+    })
+  }
+  return result.body as LoginResponse
 }
 
 /**

@@ -74,7 +74,7 @@ export class Login extends OpenAPIRoute {
     }
 
     // Create session
-    const session = await authService.createSession(user.id)
+    const session = await authService.createSession(user.id, user.role)
 
     // Set access token in cookie
     const response = Response.json({

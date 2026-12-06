@@ -52,32 +52,27 @@ export class Refresh extends OpenAPIRoute {
 
     // Refresh the session
     const authService = new AuthService(env)
-    const session = await authService.refreshSession(refreshToken)
-    if (!session) {
+    const result = await authService.refreshSession(refreshToken)
+    if (!result) {
       throw new UnauthorizedError('Invalid refresh token')
     }
 
-    // Get user data
-    const sessionWithUser = await authService.findSessionByAccessToken(
-      session.accessToken
-    )
-    if (!sessionWithUser) {
-      throw new UnauthorizedError('Session not found')
-    }
-
-    // Set new tokens in cookies
+    const { user } = result
     const response = Response.json({
       user: {
-        id: sessionWithUser.user.id,
-        email: sessionWithUser.user.email,
-        username: sessionWithUser.user.username,
-        superuser: sessionWithUser.user.superuser,
-        referralCode: sessionWithUser.user.referralCode
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        superuser: user.superuser,
+        referralCode: user.referralCode
       }
     })
 
-    // Set new authentication cookies
-    setAuthCookies(response, session)
+    // A grace hit lost a race to a refresh whose response sets the new
+    // cookies. Setting none here keeps this one from overwriting them.
+    if (result.kind === 'rotated') {
+      setAuthCookies(response, result.session)
+    }
 
     return response
   }

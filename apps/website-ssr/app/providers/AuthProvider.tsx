@@ -2,6 +2,7 @@ import {
   logout as apiLogout,
   refreshToken as apiRefreshToken,
   getProfile,
+  MeicFeedbackAPIError,
   type ProfileResponse
 } from '@uni-feedback/api-client'
 import React, { useCallback, useEffect, useRef, useState } from 'react'
@@ -65,9 +66,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
             role: response.user.role
           })
         }
-      } catch {
-        // Not logged in or session expired
-        setUser(null)
+      } catch (error) {
+        // Not logged in or session expired. A network error or a 5xx keeps the
+        // cached user: the next request will tell (and refresh) for real.
+        if (error instanceof MeicFeedbackAPIError && error.status === 401) {
+          setUser(null)
+        }
       } finally {
         setIsLoading(false)
       }
@@ -134,7 +138,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
     } catch (error) {
       console.error('Token refresh failed:', error)
-      setUser(null)
+      // Only a 401 means the session is gone; a network error or a 5xx says
+      // nothing about it.
+      if (error instanceof MeicFeedbackAPIError && error.status === 401) {
+        setUser(null)
+      }
       throw error
     }
   }

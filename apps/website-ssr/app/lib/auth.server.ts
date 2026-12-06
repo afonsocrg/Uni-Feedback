@@ -31,6 +31,7 @@ export async function getCurrentUserId(
       .where(
         and(
           eq(schema.sessions.accessTokenHash, accessTokenHash),
+          gt(schema.sessions.accessExpiresAt, new Date()),
           gt(schema.sessions.expiresAt, new Date())
         )
       )

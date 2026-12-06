@@ -10,6 +10,20 @@ export const TOKEN_EXPIRATION_MS = {
   MAGIC_LINK: 15 * TIME_MS.MINUTE // 15 minutes for magic links
 } as const
 
+// How long the previous refresh token is still accepted after a rotation.
+// Several requests can 401 at once (a tab waking up, two open tabs) and all try
+// to refresh with the same token; only the first one rotates it.
+export const REFRESH_TOKEN_GRACE_MS = 60 * TIME_MS.SECOND
+
+/** Session lifetime for a role: how long a refresh token keeps working. */
+export function sessionLifetimeMs(
+  role: 'student' | 'admin' | 'super_admin'
+): number {
+  return role === 'student'
+    ? TOKEN_EXPIRATION_MS.REFRESH_TOKEN_STUDENT
+    : TOKEN_EXPIRATION_MS.REFRESH_TOKEN_ADMIN
+}
+
 // Token expiration in seconds (for cookies)
 export const TOKEN_EXPIRATION_S = {
   ACCESS_TOKEN: 15 * TIME_S.MINUTE, // 15 minutes

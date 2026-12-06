@@ -2,6 +2,8 @@ import {
   MAGIC_LINK_CONFIG,
   OTP_CONFIG,
   RATE_LIMIT_CONFIG,
+  REFRESH_TOKEN_GRACE_MS,
+  sessionLifetimeMs,
   TOKEN_EXPIRATION_MS
 } from '@config/auth'
 import { InternalServerError } from '@routes/utils/errorHandling'
@@ -267,7 +269,7 @@ export class AuthService {
    */
   async createSession(
     userId: number,
-    userRole: 'student' | 'admin' | 'super_admin' = 'admin'
+    userRole: 'student' | 'admin' | 'super_admin'
   ): Promise<Session & { accessToken: string; refreshToken: string }> {
     // Clean up expired sessions for this user
     await this.cleanupExpiredSessions(userId)
@@ -277,21 +279,15 @@ export class AuthService {
     const accessTokenHash = await hashToken(accessToken)
     const refreshTokenHash = await hashToken(refreshToken)
 
-    // Role-based refresh token expiry
-    const refreshExpiry =
-      userRole === 'student'
-        ? TOKEN_EXPIRATION_MS.REFRESH_TOKEN_STUDENT
-        : TOKEN_EXPIRATION_MS.REFRESH_TOKEN_ADMIN
-
-    const expiresAt = new Date(Date.now() + refreshExpiry)
-
+    const now = Date.now()
     const [session] = await database()
       .insert(sessions)
       .values({
         userId,
         accessTokenHash,
         refreshTokenHash,
-        expiresAt
+        accessExpiresAt: new Date(now + TOKEN_EXPIRATION_MS.ACCESS_TOKEN),
+        expiresAt: new Date(now + sessionLifetimeMs(userRole))
       })
       .returning()
 
@@ -320,6 +316,7 @@ export class AuthService {
       .where(
         and(
           eq(sessions.accessTokenHash, accessTokenHash),
+          gt(sessions.accessExpiresAt, new Date()),
           gt(sessions.expiresAt, new Date())
         )
       )
@@ -334,61 +331,94 @@ export class AuthService {
   }
 
   /**
-   * Find session by refresh token
+   * Refresh a session.
+   *
+   * The session's lifetime slides: every refresh pushes `expiresAt` out by the
+   * role's full lifetime, so only a user who stays away that long is logged out.
+   *
+   * Returns:
+   * - `rotated`: new tokens were issued; set them as cookies.
+   * - `grace`: the token was the one rotated away less than
+   *   REFRESH_TOKEN_GRACE_MS ago, by a refresh racing this one. That refresh's
+   *   response carries the new cookies, so this one just confirms the session
+   *   and sets nothing.
+   * - `null`: unknown or expired token.
    */
-  async findSessionByRefreshToken(
-    refreshToken: string
-  ): Promise<(Session & { user: User }) | null> {
+  async refreshSession(refreshToken: string): Promise<
+    | {
+        kind: 'rotated'
+        user: User
+        session: Session & { accessToken: string; refreshToken: string }
+      }
+    | { kind: 'grace'; user: User }
+    | null
+  > {
     const refreshTokenHash = await hashToken(refreshToken)
+    const now = new Date()
 
-    const result = await database()
-      .select({
-        session: sessions,
-        user: users
-      })
+    const [match] = await database()
+      .select({ session: sessions, user: users })
       .from(sessions)
       .innerJoin(users, eq(sessions.userId, users.id))
-      .where(eq(sessions.refreshTokenHash, refreshTokenHash))
+      .where(
+        and(
+          gt(sessions.expiresAt, now),
+          or(
+            eq(sessions.refreshTokenHash, refreshTokenHash),
+            and(
+              eq(sessions.previousRefreshTokenHash, refreshTokenHash),
+              gt(
+                sessions.refreshRotatedAt,
+                new Date(now.getTime() - REFRESH_TOKEN_GRACE_MS)
+              )
+            )
+          )
+        )
+      )
       .limit(1)
 
-    if (result.length === 0) return null
-
-    return {
-      ...result[0].session,
-      user: result[0].user
+    if (!match) return null
+    if (match.session.refreshTokenHash !== refreshTokenHash) {
+      return { kind: 'grace', user: match.user }
     }
-  }
 
-  /**
-   * Refresh a session
-   */
-  async refreshSession(
-    refreshToken: string
-  ): Promise<(Session & { accessToken: string; refreshToken: string }) | null> {
-    const sessionData = await this.findSessionByRefreshToken(refreshToken)
-    if (!sessionData) return null
-
-    // Update the session with new tokens and expiry
     const newAccessToken = generateSecureToken(32)
     const newRefreshToken = generateSecureToken(48)
     const newAccessTokenHash = await hashToken(newAccessToken)
     const newRefreshTokenHash = await hashToken(newRefreshToken)
-    const newExpiresAt = new Date(Date.now() + TOKEN_EXPIRATION_MS.ACCESS_TOKEN)
 
+    // Guarded on the current hash so that of two refreshes racing past the
+    // select above, only one rotates; the other falls back to the grace path.
     const [updatedSession] = await database()
       .update(sessions)
       .set({
         accessTokenHash: newAccessTokenHash,
         refreshTokenHash: newRefreshTokenHash,
-        expiresAt: newExpiresAt
+        previousRefreshTokenHash: refreshTokenHash,
+        refreshRotatedAt: now,
+        accessExpiresAt: new Date(
+          now.getTime() + TOKEN_EXPIRATION_MS.ACCESS_TOKEN
+        ),
+        expiresAt: new Date(now.getTime() + sessionLifetimeMs(match.user.role))
       })
-      .where(eq(sessions.id, sessionData.id))
+      .where(
+        and(
+          eq(sessions.id, match.session.id),
+          eq(sessions.refreshTokenHash, refreshTokenHash)
+        )
+      )
       .returning()
 
+    if (!updatedSession) return { kind: 'grace', user: match.user }
+
     return {
-      ...updatedSession,
-      accessToken: newAccessToken,
-      refreshToken: newRefreshToken
+      kind: 'rotated',
+      user: match.user,
+      session: {
+        ...updatedSession,
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken
+      }
     }
   }
 

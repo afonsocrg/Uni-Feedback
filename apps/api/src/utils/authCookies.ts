@@ -40,7 +40,11 @@ export function setAuthCookies(
     createCookie(`${AUTH_CONFIG.COOKIE_NAME}-refresh`, session.refreshToken, {
       ...cookieDefaults,
       path: '/auth/refresh',
-      maxAge: TOKEN_EXPIRATION_S.REFRESH_TOKEN_STUDENT
+      // Lives exactly as long as the session it refreshes (role-based)
+      maxAge: Math.max(
+        0,
+        Math.floor((session.expiresAt.getTime() - Date.now()) / 1000)
+      )
     })
   )
 }

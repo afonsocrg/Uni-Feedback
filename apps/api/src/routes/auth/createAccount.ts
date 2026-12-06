@@ -95,7 +95,7 @@ export class CreateAccount extends OpenAPIRoute {
     }
 
     // Create session for the new user
-    const session = await authService.createSession(user.id)
+    const session = await authService.createSession(user.id, user.role)
 
     // Set cookies and return user data
     const response = Response.json({
