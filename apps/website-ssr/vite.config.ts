@@ -4,7 +4,15 @@ import { defineConfig } from 'vite'
 import devtoolsJson from 'vite-plugin-devtools-json'
 import { plugin as markdown, Mode } from 'vite-plugin-markdown'
 
+// Extra hostnames the dev server answers to, comma-separated (e.g. a Tailscale
+// machine name, to open the dev site from a phone). Vite rejects unknown Host
+// headers by default. Leave unset for normal local development.
+const devAllowedHosts = process.env.DEV_ALLOWED_HOSTS?.split(',')
+  .map((host) => host.trim())
+  .filter(Boolean)
+
 export default defineConfig(({ isSsrBuild }) => ({
+  server: devAllowedHosts?.length ? { allowedHosts: devAllowedHosts } : {},
   build: {
     rolldownOptions: isSsrBuild
       ? { input: './server/app.ts' }

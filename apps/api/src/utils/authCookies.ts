@@ -7,10 +7,19 @@ type SessionWithTokens = Session & { accessToken: string; refreshToken: string }
 
 // SameSite=None;Secure is needed in dev to support cross-origin requests (e.g. tunnels for mobile testing)
 const isProd = process.env.NODE_ENV === 'production'
+// Dev-only escape hatch for plain-HTTP access from another device (e.g. http://<tailscale-host>:5174
+// calling http://<tailscale-host>:3001). SameSite=None forces Secure (see createCookie), and
+// browsers only accept Secure cookies over HTTPS or on localhost. These two origins are
+// same-site (ports don't count), so a non-Secure Lax cookie works.
+const devLaxCookies =
+  !isProd && process.env.DEV_AUTH_COOKIE_SAMESITE_LAX === 'true'
 const cookieDefaults = {
   httpOnly: true,
   secure: isProd,
-  sameSite: (isProd ? 'Strict' : 'None') as 'Strict' | 'None'
+  sameSite: (isProd ? 'Strict' : devLaxCookies ? 'Lax' : 'None') as
+    | 'Strict'
+    | 'Lax'
+    | 'None'
 }
 
 /**
