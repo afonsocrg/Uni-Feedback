@@ -1,4 +1,4 @@
-import { formatSchoolYearString } from '@uni-feedback/utils'
+import { formatSchoolYearString, type SiteLang } from '@uni-feedback/utils'
 import { ChatRetrievalService } from './chatRetrievalService'
 import type { Journey, JourneyDegree } from './userDegreeService'
 
@@ -118,20 +118,27 @@ export class ChatContextService {
     private readonly retrieval: ChatRetrievalService = new ChatRetrievalService()
   ) {}
 
-  async build(scope: ChatScope): Promise<ChatContext> {
+  /**
+   * `lang` is the answer's language: the block's page links point at the pages
+   * in that language, the same ones the tools return.
+   */
+  async build(scope: ChatScope, lang: SiteLang = 'pt'): Promise<ChatContext> {
     if (!scope.courseId && !scope.degreeId && !scope.facultyId) {
       return EMPTY_CONTEXT
     }
 
-    if (scope.courseId) return this.buildCourseContext(scope.courseId)
-    if (scope.degreeId) return this.buildDegreeContext(scope.degreeId)
-    return this.buildFacultyContext(scope.facultyId as number)
+    if (scope.courseId) return this.buildCourseContext(scope.courseId, lang)
+    if (scope.degreeId) return this.buildDegreeContext(scope.degreeId, lang)
+    return this.buildFacultyContext(scope.facultyId as number, lang)
   }
 
   // -------------------------------------------------------------------------
 
-  private async buildCourseContext(courseId: number): Promise<ChatContext> {
-    const course = await this.retrieval.getCourse(courseId)
+  private async buildCourseContext(
+    courseId: number,
+    lang: SiteLang
+  ): Promise<ChatContext> {
+    const course = await this.retrieval.getCourse(courseId, lang)
     // A scope pointing at something that no longer exists is not an error worth
     // failing a chat over. Drop it and let the model work unscoped.
     if (!course) return EMPTY_CONTEXT
@@ -180,8 +187,11 @@ export class ChatContextService {
     ])
   }
 
-  private async buildDegreeContext(degreeId: number): Promise<ChatContext> {
-    const degree = await this.retrieval.getDegree({ degreeId })
+  private async buildDegreeContext(
+    degreeId: number,
+    lang: SiteLang
+  ): Promise<ChatContext> {
+    const degree = await this.retrieval.getDegree({ degreeId }, lang)
     if (!degree) return EMPTY_CONTEXT
 
     const lines: string[] = [
@@ -204,7 +214,9 @@ export class ChatContextService {
     return this.finish(
       lines,
       degree.description,
-      [{ type: 'degree', id: degree.degreeId, pageUrl: degree.pageUrl }],
+      degree.pageUrl
+        ? [{ type: 'degree', id: degree.degreeId, pageUrl: degree.pageUrl }]
+        : [],
       [
         'Assume questions are about this degree and its courses unless the student clearly asks about something else.',
         'Use get_degree with this id for the curriculum, and pass curriculum_year when the question is about one year.'
@@ -212,8 +224,11 @@ export class ChatContextService {
     )
   }
 
-  private async buildFacultyContext(facultyId: number): Promise<ChatContext> {
-    const faculties = await this.retrieval.listFaculties()
+  private async buildFacultyContext(
+    facultyId: number,
+    lang: SiteLang
+  ): Promise<ChatContext> {
+    const faculties = await this.retrieval.listFaculties(lang)
     const faculty = faculties.find((f) => f.id === facultyId)
     if (!faculty) return EMPTY_CONTEXT
 
@@ -231,7 +246,9 @@ export class ChatContextService {
     return this.finish(
       lines,
       null,
-      [{ type: 'faculty', id: faculty.id, pageUrl: faculty.pageUrl }],
+      faculty.pageUrl
+        ? [{ type: 'faculty', id: faculty.id, pageUrl: faculty.pageUrl }]
+        : [],
       [
         'Restrict searches to this university unless the student asks to compare with another one.',
         `Pass "${faculty.shortName}" as the faculty when searching.`

@@ -56,7 +56,8 @@ describe('ChatToolExecutor argument cleaning', () => {
     const { retrieval, tools } = executor()
     await tools.execute('search_courses', { query: 'AMS', sort: 'difficulty' })
     expect(retrieval.searchCourses).toHaveBeenCalledWith(
-      expect.objectContaining({ sort: undefined })
+      expect.objectContaining({ sort: undefined }),
+      'pt'
     )
   })
 
@@ -74,7 +75,8 @@ describe('ChatToolExecutor argument cleaning', () => {
         minReviews: undefined,
         // Above the cap is clamped, not dropped: the model asked for "many".
         limit: 50
-      })
+      }),
+      'pt'
     )
   })
 
@@ -99,7 +101,8 @@ describe('ChatToolExecutor argument cleaning', () => {
       expect.objectContaining({
         curriculumYear: undefined,
         minReviews: undefined
-      })
+      }),
+      'pt'
     )
   })
 
@@ -107,7 +110,8 @@ describe('ChatToolExecutor argument cleaning', () => {
     const { retrieval, tools } = executor()
     await tools.execute('search_courses', { ects: 7.5 })
     expect(retrieval.searchCourses).toHaveBeenCalledWith(
-      expect.objectContaining({ ects: 7.5 })
+      expect.objectContaining({ ects: 7.5 }),
+      'pt'
     )
   })
 
@@ -115,7 +119,8 @@ describe('ChatToolExecutor argument cleaning', () => {
     const { retrieval, tools } = executor()
     await tools.execute('search_courses', { ects: 3, degreeLevel: 'any' })
     expect(retrieval.searchCourses).toHaveBeenCalledWith(
-      expect.objectContaining({ ects: 3, degreeLevel: undefined })
+      expect.objectContaining({ ects: 3, degreeLevel: undefined }),
+      'pt'
     )
   })
 
@@ -123,8 +128,22 @@ describe('ChatToolExecutor argument cleaning', () => {
     const { retrieval, tools } = executor()
     await tools.execute('search_courses', { degreeLevel: 'master' })
     expect(retrieval.searchCourses).toHaveBeenCalledWith(
-      expect.objectContaining({ degreeLevel: 'master' })
+      expect.objectContaining({ degreeLevel: 'master' }),
+      'pt'
     )
+  })
+
+  it('passes the answer language on, so links point at pages in it', async () => {
+    const { retrieval, tools } = executor()
+    await tools.execute('search_courses', { query: 'AMS' }, 'en')
+    await tools.execute('get_course', { courseId: 42 }, 'en')
+    await tools.execute('list_faculties', {}, 'en')
+    expect(retrieval.searchCourses).toHaveBeenCalledWith(
+      expect.objectContaining({ query: 'AMS' }),
+      'en'
+    )
+    expect(retrieval.getCourse).toHaveBeenCalledWith(42, 'en')
+    expect(retrieval.listFaculties).toHaveBeenCalledWith('en')
   })
 
   it.each([

@@ -1,5 +1,6 @@
 import type { ChatGap } from '@uni-feedback/api-client'
 import { Markdown } from '@uni-feedback/ui'
+import { siteEntityType } from '@uni-feedback/utils'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { analytics } from '~/utils/analytics'
@@ -157,9 +158,6 @@ export function ChatMessages({
 }
 
 function entityTypeFromHref(href?: string): 'course' | 'degree' | 'faculty' {
-  if (!href) return 'course'
-  if (href.includes('/cadeiras/') || href.includes('/courses/')) return 'course'
-  // Degree pages are /:facultySlug/:degreeSlug, faculty pages are /:facultySlug.
-  const path = href.replace(/^https?:\/\/[^/]+/, '').replace(/^\/|\/$/g, '')
-  return path.split('/').length >= 2 ? 'degree' : 'faculty'
+  // Language-aware: English answers link to /en/... pages.
+  return href ? siteEntityType(href) : 'course'
 }

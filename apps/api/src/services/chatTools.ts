@@ -1,3 +1,4 @@
+import type { SiteLang } from '@uni-feedback/utils'
 import { ChatRetrievalService } from './chatRetrievalService'
 
 /**
@@ -369,10 +370,18 @@ export class ChatToolExecutor {
     private readonly retrieval: ChatRetrievalService = new ChatRetrievalService()
   ) {}
 
-  async execute(name: string, args: Args): Promise<ToolCallResult> {
+  /**
+   * `lang` is the answer's language: every `pageUrl` the tools return points
+   * at the page in that language, so an English answer links to /en/... pages.
+   */
+  async execute(
+    name: string,
+    args: Args,
+    lang: SiteLang = 'pt'
+  ): Promise<ToolCallResult> {
     switch (name) {
       case 'list_faculties': {
-        const faculties = await this.retrieval.listFaculties()
+        const faculties = await this.retrieval.listFaculties(lang)
         return {
           payload: faculties,
           entities: faculties.map((f) => ({
@@ -383,21 +392,24 @@ export class ChatToolExecutor {
       }
 
       case 'search_courses': {
-        const result = await this.retrieval.searchCourses({
-          query: str(args.query),
-          queries: strings(args.queries),
-          facultyName: str(args.facultyName),
-          degreeAcronym: str(args.degreeAcronym),
-          curriculumYear: int(args.curriculumYear, 10),
-          term: str(args.term),
-          hasMandatoryExam: flag(args.hasMandatoryExam),
-          sort: oneOf(args.sort, COURSE_SORTS),
-          minReviews: int(args.minReviews, 10_000),
-          ects: positive(args.ects),
-          degreeLevel: oneOf(args.degreeLevel, DEGREE_LEVELS),
-          courseGroup: str(args.courseGroup),
-          limit: int(args.limit, 50)
-        })
+        const result = await this.retrieval.searchCourses(
+          {
+            query: str(args.query),
+            queries: strings(args.queries),
+            facultyName: str(args.facultyName),
+            degreeAcronym: str(args.degreeAcronym),
+            curriculumYear: int(args.curriculumYear, 10),
+            term: str(args.term),
+            hasMandatoryExam: flag(args.hasMandatoryExam),
+            sort: oneOf(args.sort, COURSE_SORTS),
+            minReviews: int(args.minReviews, 10_000),
+            ects: positive(args.ects),
+            degreeLevel: oneOf(args.degreeLevel, DEGREE_LEVELS),
+            courseGroup: str(args.courseGroup),
+            limit: int(args.limit, 50)
+          },
+          lang
+        )
         return {
           payload: result,
           entities: result.courses.map((c) => ({
@@ -412,7 +424,7 @@ export class ChatToolExecutor {
         if (courseId === undefined) {
           return { payload: { error: 'courseId is required' }, entities: [] }
         }
-        const course = await this.retrieval.getCourse(courseId)
+        const course = await this.retrieval.getCourse(courseId, lang)
         if (!course) {
           // Never "it does not exist": our data is incomplete, and telling a
           // student a course is not real is worse than being unhelpful.
@@ -449,11 +461,14 @@ export class ChatToolExecutor {
       }
 
       case 'search_degrees': {
-        const result = await this.retrieval.searchDegrees({
-          query: str(args.query),
-          facultyName: str(args.facultyName),
-          limit: int(args.limit, 50)
-        })
+        const result = await this.retrieval.searchDegrees(
+          {
+            query: str(args.query),
+            facultyName: str(args.facultyName),
+            limit: int(args.limit, 50)
+          },
+          lang
+        )
         return {
           payload: result,
           entities: result.degrees.map((d) => ({
@@ -468,10 +483,13 @@ export class ChatToolExecutor {
         if (degreeId === undefined) {
           return { payload: { error: 'degreeId is required' }, entities: [] }
         }
-        const degree = await this.retrieval.getDegree({
-          degreeId,
-          curriculumYear: int(args.curriculumYear, 10)
-        })
+        const degree = await this.retrieval.getDegree(
+          {
+            degreeId,
+            curriculumYear: int(args.curriculumYear, 10)
+          },
+          lang
+        )
         if (!degree) {
           return {
             payload: { error: `No degree found with id ${degreeId}` },
@@ -495,10 +513,13 @@ export class ChatToolExecutor {
         if (degreeId === undefined) {
           return { payload: { error: 'degreeId is required' }, entities: [] }
         }
-        const result = await this.retrieval.getCourseGroups({
-          degreeId,
-          groupName: str(args.groupName)
-        })
+        const result = await this.retrieval.getCourseGroups(
+          {
+            degreeId,
+            groupName: str(args.groupName)
+          },
+          lang
+        )
         if (!result) {
           return {
             payload: { error: `No degree found with id ${degreeId}` },

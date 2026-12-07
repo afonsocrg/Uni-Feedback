@@ -15,7 +15,7 @@ import {
   type ChatScope
 } from './chatContextService'
 import { ChatGapDetector, type ChatGap } from './chatGap'
-import { answerLanguage } from './chatLanguage'
+import { answerLanguage, type ChatLanguage } from './chatLanguage'
 import { ChatLlmClient, type LlmMessage, type LlmUsage } from './chatLlm'
 import {
   CHAT_SYSTEM_PROMPT,
@@ -346,11 +346,25 @@ export class ChatService {
       relation: 'mentioned'
     })
 
-    const context = await this.context.build({
-      facultyId: chat.contextFacultyId,
-      degreeId: chat.contextDegreeId,
-      courseId: chat.contextCourseId
-    })
+    const history = await this.buildHistory(chat.id)
+    // The student's latest message decides the language, the page they started
+    // on only breaks a tie. Sent after the history, where it is the last thing
+    // read: in the system prompt it lost to the Portuguese tool results. It also
+    // picks the pages the answer links to (/en/... for English).
+    const language = answerLanguage(
+      history.flatMap((m) => (m.role === 'user' ? [m.content] : [])),
+      chat.language
+    )
+    const linkLanguage = language ?? 'pt'
+
+    const context = await this.context.build(
+      {
+        facultyId: chat.contextFacultyId,
+        degreeId: chat.contextDegreeId,
+        courseId: chat.contextCourseId
+      },
+      linkLanguage
+    )
 
     // Seed the URL map with the context block's own entities: the model can cite
     // a link it read there rather than from a tool result, and a scoped chat is
@@ -367,14 +381,6 @@ export class ChatService {
       getCurrentSchoolYear()
     )
 
-    const history = await this.buildHistory(chat.id)
-    // The student's latest message decides the language, the page they started
-    // on only breaks a tie. Sent after the history, where it is the last thing
-    // read: in the system prompt it lost to the Portuguese tool results.
-    const language = answerLanguage(
-      history.flatMap((m) => (m.role === 'user' ? [m.content] : [])),
-      chat.language
-    )
     const messages: LlmMessage[] = [
       {
         role: 'system',
@@ -397,7 +403,8 @@ export class ChatService {
         messages,
         seededUrls,
         usage,
-        input.onProgress
+        input.onProgress,
+        linkLanguage
       )
     } catch (error) {
       // Every call before the failure was paid for. Charged to the question,
@@ -479,7 +486,8 @@ export class ChatService {
     messages: LlmMessage[],
     entityUrls: Map<string, EntityRef>,
     usage: LlmUsage,
-    onProgress?: (info: { tool: string }) => void
+    onProgress?: (info: { tool: string }) => void,
+    linkLanguage: ChatLanguage = 'pt'
   ) {
     const toolCalls: ToolCallRecord[] = []
     const toolsUsed: string[] = []
@@ -592,7 +600,11 @@ export class ChatService {
           }
           onProgress?.({ tool: call.function.name })
           try {
-            const result = await this.tools.execute(call.function.name, args)
+            const result = await this.tools.execute(
+              call.function.name,
+              args,
+              linkLanguage
+            )
             return {
               args,
               payload: result.payload,

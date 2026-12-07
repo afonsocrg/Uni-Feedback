@@ -592,6 +592,62 @@ describe('ChatRetrievalService: entity resolution must not report false negative
       })
     })
 
+    describe('page links in the answer language', () => {
+      it('links to Portuguese pages by default', async () => {
+        await withTestDb(async () => {
+          const { health, economics } = await seedSbe()
+          const courses = await service.searchCourses({ query: 'Economia' })
+          expect(courses.courses[0].pageUrl).toBe(
+            `https://uni-feedback.com/cadeiras/${health.id}`
+          )
+          const degree = await service.getDegree({ degreeId: economics.id })
+          expect(degree?.pageUrl).toBe('https://uni-feedback.com/nova-sbe/be')
+        })
+      })
+
+      it('links every entity to its English page for an English answer', async () => {
+        await withTestDb(async () => {
+          const { health, economics } = await seedSbe()
+          const en = 'https://uni-feedback.com/en'
+
+          const search = await service.searchCourses(
+            { queries: ['Economia', 'health'] },
+            'en'
+          )
+          expect(search.courses[0].pageUrl).toBe(`${en}/courses/${health.id}`)
+          const single = await service.searchCourses({ query: 'EHHC' }, 'en')
+          expect(single.courses[0].pageUrl).toBe(`${en}/courses/${health.id}`)
+
+          const course = await service.getCourse(health.id, 'en')
+          expect(course?.pageUrl).toBe(`${en}/courses/${health.id}`)
+
+          const degree = await service.getDegree(
+            { degreeId: economics.id },
+            'en'
+          )
+          expect(degree?.pageUrl).toBe(`${en}/nova-sbe/be`)
+          expect(degree?.curriculum[0].pageUrl).toBe(
+            `${en}/courses/${health.id}`
+          )
+
+          const degrees = await service.searchDegrees(
+            { query: 'Economia' },
+            'en'
+          )
+          expect(degrees.degrees[0].pageUrl).toBe(`${en}/nova-sbe/be`)
+
+          const groups = await service.getCourseGroups(
+            { degreeId: economics.id },
+            'en'
+          )
+          expect(groups?.pageUrl).toBe(`${en}/nova-sbe/be`)
+
+          const faculties = await service.listFaculties('en')
+          expect(faculties.map((f) => f.pageUrl)).toContain(`${en}/nova-sbe`)
+        })
+      })
+    })
+
     it('returns the English name with the full course record', async () => {
       await withTestDb(async () => {
         const { health } = await seedSbe()

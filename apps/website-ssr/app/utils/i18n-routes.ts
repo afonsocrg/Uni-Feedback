@@ -1,3 +1,11 @@
+import {
+  getCoursePath,
+  getDegreeCoursesPath,
+  getDegreeSubpagePath,
+  getFacultyAdmissionsPath,
+  getFacultyFeesPath,
+  getUniversityPath
+} from '@uni-feedback/utils'
 import type { Lang } from '~/i18n/config'
 import type { FeedbackLinkSource } from './analytics'
 import {
@@ -7,6 +15,22 @@ import {
   getFacultyTypePath
 } from './facultyTypePages'
 import { LANG_PREFIXES, type RouteKey, routeMap } from './route-map'
+
+// Resource page paths live in @uni-feedback/utils so the API (the chat's links)
+// builds the same ones. Re-exported so call sites keep importing from here.
+export {
+  getCoursePath,
+  getDegreeAdmissionPath,
+  getDegreeCareersPath,
+  getDegreeCoursesPath,
+  getDegreePath,
+  getDegreeSubpagePath,
+  getFacultyAdmissionsPath,
+  getFacultyFeesPath,
+  getFacultyPath,
+  getUniversityPath,
+  type DegreeSubpage
+} from '@uni-feedback/utils'
 
 export type { Lang, RouteKey }
 
@@ -221,12 +245,6 @@ export function getReviewPath(lang: Lang, from?: FeedbackLinkSource): string {
   return from ? `${base}?from=${from}` : base
 }
 
-export function getCoursePath(lang: Lang, courseId: number): string {
-  return lang === 'en'
-    ? `/en/${COURSE_SEGMENT.en}/${courseId}`
-    : `/${COURSE_SEGMENT.pt}/${courseId}`
-}
-
 /** `from` tags the link for `feedback_form_viewed.entry_point`. */
 export function getCourseFeedbackPath(
   lang: Lang,
@@ -235,105 +253,6 @@ export function getCourseFeedbackPath(
 ): string {
   const path = `${getCoursePath(lang, courseId)}/feedback`
   return from ? `${path}?from=${from}` : path
-}
-
-export function getFacultyPath(lang: Lang, facultySlug: string): string {
-  return lang === 'en' ? `/en/${facultySlug}` : `/${facultySlug}`
-}
-
-const FEES_SEGMENT: Record<Lang, string> = {
-  pt: 'propinas',
-  en: 'tuition-fees'
-}
-
-/**
- * /ist/propinas, /en/ist/tuition-fees; with `section`, its anchor there (a
- * type's table: `#mestrados`)
- */
-export function getFacultyFeesPath(
-  lang: Lang,
-  facultySlug: string,
-  section?: string | null
-): string {
-  const path = `${getFacultyPath(lang, facultySlug)}/${FEES_SEGMENT[lang]}`
-  return section ? `${path}#${section}` : path
-}
-
-const ADMISSIONS_SEGMENT: Record<Lang, string> = {
-  pt: 'candidaturas',
-  en: 'admissions'
-}
-
-/**
- * /nova-sbe/candidaturas, /en/nova-sbe/admissions; with `section`, its anchor
- * there (`#mestrados`, from `applySectionId`)
- */
-export function getFacultyAdmissionsPath(
-  lang: Lang,
-  facultySlug: string,
-  section?: string | null
-): string {
-  const path = `${getFacultyPath(lang, facultySlug)}/${ADMISSIONS_SEGMENT[lang]}`
-  return section ? `${path}#${section}` : path
-}
-
-export function getDegreePath(
-  lang: Lang,
-  facultySlug: string,
-  degreeSlug: string
-): string {
-  return lang === 'en'
-    ? `/en/${facultySlug}/${degreeSlug}`
-    : `/${facultySlug}/${degreeSlug}`
-}
-
-/** A degree's course browser: /ist/leic-a/cadeiras, /en/ist/leic-a/courses */
-export function getDegreeCoursesPath(
-  lang: Lang,
-  facultySlug: string,
-  degreeSlug: string
-): string {
-  return `${getDegreePath(lang, facultySlug, degreeSlug)}/${COURSE_SEGMENT[lang]}`
-}
-
-const DEGREE_SUBPAGE_SEGMENT = {
-  admission: { pt: 'ingresso', en: 'admission' },
-  careers: { pt: 'saidas-profissionais', en: 'careers' }
-} as const satisfies Record<string, Record<Lang, string>>
-
-export type DegreeSubpage = keyof typeof DEGREE_SUBPAGE_SEGMENT
-
-/** /ist/leic-a/ingresso, /en/ist/leic-a/careers */
-export function getDegreeSubpagePath(
-  lang: Lang,
-  facultySlug: string,
-  degreeSlug: string,
-  page: DegreeSubpage
-): string {
-  return `${getDegreePath(lang, facultySlug, degreeSlug)}/${DEGREE_SUBPAGE_SEGMENT[page][lang]}`
-}
-
-/** /ist/leic-a/ingresso, /en/ist/leic-a/admission */
-export function getDegreeAdmissionPath(
-  lang: Lang,
-  facultySlug: string,
-  degreeSlug: string
-): string {
-  return getDegreeSubpagePath(lang, facultySlug, degreeSlug, 'admission')
-}
-
-/** /ist/leic-a/saidas-profissionais, /en/ist/leic-a/careers */
-export function getDegreeCareersPath(
-  lang: Lang,
-  facultySlug: string,
-  degreeSlug: string
-): string {
-  return getDegreeSubpagePath(lang, facultySlug, degreeSlug, 'careers')
-}
-
-/** /unis/ulisboa, /en/unis/ulisboa */
-export function getUniversityPath(lang: Lang, uniSlug: string): string {
-  return lang === 'en' ? `/en/unis/${uniSlug}` : `/unis/${uniSlug}`
 }
 
 const UNIVERSITY_SUBPAGE_SEGMENT = {

@@ -809,6 +809,73 @@ describe('ChatService', () => {
       })
     })
 
+    // An English answer links to English pages, and the link still counts as
+    // a citation of the course it points at.
+    it('links English answers to English pages and still records the citation', async () => {
+      await withTestDb(async () => {
+        const { user, course } = await seed()
+        const { service: chat, llm } = service([
+          callTool('search_courses', { query: 'AMS' }),
+          say(`See https://uni-feedback.com/en/courses/${course.id}`)
+        ])
+        const created = await chat.createChat({
+          userId: user.id,
+          language: 'pt'
+        })
+        const result = await chat.sendMessage({
+          chat: created,
+          userId: user.id,
+          content: 'what do students think about AMS?'
+        })
+
+        // The tool result the model read carries the English page.
+        const toolMessage = llm.calls[1].messages.find((m) => m.role === 'tool')
+        const payload = String(
+          toolMessage && 'content' in toolMessage ? toolMessage.content : ''
+        )
+        expect(payload).toContain(
+          `https://uni-feedback.com/en/courses/${course.id}`
+        )
+        expect(payload).not.toContain('/cadeiras/')
+
+        const cited = await database()
+          .select()
+          .from(chatMessageEntities)
+          .where(eq(chatMessageEntities.messageId, result.assistantMessageId))
+        expect(cited.find((l) => l.relation === 'cited')?.entityId).toBe(
+          course.id
+        )
+      })
+    })
+
+    it('links Portuguese answers to Portuguese pages', async () => {
+      await withTestDb(async () => {
+        const { user, course } = await seed()
+        const { service: chat, llm } = service([
+          callTool('search_courses', { query: 'AMS' }),
+          say('ok')
+        ])
+        const created = await chat.createChat({
+          userId: user.id,
+          language: 'en'
+        })
+        await chat.sendMessage({
+          chat: created,
+          userId: user.id,
+          content: 'o que dizem os alunos sobre AMS?'
+        })
+
+        const toolMessage = llm.calls[1].messages.find((m) => m.role === 'tool')
+        const payload = String(
+          toolMessage && 'content' in toolMessage ? toolMessage.content : ''
+        )
+        expect(payload).toContain(
+          `https://uni-feedback.com/cadeiras/${course.id}`
+        )
+        expect(payload).not.toContain('/en/')
+      })
+    })
+
     it('adds no note when nothing decides the language', async () => {
       await withTestDb(async () => {
         const { user } = await seed()

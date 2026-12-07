@@ -21,7 +21,12 @@ import {
 } from '@uni-feedback/db/schema'
 import {
   formatSchoolYearString,
-  getCurrentSchoolYear
+  getCoursePath,
+  getCurrentSchoolYear,
+  getDegreePath,
+  getFacultyPath,
+  getSiteUrl,
+  type SiteLang
 } from '@uni-feedback/utils'
 import {
   and,
@@ -215,10 +220,32 @@ function truncate(value: string | null, max: number): string | null {
   return trimmed.length <= max ? trimmed : `${trimmed.slice(0, max)}…`
 }
 
-export function courseUrl(courseId: number): string {
-  // Course pages are id-based (`cadeiras/:courseId` in route-map.ts). Only
-  // faculties and degrees have slug URLs.
-  return `${SITE_URL}/cadeiras/${courseId}`
+/**
+ * Page links, in the answer's language: an English answer links to the English
+ * page (/en/courses/12), a Portuguese one to /cadeiras/12. Built from the
+ * site's own path helpers so they always match its routes.
+ */
+export function courseUrl(courseId: number, lang: SiteLang = 'pt'): string {
+  return getSiteUrl(SITE_URL, getCoursePath(lang, courseId))
+}
+
+/** Null when the faculty has no slug (as the SQL concatenation used to be). */
+export function facultyUrl(
+  facultySlug: string | null,
+  lang: SiteLang = 'pt'
+): string | null {
+  if (!facultySlug) return null
+  return getSiteUrl(SITE_URL, getFacultyPath(lang, facultySlug))
+}
+
+/** Null when the faculty or degree has no slug. */
+export function degreeUrl(
+  facultySlug: string | null,
+  degreeSlug: string | null,
+  lang: SiteLang = 'pt'
+): string | null {
+  if (!facultySlug || !degreeSlug) return null
+  return getSiteUrl(SITE_URL, getDegreePath(lang, facultySlug, degreeSlug))
 }
 
 /**
@@ -293,17 +320,18 @@ export class ChatRetrievalService {
   // Faculties
   // -------------------------------------------------------------------------
 
-  async listFaculties() {
+  async listFaculties(lang: SiteLang = 'pt') {
     const rows = await database()
       .select({
         id: faculties.id,
         name: faculties.name,
         nameEn: englishName(faculties.name, faculties.nameEn),
         shortName: faculties.shortName,
-        // Every entity carries its own link. The spike showed that if a tool
-        // returns an entity without a URL, the model eventually builds one, and
-        // an invented link is indistinguishable from a real one until clicked.
-        pageUrl: sql<string>`${SITE_URL} || '/' || ${faculties.slug}`,
+        // Every entity carries its own link (`pageUrl`, below). The spike showed
+        // that if a tool returns an entity without a URL, the model eventually
+        // builds one, and an invented link is indistinguishable from a real one
+        // until clicked.
+        slug: faculties.slug,
         // From degree_stats rather than a join over every course and review:
         // this runs on every turn of a faculty-scoped chat, and the full join
         // was the most expensive query a turn made.
@@ -323,8 +351,9 @@ export class ChatRetrievalService {
       )
       .orderBy(desc(sql`coalesce(sum(${degreeStats.feedbackCount}), 0)`))
 
-    return rows.map((r) => ({
+    return rows.map(({ slug, ...r }) => ({
       ...withoutNullNames(r),
+      pageUrl: facultyUrl(slug, lang),
       degreeCount: Number(r.degreeCount),
       courseCount: Number(r.courseCount),
       reviewCount: Number(r.reviewCount)
@@ -335,7 +364,10 @@ export class ChatRetrievalService {
   // Courses
   // -------------------------------------------------------------------------
 
-  async searchCourses(args: SearchCoursesArgs) {
+  async searchCourses(args: SearchCoursesArgs, lang: SiteLang = 'pt') {
+    const withLinks = <T extends { courseId: number }>(courses: T[]) =>
+      courses.map((c) => ({ ...c, pageUrl: courseUrl(c.courseId, lang) }))
+
     const terms = [
       ...new Set(
         [args.query, ...(args.queries ?? [])]
@@ -344,11 +376,12 @@ export class ChatRetrievalService {
       )
     ].slice(0, MAX_SEARCH_TERMS)
     if (terms.length <= 1) {
-      return this.searchOneTerm({
+      const result = await this.searchOneTerm({
         ...args,
         query: terms[0],
         queries: undefined
       })
+      return { ...result, courses: withLinks(result.courses) }
     }
 
     // One search per term, in parallel, so each keeps its own relaxed and
@@ -388,7 +421,7 @@ export class ChatRetrievalService {
       })),
       sort: args.sort ?? 'relevance',
       resultCount: merged.size,
-      courses: [...merged.values()]
+      courses: withLinks([...merged.values()])
     }
   }
 
@@ -607,8 +640,7 @@ export class ChatRetrievalService {
       reviewCount: row.reviewCount ?? 0,
       hasDescription: Boolean(row.hasDescription),
       workloadLabel: workloadLabel(averageWorkload),
-      alsoInDegrees,
-      pageUrl: courseUrl(row.courseId)
+      alsoInDegrees
     })
 
     if (rows.length <= 1) return rows.map((r) => decorate(r, []))
@@ -670,7 +702,7 @@ export class ChatRetrievalService {
     )
   }
 
-  async getCourse(courseId: number) {
+  async getCourse(courseId: number, lang: SiteLang = 'pt') {
     const [row] = await database()
       .select({
         courseId: courses.id,
@@ -783,7 +815,7 @@ export class ChatRetrievalService {
       offerings,
       groups: groups.map((g) => g.name),
       gradeAverages,
-      pageUrl: courseUrl(row.courseId)
+      pageUrl: courseUrl(row.courseId, lang)
     }
   }
 
@@ -880,7 +912,7 @@ export class ChatRetrievalService {
   // Degrees
   // -------------------------------------------------------------------------
 
-  async searchDegrees(args: SearchDegreesArgs) {
+  async searchDegrees(args: SearchDegreesArgs, lang: SiteLang = 'pt') {
     const limit = Math.max(1, Math.min(args.limit ?? 10, MAX_SEARCH_RESULTS))
     const q = (args.query ?? '').trim()
 
@@ -913,7 +945,10 @@ export class ChatRetrievalService {
       matchMode,
       matchedTerm: matchMode === 'exact' ? q : matchedTerm,
       resultCount: rows.length,
-      degrees: rows.map((degree) => withoutNullNames(degree))
+      degrees: rows.map(({ facultySlug, degreeSlug, ...degree }) => ({
+        ...withoutNullNames(degree),
+        pageUrl: degreeUrl(facultySlug, degreeSlug, lang)
+      }))
     }
   }
 
@@ -946,7 +981,8 @@ export class ChatRetrievalService {
         facultyShortName: faculties.shortName,
         courseCount: degreeStats.courseCount,
         reviewCount: degreeStats.feedbackCount,
-        pageUrl: sql<string>`${SITE_URL} || '/' || ${faculties.slug} || '/' || ${degrees.slug}`
+        facultySlug: faculties.slug,
+        degreeSlug: degrees.slug
       })
       .from(degrees)
       .innerJoin(faculties, eq(degrees.facultyId, faculties.id))
@@ -970,7 +1006,10 @@ export class ChatRetrievalService {
    * courses are left out and the model is told to narrow, rather than spending
    * a whole context on one listing.
    */
-  async getCourseGroups(args: { degreeId: number; groupName?: string }) {
+  async getCourseGroups(
+    args: { degreeId: number; groupName?: string },
+    lang: SiteLang = 'pt'
+  ) {
     const [degree] = await database()
       .select({
         degreeId: degrees.id,
@@ -978,7 +1017,8 @@ export class ChatRetrievalService {
         nameEn: englishName(degrees.name, degrees.nameEn),
         acronym: degrees.acronym,
         facultyShortName: faculties.shortName,
-        pageUrl: sql<string>`${SITE_URL} || '/' || ${faculties.slug} || '/' || ${degrees.slug}`
+        facultySlug: faculties.slug,
+        degreeSlug: degrees.slug
       })
       .from(degrees)
       .innerJoin(faculties, eq(degrees.facultyId, faculties.id))
@@ -1041,12 +1081,14 @@ export class ChatRetrievalService {
         ...withoutNullNames(course),
         reviewCount: reviewCount ?? 0,
         workloadLabel: workloadLabel(averageWorkload),
-        pageUrl: courseUrl(course.courseId)
+        pageUrl: courseUrl(course.courseId, lang)
       })
     }
 
+    const { facultySlug, degreeSlug, ...degreeFields } = degree
     return {
-      ...withoutNullNames(degree),
+      ...withoutNullNames(degreeFields),
+      pageUrl: degreeUrl(facultySlug, degreeSlug, lang),
       groupNameFilter: args.groupName ?? null,
       groups: [...groups.values()],
       ...(coursesIncluded
@@ -1064,7 +1106,10 @@ export class ChatRetrievalService {
    * actually want and a large token saving: a 60-course master's plan is a lot of
    * context to spend answering about one year.
    */
-  async getDegree(args: { degreeId: number; curriculumYear?: number }) {
+  async getDegree(
+    args: { degreeId: number; curriculumYear?: number },
+    lang: SiteLang = 'pt'
+  ) {
     const [degree] = await database()
       .select({
         degreeId: degrees.id,
@@ -1078,7 +1123,8 @@ export class ChatRetrievalService {
         facultyShortName: faculties.shortName,
         courseCount: degreeStats.courseCount,
         reviewCount: degreeStats.feedbackCount,
-        pageUrl: sql<string>`${SITE_URL} || '/' || ${faculties.slug} || '/' || ${degrees.slug}`
+        facultySlug: faculties.slug,
+        degreeSlug: degrees.slug
       })
       .from(degrees)
       .innerJoin(faculties, eq(degrees.facultyId, faculties.id))
@@ -1101,8 +1147,7 @@ export class ChatRetrievalService {
         term: academicTerms.name,
         averageRating: courseStats.averageRating,
         averageWorkload: courseStats.averageWorkload,
-        reviewCount: courseStats.totalFeedbackCount,
-        pageUrl: sql<string>`${SITE_URL} || '/cadeiras/' || ${courses.id}`
+        reviewCount: courseStats.totalFeedbackCount
       })
       .from(courses)
       .leftJoin(courseOfferings, eq(courseOfferings.courseId, courses.id))
@@ -1177,8 +1222,10 @@ export class ChatRetrievalService {
       ])
     }
 
+    const { facultySlug, degreeSlug, ...degreeFields } = degree
     return {
-      ...withoutNullNames(degree),
+      ...withoutNullNames(degreeFields),
+      pageUrl: degreeUrl(facultySlug, degreeSlug, lang),
       description: truncate(degree.description, MAX_TEXT_FIELD_CHARS),
       curriculumYearFilter: args.curriculumYear ?? null,
       courseGroups: [...groupSizes].map(([name, courseCount]) => ({
@@ -1189,7 +1236,8 @@ export class ChatRetrievalService {
         ...withoutNullNames(c),
         groups: groupsByCourse.get(c.courseId) ?? [],
         reviewCount: c.reviewCount ?? 0,
-        workloadLabel: workloadLabel(averageWorkload)
+        workloadLabel: workloadLabel(averageWorkload),
+        pageUrl: courseUrl(c.courseId, lang)
       }))
     }
   }
