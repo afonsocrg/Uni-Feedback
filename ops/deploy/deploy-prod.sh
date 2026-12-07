@@ -29,6 +29,15 @@ echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_USERNAME" --password-stdin
 echo -e "${YELLOW}📥 Pulling images from GHCR...${NC}"
 docker compose -p uni-feedback-prod -f docker-compose.prod.yml pull
 
+# Save the running containers' logs before they're replaced: their logs go
+# with them (best-effort, never blocks a deploy; see vps-scripts/ship-logs)
+SHIP_LOGS=~/docs/vps-scripts/scripts/ship-logs
+if [ -x "$SHIP_LOGS" ] && [ -f ~/docs/vps-scripts/configs/ship-logs.env ]; then
+  echo -e "${YELLOW}📦 Shipping container logs to R2...${NC}"
+  "$SHIP_LOGS" ~/docs/vps-scripts/configs/ship-logs.env --pre-deploy >> ~/logs/ship-logs.log 2>&1 \
+    || echo -e "${RED}log shipping failed, deploying anyway${NC}"
+fi
+
 # Deploy with zero downtime
 echo -e "${YELLOW}🚢 Starting containers...${NC}"
 docker compose -p uni-feedback-prod -f docker-compose.prod.yml up -d
@@ -44,6 +53,10 @@ docker compose -p uni-feedback-prod -f docker-compose.prod.yml ps
 # Show recent logs
 echo -e "${YELLOW}📝 Recent logs:${NC}"
 docker compose -p uni-feedback-prod -f docker-compose.prod.yml logs --tail=30
+
+# Cached HTML must not outlive the deploy
+echo -e "${YELLOW}🧽 Purging the Cloudflare edge cache...${NC}"
+./ops/deploy/purge-cloudflare-cache.sh
 
 # Cleanup old images
 echo -e "${YELLOW}🧹 Cleaning up old Docker images...${NC}"
