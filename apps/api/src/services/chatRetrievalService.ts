@@ -198,11 +198,23 @@ function withoutNullNames<T extends Record<string, unknown>>(
  * a bare "2" as light, and in production (chat 23, 2026-10-27) the model took a
  * student's own, wrong scale over ours and answered "3,5/5" on it, with the
  * label right next to the number. Numbers stay internal: sorting, aggregating.
+ *
+ * In the answer's language: a Portuguese answer read "heavy" off the tool result
+ * and wrote it as is (2026-12-07). The Portuguese labels are the site's own
+ * (`workload_ratings` in website-ssr's pt/common.json), agreeing with "carga de
+ * trabalho".
  */
-export function workloadLabel(rating: number | null): string | null {
+const WORKLOAD_LABELS: Record<SiteLang, readonly string[]> = {
+  en: ['very heavy', 'heavy', 'moderate', 'light', 'very light'],
+  pt: ['muito pesada', 'pesada', 'moderada', 'leve', 'muito leve']
+}
+
+export function workloadLabel(
+  rating: number | null,
+  lang: SiteLang = 'en'
+): string | null {
   if (rating === null || rating === undefined) return null
-  const labels = ['very heavy', 'heavy', 'moderate', 'light', 'very light']
-  return labels[Math.round(rating) - 1] ?? null
+  return WORKLOAD_LABELS[lang][Math.round(rating) - 1] ?? null
 }
 
 /**
@@ -376,11 +388,14 @@ export class ChatRetrievalService {
       )
     ].slice(0, MAX_SEARCH_TERMS)
     if (terms.length <= 1) {
-      const result = await this.searchOneTerm({
-        ...args,
-        query: terms[0],
-        queries: undefined
-      })
+      const result = await this.searchOneTerm(
+        {
+          ...args,
+          query: terms[0],
+          queries: undefined
+        },
+        lang
+      )
       return { ...result, courses: withLinks(result.courses) }
     }
 
@@ -390,12 +405,15 @@ export class ChatRetrievalService {
     const perTerm = Math.max(1, Math.min(args.limit ?? 5, MAX_RESULTS_PER_TERM))
     const results = await Promise.all(
       terms.map((query) =>
-        this.searchOneTerm({
-          ...args,
-          query,
-          queries: undefined,
-          limit: perTerm
-        })
+        this.searchOneTerm(
+          {
+            ...args,
+            query,
+            queries: undefined,
+            limit: perTerm
+          },
+          lang
+        )
       )
     )
 
@@ -425,7 +443,7 @@ export class ChatRetrievalService {
     }
   }
 
-  private async searchOneTerm(args: SearchCoursesArgs) {
+  private async searchOneTerm(args: SearchCoursesArgs, lang: SiteLang) {
     const limit = Math.max(1, Math.min(args.limit ?? 10, MAX_SEARCH_RESULTS))
     const q = (args.query ?? '').trim()
     const sort = args.sort ?? 'relevance'
@@ -466,7 +484,7 @@ export class ChatRetrievalService {
       }
     }
 
-    const collapsed = (await this.collapseIdenticalCourses(rows)).slice(
+    const collapsed = (await this.collapseIdenticalCourses(rows, lang)).slice(
       0,
       limit
     )
@@ -630,7 +648,7 @@ export class ChatRetrievalService {
    * four rows makes the model list it four times as different courses, and makes
    * it ask "which one did you mean?" about a distinction that does not exist.
    */
-  private async collapseIdenticalCourses(rows: CourseRow[]) {
+  private async collapseIdenticalCourses(rows: CourseRow[], lang: SiteLang) {
     const decorate = (
       { lastTaughtYear, averageWorkload, ...row }: CourseRow,
       alsoInDegrees: string[]
@@ -639,7 +657,7 @@ export class ChatRetrievalService {
       lastTaughtSchoolYear: lastTaughtSchoolYear(lastTaughtYear),
       reviewCount: row.reviewCount ?? 0,
       hasDescription: Boolean(row.hasDescription),
-      workloadLabel: workloadLabel(averageWorkload),
+      workloadLabel: workloadLabel(averageWorkload, lang),
       alsoInDegrees
     })
 
@@ -810,7 +828,7 @@ export class ChatRetrievalService {
       assessment: truncate(row.assessment, MAX_TEXT_FIELD_CHARS),
       bibliography: truncate(row.bibliography, 400),
       reviewCount: row.reviewCount ?? 0,
-      workloadLabel: workloadLabel(averageWorkload),
+      workloadLabel: workloadLabel(averageWorkload, lang),
       commentedReviewCount: Number(counts?.commented ?? 0),
       offerings,
       groups: groups.map((g) => g.name),
@@ -833,12 +851,15 @@ export class ChatRetrievalService {
    * every year whatever the filter, so an empty filtered result can still say
    * which years do have reviews instead of reading as "no data".
    */
-  async getCourseReviews(args: {
-    courseId: number
-    topic?: 'teaching' | 'assessment' | 'materials' | 'tips'
-    schoolYear?: number
-    limit?: number
-  }) {
+  async getCourseReviews(
+    args: {
+      courseId: number
+      topic?: 'teaching' | 'assessment' | 'materials' | 'tips'
+      schoolYear?: number
+      limit?: number
+    },
+    lang: SiteLang = 'pt'
+  ) {
     const limit = Math.max(1, Math.min(args.limit ?? 8, MAX_REVIEWS))
 
     const conditions = [
@@ -902,7 +923,7 @@ export class ChatRetrievalService {
       reviews: rows.map(({ workloadRating, ...r }) => ({
         ...r,
         schoolYear: schoolYearLabel(r.schoolYear),
-        workloadLabel: workloadLabel(workloadRating),
+        workloadLabel: workloadLabel(workloadRating, lang),
         comment: truncate(r.comment, MAX_REVIEW_CHARS)
       }))
     }
@@ -1080,7 +1101,7 @@ export class ChatRetrievalService {
       group.courses?.push({
         ...withoutNullNames(course),
         reviewCount: reviewCount ?? 0,
-        workloadLabel: workloadLabel(averageWorkload),
+        workloadLabel: workloadLabel(averageWorkload, lang),
         pageUrl: courseUrl(course.courseId, lang)
       })
     }
@@ -1236,7 +1257,7 @@ export class ChatRetrievalService {
         ...withoutNullNames(c),
         groups: groupsByCourse.get(c.courseId) ?? [],
         reviewCount: c.reviewCount ?? 0,
-        workloadLabel: workloadLabel(averageWorkload),
+        workloadLabel: workloadLabel(averageWorkload, lang),
         pageUrl: courseUrl(c.courseId, lang)
       }))
     }

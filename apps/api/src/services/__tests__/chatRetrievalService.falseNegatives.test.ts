@@ -254,6 +254,18 @@ describe('ChatRetrievalService: entity resolution must not report false negative
       })
     })
 
+    // 2026-12-07: a Portuguese answer wrote "heavy", read off the tool result.
+    it('labels workload in the answer language', async () => {
+      const { workloadLabel } = await import('../chatRetrievalService')
+      expect(workloadLabel(1, 'pt')).toBe('muito pesada')
+      expect(workloadLabel(2, 'pt')).toBe('pesada')
+      expect(workloadLabel(3, 'pt')).toBe('moderada')
+      expect(workloadLabel(4, 'pt')).toBe('leve')
+      expect(workloadLabel(5, 'pt')).toBe('muito leve')
+      expect(workloadLabel(1.4, 'en')).toBe('very heavy')
+      expect(workloadLabel(null, 'pt')).toBeNull()
+    })
+
     // Production, 2026-10-27 (chat 23): get_course returned 3.5 next to its
     // label, the student described the scale the wrong way round, and the model
     // answered "3,5/5" on the student's scale. Any 1-5 is ambiguous, so the
@@ -270,9 +282,15 @@ describe('ChatRetrievalService: entity resolution must not report false negative
           .set({ averageWorkload: 1.4, totalFeedbackCount: 1 })
           .where(eq(courseStats.courseId, ams.id))
 
-        const course = await service.getCourse(ams.id)
+        const course = await service.getCourse(ams.id, 'en')
         expect(course?.workloadLabel).toBe('very heavy')
+        const reviewsEn = await service.getCourseReviews(
+          { courseId: ams.id },
+          'en'
+        )
+        expect(JSON.stringify(reviewsEn)).toContain('very heavy')
 
+        // Portuguese is the default, the site's own labels.
         const outputs = {
           search: await service.searchCourses({ query: 'AMS' }),
           ranked: await service.searchCourses({ sort: 'heaviest_workload' }),
@@ -282,7 +300,7 @@ describe('ChatRetrievalService: entity resolution must not report false negative
           groups: await service.getCourseGroups({ degreeId: leic.id })
         }
         const json = JSON.stringify(outputs)
-        expect(json).toContain('very heavy')
+        expect(json).toContain('muito pesada')
         expect(json).not.toMatch(/averageWorkload|workloadRating/)
       })
     })

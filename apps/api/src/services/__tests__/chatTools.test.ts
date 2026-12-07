@@ -36,19 +36,23 @@ describe('ChatToolExecutor argument cleaning', () => {
       courseId: 42,
       topic: 'difficulty'
     })
-    expect(retrieval.getCourseReviews).toHaveBeenCalledWith({
-      courseId: 42,
-      topic: undefined,
-      schoolYear: undefined,
-      limit: undefined
-    })
+    expect(retrieval.getCourseReviews).toHaveBeenCalledWith(
+      {
+        courseId: 42,
+        topic: undefined,
+        schoolYear: undefined,
+        limit: undefined
+      },
+      'pt'
+    )
   })
 
   it('keeps a topic that is in the enum', async () => {
     const { retrieval, tools } = executor()
     await tools.execute('get_course_reviews', { courseId: 42, topic: 'tips' })
     expect(retrieval.getCourseReviews).toHaveBeenCalledWith(
-      expect.objectContaining({ topic: 'tips' })
+      expect.objectContaining({ topic: 'tips' }),
+      'pt'
     )
   })
 
@@ -158,7 +162,8 @@ describe('ChatToolExecutor argument cleaning', () => {
       schoolYear: input
     })
     expect(retrieval.getCourseReviews).toHaveBeenCalledWith(
-      expect.objectContaining({ schoolYear: expected })
+      expect.objectContaining({ schoolYear: expected }),
+      'pt'
     )
   })
 
@@ -171,7 +176,8 @@ describe('ChatToolExecutor argument cleaning', () => {
         schoolYear: input
       })
       expect(retrieval.getCourseReviews).toHaveBeenCalledWith(
-        expect.objectContaining({ schoolYear: undefined })
+        expect.objectContaining({ schoolYear: undefined }),
+        'pt'
       )
     }
   )

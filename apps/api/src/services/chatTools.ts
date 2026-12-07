@@ -448,12 +448,15 @@ export class ChatToolExecutor {
         if (courseId === undefined) {
           return { payload: { error: 'courseId is required' }, entities: [] }
         }
-        const reviews = await this.retrieval.getCourseReviews({
-          courseId,
-          topic: oneOf(args.topic, REVIEW_TOPICS),
-          schoolYear: schoolYear(args.schoolYear),
-          limit: int(args.limit, 50)
-        })
+        const reviews = await this.retrieval.getCourseReviews(
+          {
+            courseId,
+            topic: oneOf(args.topic, REVIEW_TOPICS),
+            schoolYear: schoolYear(args.schoolYear),
+            limit: int(args.limit, 50)
+          },
+          lang
+        )
         return {
           payload: reviews,
           entities: [{ type: 'course', id: courseId }]
