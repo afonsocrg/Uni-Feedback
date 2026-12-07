@@ -15,12 +15,14 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  type ShouldRevalidateFunctionArgs,
   useLoaderData,
   useLocation,
   useRouteLoaderData
 } from 'react-router'
 import { Toaster } from 'sonner'
 import { NotFound } from '~/components'
+import { useSmoothHashLinks } from '~/hooks/useSmoothHashLinks'
 import type { Lang } from '~/i18n/config'
 import { getI18n } from '~/i18n/config'
 import { AuthProvider } from '~/providers/AuthProvider'
@@ -107,6 +109,20 @@ export async function loader({ request }: Route.LoaderArgs) {
   }
 }
 
+// The root loader reads only the path (language), the theme cookie and env.
+// A change of `?query` alone (the faculty hub's degree-type chips) can't change
+// any of it, and refetching it made each chip tap wait for the server, so the
+// table moved after the 500 ms input window and counted as a layout shift.
+export function shouldRevalidate({
+  currentUrl,
+  nextUrl,
+  formMethod,
+  defaultShouldRevalidate
+}: ShouldRevalidateFunctionArgs) {
+  if (!formMethod && currentUrl.pathname === nextUrl.pathname) return false
+  return defaultShouldRevalidate
+}
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -178,7 +194,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang={lang}
-      className={theme === 'dark' ? 'scroll-smooth dark' : 'scroll-smooth'}
+      className={theme === 'dark' ? 'dark' : undefined}
       style={{ colorScheme: theme }}
       suppressHydrationWarning
     >
@@ -212,6 +228,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 export default function App() {
   const { lang, theme } = useLoaderData<typeof loader>()
   const { pathname } = useLocation()
+  useSmoothHashLinks()
 
   // Where each arrival came from, for events like `chat_opened{referrerPage}`
   useEffect(() => {
