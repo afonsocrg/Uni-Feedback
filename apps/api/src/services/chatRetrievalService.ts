@@ -158,23 +158,30 @@ function nameMatches(column: unknown, searchTerm: string, fuzzy: boolean) {
 }
 
 /**
- * The English name, only when the search found the row through it.
+ * The English name, when there is one that differs from the Portuguese.
  *
- * Nova SBE and many masters are taught in English, so students name courses
- * and degrees in English ("Economics of Health and Health Care" for "Economia
- * da Saúde"). Returned so the model can tell the student it is the same thing,
- * and left out otherwise: nearly every row has one, and listing it on every
- * result would only spend tokens.
+ * An answer in English names courses, degrees and faculties in English: chats
+ * 42-44 (production, 2026-12-05) answered in English with Portuguese names
+ * ("Decisões de Consumo e Gestão" for "Consumer and Managerial Decision
+ * Making") because only `get_course` and English-name search hits carried it.
+ * Null when it adds nothing (missing, or the same as the name), and dropped from
+ * the payload by `withoutNullNames` so it costs no tokens there.
  */
-function matchedNameEn(
-  name: unknown,
-  nameEn: unknown,
-  searchTerm: string,
-  fuzzy: boolean
-) {
-  if (!searchTerm) return sql<string | null>`null`
-  return sql<string | null>`case when ${nameEn} is distinct from ${name}
-    and ${nameMatches(nameEn, searchTerm, fuzzy)} then ${nameEn} end`
+function englishName(name: unknown, nameEn: unknown) {
+  return sql<
+    string | null
+  >`case when nullif(trim(${nameEn}), '') is distinct from ${name}
+    then nullif(trim(${nameEn}), '') end`
+}
+
+/** Drops the given name fields when null, so absent English names cost nothing. */
+function withoutNullNames<T extends Record<string, unknown>>(
+  row: T,
+  keys: readonly string[] = ['nameEn', 'degreeNameEn', 'facultyNameEn']
+): T {
+  const out: Record<string, unknown> = { ...row }
+  for (const key of keys) if (out[key] == null) delete out[key]
+  return out as T
 }
 
 /**
@@ -265,8 +272,9 @@ function lastTaughtSchoolYear(lastTaughtYear: number | null) {
 interface CourseRow {
   courseId: number
   name: string
-  /** Set only when the search matched the English name. */
+  /** The English name, when it differs from `name`. */
   nameEn: string | null
+  degreeNameEn: string | null
   acronym: string
   ects: number | null
   degreeAcronym: string
@@ -290,6 +298,7 @@ export class ChatRetrievalService {
       .select({
         id: faculties.id,
         name: faculties.name,
+        nameEn: englishName(faculties.name, faculties.nameEn),
         shortName: faculties.shortName,
         // Every entity carries its own link. The spike showed that if a tool
         // returns an entity without a URL, the model eventually builds one, and
@@ -308,13 +317,14 @@ export class ChatRetrievalService {
       .groupBy(
         faculties.id,
         faculties.name,
+        faculties.nameEn,
         faculties.shortName,
         faculties.slug
       )
       .orderBy(desc(sql`coalesce(sum(${degreeStats.feedbackCount}), 0)`))
 
     return rows.map((r) => ({
-      ...r,
+      ...withoutNullNames(r),
       degreeCount: Number(r.degreeCount),
       courseCount: Number(r.courseCount),
       reviewCount: Number(r.reviewCount)
@@ -517,11 +527,12 @@ export class ChatRetrievalService {
       .select({
         courseId: courses.id,
         name: courses.name,
-        nameEn: matchedNameEn(courses.name, courses.nameEn, searchTerm, fuzzy),
+        nameEn: englishName(courses.name, courses.nameEn),
         acronym: courses.acronym,
         ects: courses.ects,
         degreeAcronym: degrees.acronym,
         degreeName: degrees.name,
+        degreeNameEn: englishName(degrees.name, degrees.nameEn),
         facultyShortName: faculties.shortName,
         averageRating: courseStats.averageRating,
         averageWorkload: courseStats.averageWorkload,
@@ -588,11 +599,10 @@ export class ChatRetrievalService {
    */
   private async collapseIdenticalCourses(rows: CourseRow[]) {
     const decorate = (
-      { lastTaughtYear, averageWorkload, nameEn, ...row }: CourseRow,
+      { lastTaughtYear, averageWorkload, ...row }: CourseRow,
       alsoInDegrees: string[]
     ) => ({
-      ...row,
-      ...(nameEn ? { nameEn } : {}),
+      ...withoutNullNames(row),
       lastTaughtSchoolYear: lastTaughtSchoolYear(lastTaughtYear),
       reviewCount: row.reviewCount ?? 0,
       hasDescription: Boolean(row.hasDescription),
@@ -665,8 +675,7 @@ export class ChatRetrievalService {
       .select({
         courseId: courses.id,
         name: courses.name,
-        // One row, so always carried: an answer in English can use it.
-        nameEn: courses.nameEn,
+        nameEn: englishName(courses.name, courses.nameEn),
         acronym: courses.acronym,
         ects: courses.ects,
         description: courses.description,
@@ -677,10 +686,12 @@ export class ChatRetrievalService {
         lastTaughtYear: courses.lastTaughtYear,
         degreeId: degrees.id,
         degreeName: degrees.name,
+        degreeNameEn: englishName(degrees.name, degrees.nameEn),
         degreeAcronym: degrees.acronym,
         degreeType: degrees.type,
         facultyId: faculties.id,
         facultyName: faculties.name,
+        facultyNameEn: englishName(faculties.name, faculties.nameEn),
         facultyShortName: faculties.shortName,
         averageRating: courseStats.averageRating,
         averageWorkload: courseStats.averageWorkload,
@@ -761,7 +772,7 @@ export class ChatRetrievalService {
 
     const { lastTaughtYear, averageWorkload, ...rest } = row
     return {
-      ...rest,
+      ...withoutNullNames(rest),
       lastTaughtSchoolYear: lastTaughtSchoolYear(lastTaughtYear),
       description: truncate(row.description, MAX_TEXT_FIELD_CHARS),
       assessment: truncate(row.assessment, MAX_TEXT_FIELD_CHARS),
@@ -902,9 +913,7 @@ export class ChatRetrievalService {
       matchMode,
       matchedTerm: matchMode === 'exact' ? q : matchedTerm,
       resultCount: rows.length,
-      degrees: rows.map(({ nameEn, ...degree }) =>
-        nameEn ? { ...degree, nameEn } : degree
-      )
+      degrees: rows.map((degree) => withoutNullNames(degree))
     }
   }
 
@@ -931,7 +940,7 @@ export class ChatRetrievalService {
       .select({
         degreeId: degrees.id,
         name: degrees.name,
-        nameEn: matchedNameEn(degrees.name, degrees.nameEn, searchTerm, fuzzy),
+        nameEn: englishName(degrees.name, degrees.nameEn),
         acronym: degrees.acronym,
         type: degrees.type,
         facultyShortName: faculties.shortName,
@@ -966,6 +975,7 @@ export class ChatRetrievalService {
       .select({
         degreeId: degrees.id,
         name: degrees.name,
+        nameEn: englishName(degrees.name, degrees.nameEn),
         acronym: degrees.acronym,
         facultyShortName: faculties.shortName,
         pageUrl: sql<string>`${SITE_URL} || '/' || ${faculties.slug} || '/' || ${degrees.slug}`
@@ -982,6 +992,7 @@ export class ChatRetrievalService {
         groupName: courseGroup.name,
         courseId: courses.id,
         name: courses.name,
+        nameEn: englishName(courses.name, courses.nameEn),
         acronym: courses.acronym,
         ects: courses.ects,
         averageRating: courseStats.averageRating,
@@ -1027,7 +1038,7 @@ export class ChatRetrievalService {
       }
       group.courseCount += 1
       group.courses?.push({
-        ...course,
+        ...withoutNullNames(course),
         reviewCount: reviewCount ?? 0,
         workloadLabel: workloadLabel(averageWorkload),
         pageUrl: courseUrl(course.courseId)
@@ -1035,7 +1046,7 @@ export class ChatRetrievalService {
     }
 
     return {
-      ...degree,
+      ...withoutNullNames(degree),
       groupNameFilter: args.groupName ?? null,
       groups: [...groups.values()],
       ...(coursesIncluded
@@ -1058,10 +1069,12 @@ export class ChatRetrievalService {
       .select({
         degreeId: degrees.id,
         name: degrees.name,
+        nameEn: englishName(degrees.name, degrees.nameEn),
         acronym: degrees.acronym,
         type: degrees.type,
         description: degrees.description,
         facultyName: faculties.name,
+        facultyNameEn: englishName(faculties.name, faculties.nameEn),
         facultyShortName: faculties.shortName,
         courseCount: degreeStats.courseCount,
         reviewCount: degreeStats.feedbackCount,
@@ -1079,6 +1092,7 @@ export class ChatRetrievalService {
       .select({
         courseId: courses.id,
         name: courses.name,
+        nameEn: englishName(courses.name, courses.nameEn),
         acronym: courses.acronym,
         ects: courses.ects,
         isMandatory: courses.isMandatory,
@@ -1164,7 +1178,7 @@ export class ChatRetrievalService {
     }
 
     return {
-      ...degree,
+      ...withoutNullNames(degree),
       description: truncate(degree.description, MAX_TEXT_FIELD_CHARS),
       curriculumYearFilter: args.curriculumYear ?? null,
       courseGroups: [...groupSizes].map(([name, courseCount]) => ({
@@ -1172,7 +1186,7 @@ export class ChatRetrievalService {
         courseCount
       })),
       curriculum: [...byCourse.values()].map(({ averageWorkload, ...c }) => ({
-        ...c,
+        ...withoutNullNames(c),
         groups: groupsByCourse.get(c.courseId) ?? [],
         reviewCount: c.reviewCount ?? 0,
         workloadLabel: workloadLabel(averageWorkload)

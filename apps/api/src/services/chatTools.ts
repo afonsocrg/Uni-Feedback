@@ -42,7 +42,7 @@ export const CHAT_TOOL_DEFINITIONS = [
           query: {
             type: 'string',
             description:
-              'Course name or acronym, e.g. "AMS", "Análise Matemática" or "Economics of Health and Health Care". Portuguese and English names both match; a course found through its English name comes back with `nameEn`. Omit to list or rank without a text filter.'
+              'Course name or acronym, e.g. "AMS", "Análise Matemática" or "Economics of Health and Health Care". Portuguese and English names both match; results carry `nameEn` when the English name differs. Omit to list or rank without a text filter.'
           },
           queries: {
             type: 'array',

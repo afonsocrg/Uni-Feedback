@@ -511,12 +511,58 @@ describe('ChatRetrievalService: entity resolution must not report false negative
       })
     })
 
-    it('leaves nameEn out when the Portuguese name matched', async () => {
+    // Production, 2026-12-05 (chats 42-44): English answers named courses in
+    // Portuguese because only English-name hits carried nameEn. Every result
+    // carries it now, so the answer can name things in its own language.
+    it('carries nameEn and degreeNameEn even when the Portuguese name matched', async () => {
       await withTestDb(async () => {
         await seedSbe()
         const result = await service.searchCourses({ query: 'Economia da' })
         expect(result.resultCount).toBe(1)
+        expect(result.courses[0]).toMatchObject({
+          name: 'Economia da Saúde',
+          nameEn: 'Economics of Health and Health Care',
+          degreeNameEn: 'Bachelor in Economics'
+        })
+      })
+    })
+
+    it('leaves nameEn out when it is missing or the same as the name', async () => {
+      await withTestDb(async () => {
+        const sbe = await createFaculty({
+          name: 'Nova School of Business and Economics',
+          nameEn: 'Nova School of Business and Economics',
+          shortName: 'Nova SBE',
+          slug: 'nova-sbe'
+        })
+        const ms = await createDegree(sbe.id, {
+          name: 'Master in Finance',
+          nameEn: 'Master in Finance',
+          acronym: 'MF',
+          slug: 'mf'
+        })
+        const same = await createCourse(ms.id, {
+          name: 'Corporate Finance',
+          nameEn: 'Corporate Finance',
+          acronym: 'CF'
+        })
+        await initCourseStats(same.id)
+        const result = await service.searchCourses({ query: 'Corporate' })
         expect(result.courses[0]).not.toHaveProperty('nameEn')
+        expect(result.courses[0]).not.toHaveProperty('degreeNameEn')
+        const faculties = await service.listFaculties()
+        expect(faculties[0]).not.toHaveProperty('nameEn')
+      })
+    })
+
+    it('carries English names through the degree curriculum and course groups', async () => {
+      await withTestDb(async () => {
+        const { economics } = await seedSbe()
+        const degree = await service.getDegree({ degreeId: economics.id })
+        expect(degree).toMatchObject({ nameEn: 'Bachelor in Economics' })
+        expect(degree?.curriculum[0]).toMatchObject({
+          nameEn: 'Economics of Health and Health Care'
+        })
       })
     })
 

@@ -100,6 +100,19 @@ function demoteHeadings(markdown: string): string {
   return markdown.replace(/^(#{1,4})\s/gm, '##$1 ')
 }
 
+/**
+ * The entity's English name, for answers in English (chat 44, 2026-12-05: a
+ * course-page chat named "Decisões de Consumo e Gestão" in an English answer,
+ * because this block only carried the Portuguese name).
+ */
+function englishNameLine(nameEn: string | null | undefined): string[] {
+  return nameEn ? [`- English name: ${nameEn}`] : []
+}
+
+function inEnglish(nameEn: string | null | undefined): string {
+  return nameEn ? `; in English: ${nameEn}` : ''
+}
+
 export class ChatContextService {
   constructor(
     private readonly retrieval: ChatRetrievalService = new ChatRetrievalService()
@@ -127,8 +140,9 @@ export class ChatContextService {
       '## Conversation context',
       '',
       `The student is asking about the course **${course.name}** (${course.acronym}).`,
-      `- Degree: ${course.degreeName} (${course.degreeAcronym})`,
-      `- University: ${course.facultyName} (${course.facultyShortName})`
+      ...englishNameLine(course.nameEn),
+      `- Degree: ${course.degreeName} (${course.degreeAcronym})${inEnglish(course.degreeNameEn)}`,
+      `- University: ${course.facultyName} (${course.facultyShortName})${inEnglish(course.facultyNameEn)}`
     ]
 
     if (course.ects !== null) lines.push(`- ECTS: ${course.ects}`)
@@ -174,8 +188,9 @@ export class ChatContextService {
       '## Conversation context',
       '',
       `The student is asking about the degree **${degree.name}** (${degree.acronym}).`,
+      ...englishNameLine(degree.nameEn),
       `- Type: ${degree.type}`,
-      `- University: ${degree.facultyName} (${degree.facultyShortName})`,
+      `- University: ${degree.facultyName} (${degree.facultyShortName})${inEnglish(degree.facultyNameEn)}`,
       `- Courses: ${degree.courseCount ?? degree.curriculum.length}`,
       `- Reviews across the degree: ${degree.reviewCount ?? 0}`,
       `- Page: ${degree.pageUrl}`,
@@ -206,6 +221,7 @@ export class ChatContextService {
       '## Conversation context',
       '',
       `The student is asking about **${faculty.name}** (${faculty.shortName}).`,
+      ...englishNameLine(faculty.nameEn),
       `- Degrees: ${faculty.degreeCount}`,
       `- Courses: ${faculty.courseCount}`,
       `- Reviews: ${faculty.reviewCount}`,
