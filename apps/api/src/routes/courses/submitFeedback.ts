@@ -281,21 +281,31 @@ export class SubmitFeedback extends OpenAPIRoute {
       // Continue - feedback was saved, points can be fixed later
     }
 
-    await sendCourseReviewReceived(env, {
-      id: feedbackId,
-      email: email,
-      schoolYear: body.schoolYear,
-      degree,
-      faculty,
-      rating: body.rating,
-      workloadRating: body.workloadRating,
-      course: {
-        id: course.id,
-        name: course.name
-      },
-      comment,
-      pointsEarned: feedbackPoints
-    })
+    // Best-effort: the feedback is saved, a failed notification must not turn
+    // the response into a 500 (the student would retry and get a 409).
+    try {
+      await sendCourseReviewReceived(env, {
+        id: feedbackId,
+        email: email,
+        schoolYear: body.schoolYear,
+        degree,
+        faculty,
+        rating: body.rating,
+        workloadRating: body.workloadRating,
+        course: {
+          id: course.id,
+          name: course.name
+        },
+        comment,
+        pointsEarned: feedbackPoints
+      })
+    } catch (notifyError) {
+      console.error(
+        'Failed to send the new feedback notification:',
+        feedbackId,
+        notifyError
+      )
+    }
 
     // Update course and degree stats (best-effort)
     try {

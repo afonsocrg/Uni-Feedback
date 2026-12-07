@@ -54,11 +54,23 @@ async function sendToTelegram(
     body: JSON.stringify(payload)
   }
 
-  // console.log('Sending telegram request', options)
-  const response = await fetch(url, requestOptions)
-  // console.log('Got telegram response', response)
-
-  return response
+  // A notification must never fail the request that triggered it: the caller
+  // has usually already saved something (feedback 4402 and 4412 were saved,
+  // then answered 500 because this fetch threw). Log and move on.
+  try {
+    const response = await fetch(url, requestOptions)
+    if (!response.ok) {
+      console.error(
+        'Telegram notification rejected:',
+        response.status,
+        await response.text().catch(() => '')
+      )
+    }
+    return response
+  } catch (error) {
+    console.error('Telegram notification failed:', error)
+    return null
+  }
 }
 
 function getStarsString(rating: number) {
@@ -115,6 +127,7 @@ export async function sendCourseReviewReceived(
 ${ratingStars} - ${workloadLabel}${comment ? '\n' + comment : ''}
 
 ---
+🆔: Feedback #${id}
 👤: ${email}
 💰: +${pointsEarned} pts
 [👀 View Feedback](${viewFeedbackUrl})
@@ -216,6 +229,7 @@ ${changes.length > 0 ? changes.join('\n') : 'Nothing (no tracked fields changed)
 ${getStarsString(after.rating)} - ${formatWorkload(after.workloadRating)} - ${formatYear(after.schoolYear)}${after.comment ? '\n' + after.comment : '\n(no comment)'}
 
 ---
+🆔: Feedback #${id}
 👤: ${email}
 💰: ${after.points} pts
 [👀 View Feedback](${viewFeedbackUrl})
