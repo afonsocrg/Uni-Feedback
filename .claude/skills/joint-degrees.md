@@ -1,0 +1,80 @@
+---
+name: Joint Degrees
+description: How a degree taught by several schools (a joint degree, "curso em associação", "em associação com") is modelled and shown. The institutions registry (SIMGES units), institutions.faculty_id, mtm_degrees__institutions partner rows, degreeTaughtAt / degreeAliasTaughtAt / facultyDegrees / getDegreeSchools / findDegreeTaughtAt, partner-context degree pages with a canonical to the primary, and counting distinct degrees in totals. Use when writing any "degrees of faculty X" or "courses of faculty X" query, adding a faculty whose degrees might already exist under another faculty, merging two degree rows that are one registration, or touching the degree page's joint note.
+user-invocable: false
+---
+
+# Joint Degrees
+
+Migration 0069. Spec: the workspace's `prds/joint_degrees.md`.
+
+## The model
+
+- **Identity is the SIMGES registration.** One degree row per registration
+  (`sources.degree_external_ids`, source `simges`; unique per id). The DGES course code is
+  never used for identity.
+- **One primary faculty**: `degrees.faculty_id`. It owns the slug, terms, canonical URL and
+  everything loaders already read from it. It is never duplicated in the partner table.
+- **Partners**: `mtm_degrees__institutions (degree_id, institution_id, source)`. `source` is
+  `simges` (backfilled from the course page's teaching units; the loader replaces these) or
+  `manual` (kept).
+- **`institutions`**: every SIMGES teaching unit (`simges_key` `uo/N`, or `ies/N` for a school
+  with no units), with name, university name, website and its SIMGES page. Not a faculty:
+  most are not on the site, and we never add stub `faculties` rows for them.
+- **`institutions.faculty_id`** links a unit to the faculty it is (many units to one faculty:
+  IST is `uo/234` and `uo/235`). A partner whose institution has a `faculty_id` is "on the
+  site".
+
+## Reading it
+
+All in `@uni-feedback/db` (`packages/db/src/queries/jointDegrees.ts`):
+
+| Need | Use |
+|---|---|
+| Drizzle `where`: degree taught at faculty X | `degreeTaughtAt(facultyId)` (or a column SQL as the faculty) |
+| Raw SQL with `FROM degrees d` | `${degreeAliasTaughtAt(facultyId)}` |
+| Group per faculty (university pages) | `JOIN ${facultyDegrees} fd ON fd.degree_id = d.id` |
+| A university's degrees | `degreeTaughtAtUniversity(universityId)` |
+| The degree page's schools list | `getDegreeSchools(ids)`: primary, partners on the site, then off-site |
+| A degree URL under a faculty | `findDegreeTaughtAt(facultyId, slug)`: the faculty's own degree wins a slug tie |
+| Faculties that teach a degree | `facultyIdsTeachingDegree(id)` |
+
+Rules:
+
+- **Student-facing "degrees/courses of faculty X" never filter on `degrees.faculty_id`
+  alone.** Faculty hubs, type/admissions/fees pages, the landing picker, faculty search,
+  `/faculties/:id/degrees` (sign-up picker), course search by faculty and chat's faculty
+  matching all go through the helpers above.
+- **Totals count distinct.** A university or site total counts a joint degree, its courses
+  and reviews once (`count(distinct ...)`), never a sum of faculty totals. Per-faculty
+  numbers include the partner degrees.
+- **Where a degree appears once** (global degree search, university degree lists, course
+  pages, the sitemap) it is under its primary.
+- **Admin lists stay by primary.** The admin degree page shows partners read only; editing
+  them is SQL.
+
+## The degree page
+
+- `/<partner>/<degree>` renders in the partner's context (header, breadcrumbs, links). Data
+  that hangs off a faculty (academic terms, the university) comes from the primary.
+- `rel=canonical` and hreflang point at the primary's URL: loaders return `canonicalPath`,
+  root's `HreflangLinks` reads it from the last route match. The sitemap lists only the
+  primary's URL.
+- The note under the header (`JointDegreeNote`): "Curso em associação com ..." / "Joint degree
+  with ...", every school except the current one. On the site: a link to its page for the
+  degree. Off the site: name and university, linking to its website (else its SIMGES page).
+- Old slugs under a partner redirect to the partner's URL (`findDegreeSlugRedirect`).
+- Analytics: `joint_degree_school_clicked`, `degree_page_viewed{isJointDegree, isPartnerView}`
+  (skill `observability`).
+
+## Data work
+
+- Backfill and refresh: the workspace's `scrapers/loaders/institutions/gen_sql.py`, from the
+  SIMGES sweep (`simges_sweep.py institutions`, then the course sweep). It writes the registry,
+  `institutions.faculty_id`, the `simges` registrations and the partner rows, and stops on
+  "Merges needed".
+- Checks 613 to 615 (workspace `sql/checks/`): a registration on two degrees (merge them), a
+  partner on the site whose faculty has no row for it, a degree with no registration.
+- Onboarding a faculty: before importing its degrees, check whether any is a registration
+  we already have under another faculty. If so, add a partner row, do not create a second
+  degree.
