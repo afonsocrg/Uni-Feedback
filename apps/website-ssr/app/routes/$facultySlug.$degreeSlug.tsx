@@ -346,6 +346,8 @@ export default function DegreePage({ loaderData }: Route.ComponentProps) {
       extras={loaderData.extras}
       curatedFaq={loaderData.curatedFaq}
       plan={loaderData.plan}
+      schools={loaderData.schools}
+      isPartnerView={loaderData.canonicalPath !== null}
     />
   )
 }

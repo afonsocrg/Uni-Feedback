@@ -1,3 +1,4 @@
+import type { DegreeSchool } from '@uni-feedback/db'
 import type { Degree, Faculty } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear, isDiscontinued } from '@uni-feedback/utils'
 import { useEffect, useMemo, useRef } from 'react'
@@ -41,6 +42,7 @@ import {
   type DegreeTrack
 } from './degree/DegreeSections'
 import { DegreeTocSidebar } from './degree/DegreeToc'
+import { JointDegreeNote } from './degree/JointDegreeNote'
 import type { DegreePageExtras } from './degree/pageTypes'
 import { useScrollSpy, type TocSection } from './degree/scrollSpy'
 import { hasAdmissionPage, hasCareersPage } from './degree/subpages'
@@ -60,6 +62,13 @@ interface DegreePageContentProps {
   curatedFaq: CuratedFaq[]
   /** The degree's curricular plan (0064); null keeps the offerings summary */
   plan: DegreePlanData | null
+  /**
+   * Every school teaching the degree, primary first; empty when it is taught by
+   * one school (skill `joint-degrees`)
+   */
+  schools?: DegreeSchool[]
+  /** Shown under a partner faculty, not the degree's own */
+  isPartnerView?: boolean
 }
 
 /** Types whose admission goes through the Concurso Nacional (DGES) */
@@ -90,7 +99,9 @@ export function DegreePageContent({
   academicTerms,
   extras,
   curatedFaq,
-  plan: curricularPlan
+  plan: curricularPlan,
+  schools = [],
+  isPartnerView = false
 }: DegreePageContentProps) {
   const { t } = useTranslation('browse')
   const lang = useLang()
@@ -205,7 +216,9 @@ export function DegreePageContent({
       courseCount: offeredCourses.length,
       pastCourseCount: pastCourses.length,
       sections: tocSectionsRef.current.map((section) => section.id),
-      hasPlan: curricularPlan !== null
+      hasPlan: curricularPlan !== null,
+      isJointDegree: schools.length > 1,
+      isPartnerView
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [faculty.slug, degree.slug])
@@ -289,6 +302,12 @@ export function DegreePageContent({
               faculty={faculty}
               universityName={extras.universityName}
               isRetired={isRetired}
+            />
+            <JointDegreeNote
+              schools={schools}
+              currentFacultyId={faculty.id}
+              degreeSlug={degree.slug}
+              facultySlug={faculty.slug}
             />
 
             {about && <AboutSection about={about} track={track} />}

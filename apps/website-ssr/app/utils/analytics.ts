@@ -915,7 +915,27 @@ export const analytics = {
        * than the summary built from offerings. Added 2026-11-15.
        */
       hasPlan: boolean
+      /**
+       * A joint degree (taught by several schools), and whether this page shows
+       * it under a partner faculty rather than its own. Added 2026-12-08.
+       */
+      isJointDegree?: boolean
+      isPartnerView?: boolean
     }) => trackEvent('degree_page_viewed', props),
+
+    /**
+     * Track a click on another school of a joint degree, in the degree header's
+     * "Curso em associação com ..." note (skill `joint-degrees`): to the same
+     * degree under another faculty we cover (`isExternal` false), or out to the
+     * site of a school we don't (`isExternal` true). `facultySlug` is the page's.
+     */
+    jointDegreeSchoolClicked: (props: {
+      facultySlug: string
+      degreeSlug: string
+      targetFacultySlug: string | null
+      isPrimary: boolean
+      isExternal: boolean
+    }) => trackEvent('joint_degree_school_clicked', props),
 
     /**
      * Track a degree page section scrolled into view, once per section per page

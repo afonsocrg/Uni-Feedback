@@ -36,6 +36,11 @@
     "body": "Page: {{url}}\n\nWhat is wrong:\n"
   },
   "degree_page": {
+    "joint": {
+      "with": "Joint degree with",
+      "and": "and",
+      "external": "opens the school's website in a new tab"
+    },
     "search_placeholder": "Search by name or acronym...",
     "sort_label": "Sort By",
     "sort_default": "Highest rated",
