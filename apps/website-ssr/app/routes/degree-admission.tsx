@@ -56,9 +56,11 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
   )
 
   const hasSlugs = Boolean(faculty.slug && degree.slug)
-  const pageUrl = hasSlugs
-    ? `${origin}${getDegreeAdmissionPath(lang, faculty.slug!, degree.slug!)}`
-    : undefined
+  const pageUrl = loaderData.canonicalPath
+    ? `${origin}${loaderData.canonicalPath}`
+    : hasSlugs
+      ? `${origin}${getDegreeAdmissionPath(lang, faculty.slug!, degree.slug!)}`
+      : undefined
 
   const breadcrumbs = breadcrumbJsonLd(
     buildCrumbs(lang, metaT(location, 'common')('breadcrumb.universities'), {
@@ -108,7 +110,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, degree, university } = await findDegreeBySlugs(
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    schools,
+    canonicalPath
+  } = await findDegreeBySlugs(
     request,
     params.facultySlug,
     params.degreeSlug,
@@ -121,7 +130,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const lang = detectLang(new URL(request.url).pathname)
   const { extras, ...sources } = await loadDegreeExtrasWithSources(
     degree,
-    faculty.universityId,
+    primaryFaculty.universityId,
     lang
   )
   const data = await loadAdmissionPageData(degree.id, sources)
@@ -130,6 +139,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
+    schools,
+    canonicalPath,
     extras,
     data,
     origin: getRequestOrigin(request)

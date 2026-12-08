@@ -87,8 +87,9 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
     (c) => !isDiscontinued(c.lastTaughtYear)
   )
 
-  const pageUrl =
-    faculty.slug && degree.slug
+  const pageUrl = loaderData.canonicalPath
+    ? `${origin}${loaderData.canonicalPath}`
+    : faculty.slug && degree.slug
       ? `${origin}${getDegreePath(lang, faculty.slug, degree.slug)}`
       : undefined
 
@@ -230,7 +231,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, degree, university } = await findDegreeBySlugs(
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    schools,
+    canonicalPath
+  } = await findDegreeBySlugs(
     request,
     params.facultySlug,
     params.degreeSlug,
@@ -274,11 +282,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const [courses, academicTerms, details, extras, curatedFaq, plan] =
     await Promise.all([
       loadDegreeCourses(degree.id, detectLang(new URL(request.url).pathname)),
-      loadAcademicTerms(faculty.id),
+      loadAcademicTerms(primaryFaculty.id),
       detailsQuery,
       loadDegreePageExtras(
         degree,
-        faculty.universityId,
+        primaryFaculty.universityId,
         detectLang(new URL(request.url).pathname)
       ),
       curatedFaqQuery,
@@ -291,6 +299,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
+    schools,
+    canonicalPath,
     about: pickText(
       detectLang(new URL(request.url).pathname),
       Object.fromEntries(

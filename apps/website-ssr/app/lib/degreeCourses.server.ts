@@ -1,8 +1,11 @@
 import {
   database,
   findDegreeSlugRedirect,
+  findDegreeTaughtAt,
+  getDegreeSchools,
   offeringsSubquery,
-  schema
+  schema,
+  type DegreeSchool
 } from '@uni-feedback/db'
 import type { Degree, Faculty } from '@uni-feedback/db/schema'
 import { eq, inArray, sql, type SQL } from 'drizzle-orm'
@@ -25,6 +28,13 @@ type PathFor = (lang: Lang, facultySlug: string, degreeSlug: string) => string
  * The faculty and degree for these slugs. A renamed faculty or degree slug (or
  * both) answers a 301 to the current URL built by `pathFor`, keeping the
  * language and the query string; an unknown one is a 404.
+ *
+ * Joint degrees (skill `joint-degrees`): the URL's faculty may be a PARTNER
+ * school of the degree, not its owner. Then `faculty` is the URL's faculty, the
+ * page's context (header, breadcrumbs, links), and `primaryFaculty` the owner:
+ * data that hangs off a faculty (academic terms, admissions, fees) and the
+ * canonical URL (`canonicalPath`) come from it. For the degree's own faculty both
+ * are the same and `canonicalPath` is null.
  */
 export async function findDegreeBySlugs(
   request: Request,
@@ -33,8 +43,13 @@ export async function findDegreeBySlugs(
   pathFor: PathFor
 ): Promise<{
   faculty: Faculty
+  primaryFaculty: Faculty
   degree: Degree
   university: CrumbUniversity | null
+  /** Every school teaching it, primary first; empty when not a joint degree. */
+  schools: DegreeSchool[]
+  /** The primary's URL for this page, when the URL's faculty is a partner. */
+  canonicalPath: string | null
 }> {
   const db = database()
 
@@ -56,22 +71,35 @@ export async function findDegreeBySlugs(
     throw new Response('Faculty not found', { status: 404 })
   }
 
-  const degree = await db.query.degrees.findFirst({
-    where: (degrees, { eq, and }) =>
-      and(eq(degrees.slug, degreeSlug), eq(degrees.facultyId, faculty.id))
-  })
+  // The faculty's own degree, else one it teaches as a partner
+  const degree = await findDegreeTaughtAt(faculty.id, degreeSlug)
   if (!degree) {
     await redirectIfRenamed()
     throw new Response('Degree not found', { status: 404 })
   }
 
+  const isPartnerView = degree.facultyId !== faculty.id
+  const primaryFaculty = isPartnerView
+    ? await db.query.faculties.findFirst({
+        where: (faculties, { eq }) => eq(faculties.id, degree.facultyId ?? -1)
+      })
+    : faculty
+  if (!primaryFaculty) throw new Response('Degree not found', { status: 404 })
+
   // Names in the page's language (content translation, 0058): the degree
   // page, /cadeiras and the sub-pages, with their breadcrumbs and JSON-LD
   const lang = detectLang(new URL(request.url).pathname)
+  const schools = (await getDegreeSchools([degree.id])).get(degree.id) ?? []
   return {
     faculty: withLocalizedName(faculty, lang),
+    primaryFaculty: withLocalizedName(primaryFaculty, lang),
     degree: withLocalizedName(degree, lang),
-    university: await loadCrumbUniversity(faculty.universityId, lang)
+    university: await loadCrumbUniversity(faculty.universityId, lang),
+    schools,
+    canonicalPath:
+      isPartnerView && primaryFaculty.slug && degree.slug
+        ? pathFor(lang, primaryFaculty.slug, degree.slug)
+        : null
   }
 }
 
