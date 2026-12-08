@@ -300,7 +300,9 @@ export function DegreePageContent({
             <DegreeHeader
               degree={degree}
               faculty={faculty}
-              universityName={extras.universityName}
+              // The URL's faculty's university (a partner's in a joint degree);
+              // extras.universityName is the primary's
+              universityName={university?.name ?? extras.universityName}
               isRetired={isRetired}
             />
             <JointDegreeNote

@@ -62,11 +62,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       : t('meta.degree_courses_description', params)
 
   const hasSlugs = Boolean(faculty.slug && degree.slug)
+  // The page as reached (a partner faculty's URL for a joint degree): the
+  // breadcrumb trail follows it. Canonical and og:url use the primary's.
+  const ownUrl = hasSlugs
+    ? `${origin}${getDegreeCoursesPath(lang, faculty.slug!, degree.slug!)}`
+    : undefined
   const pageUrl = loaderData.canonicalPath
     ? `${origin}${loaderData.canonicalPath}`
-    : hasSlugs
-      ? `${origin}${getDegreeCoursesPath(lang, faculty.slug!, degree.slug!)}`
-      : undefined
+    : ownUrl
 
   // What the degree offers today. Courses no longer taught keep their pages,
   // but are not part of the degree's list.
@@ -113,7 +116,7 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       current: t('courses_page.breadcrumb')
     }),
     origin,
-    pageUrl
+    ownUrl
   )
 
   return buildMeta({
@@ -126,19 +129,13 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const {
-    faculty,
-    primaryFaculty,
-    degree,
-    university,
-    schools,
-    canonicalPath
-  } = await findDegreeBySlugs(
-    request,
-    params.facultySlug,
-    params.degreeSlug,
-    getDegreeCoursesPath
-  )
+  const { faculty, primaryFaculty, degree, university, canonicalPath } =
+    await findDegreeBySlugs(
+      request,
+      params.facultySlug,
+      params.degreeSlug,
+      getDegreeCoursesPath
+    )
 
   const lang = detectLang(new URL(request.url).pathname)
   const [courses, academicTerms, courseGroups, plan] = await Promise.all([
@@ -163,7 +160,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
-    schools,
     canonicalPath,
     courses,
     academicTerms,

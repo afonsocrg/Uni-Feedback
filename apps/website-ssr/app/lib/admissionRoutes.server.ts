@@ -279,9 +279,11 @@ async function loadListedDegrees(
   db: Db,
   facultyId: number,
   lang: 'pt' | 'en'
-): Promise<(FacultyApplyDegree & { inCna: boolean })[]> {
+): Promise<
+  (FacultyApplyDegree & { inCna: boolean; primaryFacultyId: number })[]
+> {
   const rows = await db.execute<Record<string, unknown>>(sql`
-    SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug,
+    SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug, d.faculty_id,
       EXISTS (
         SELECT 1 FROM sources.degree_external_ids e
         JOIN sources.dges_admissions a
@@ -300,7 +302,8 @@ async function loadListedDegrees(
     name: pickName(lang, String(r.name), r.name_en as string | null).value,
     acronym: String(r.acronym),
     slug: String(r.slug),
-    inCna: Boolean(r.in_cna)
+    inCna: Boolean(r.in_cna),
+    primaryFacultyId: Number(r.faculty_id)
   }))
 }
 
@@ -319,9 +322,14 @@ export async function loadFacultyApply(
 ): Promise<FacultyApplyData> {
   const degrees = await loadListedDegrees(db, facultyId, lang)
   const ids = degrees.map((d) => d.id)
+  // A joint degree listed here as a partner follows its primary faculty's
+  // rules, as on its own Ingresso page (skill joint-degrees)
+  const facultyIds = [
+    ...new Set([facultyId, ...degrees.map((d) => d.primaryFacultyId)])
+  ]
   const rows = await fetchRows(db, lang, (t) =>
     or(
-      and(eq(t.facultyId, facultyId), isNull(t.degreeId)),
+      and(inArray(t.facultyId, facultyIds), isNull(t.degreeId)),
       ids.length > 0 ? inArray(t.degreeId, ids) : undefined,
       degrees.some((d) => d.inCna)
         ? and(isNull(t.facultyId), isNull(t.degreeId), eq(t.route, 'cna'))
@@ -331,16 +339,22 @@ export async function loadFacultyApply(
 
   const sections = new Map<string, FacultyApplySection>()
   const ownRoutes: FacultyApplyData['ownRoutes'] = []
-  for (const { inCna, ...degree } of degrees) {
+  for (const { inCna, primaryFacultyId, ...degree } of degrees) {
     const views = resolveApplyRoutes(
       rows,
-      { id: degree.id, type: degree.type, facultyId },
+      { id: degree.id, type: degree.type, facultyId: primaryFacultyId },
       lang,
       today,
       inCna
     )
+    const isPartner = primaryFacultyId !== facultyId
     for (const view of views) {
-      if (view.scope.level === 'degree') {
+      // Another faculty's rules are not a section of this page: the degree
+      // points to its Ingresso, like a route of its own
+      if (
+        view.scope.level === 'degree' ||
+        (isPartner && view.scope.level === 'faculty')
+      ) {
         ownRoutes.push({ degree, view })
         continue
       }

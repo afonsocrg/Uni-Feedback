@@ -50,27 +50,6 @@ export function degreeAliasTaughtAt(
 }
 
 /**
- * SQL condition, true when the degree is taught at a faculty of
- * `universityId`, as primary or partner. University pages and totals use it, so
- * a joint degree of two faculties of one university counts once.
- */
-export function degreeTaughtAtUniversity(
-  universityId: number | SQL,
-  degreeId: SQL = sql`${degrees.id}`,
-  degreeFacultyId: SQL = sql`${degrees.facultyId}`
-): SQL {
-  return sql`(EXISTS (
-    SELECT 1 FROM ${faculties} ff
-    WHERE ff.id = ${degreeFacultyId} AND ff.university_id = ${universityId}
-  ) OR EXISTS (
-    SELECT 1 FROM ${degreesInstitutions} m
-    JOIN ${institutions} pi ON pi.id = m.institution_id
-    JOIN ${faculties} pf ON pf.id = pi.faculty_id
-    WHERE m.degree_id = ${degreeId} AND pf.university_id = ${universityId}
-  ))`
-}
-
-/**
  * Every (faculty_id, degree_id) pair where the faculty teaches the degree: one
  * row for the primary, one per partner on the site. Use it in FROM to group
  * per faculty (`JOIN ${facultyDegrees} fd ON fd.degree_id = d.id`); count
@@ -84,33 +63,6 @@ export const facultyDegrees: SQL = sql`(
   WHERE pi.faculty_id IS NOT NULL
 )`
 
-/** The ids of the faculties on the site that teach a degree: primary first, then partners. */
-export async function facultyIdsTeachingDegree(
-  degreeId: number
-): Promise<number[]> {
-  const db = database()
-  const [degree] = await db
-    .select({ facultyId: degrees.facultyId })
-    .from(degrees)
-    .where(eq(degrees.id, degreeId))
-    .limit(1)
-  if (!degree) return []
-  const partners = await db
-    .select({ facultyId: faculties.id })
-    .from(degreesInstitutions)
-    .innerJoin(
-      institutions,
-      eq(institutions.id, degreesInstitutions.institutionId)
-    )
-    .innerJoin(faculties, eq(faculties.id, institutions.facultyId))
-    .where(eq(degreesInstitutions.degreeId, degreeId))
-    .orderBy(asc(faculties.id))
-  const ids = degree.facultyId === null ? [] : [degree.facultyId]
-  for (const p of partners)
-    if (!ids.includes(p.facultyId)) ids.push(p.facultyId)
-  return ids
-}
-
 /** A school that teaches a joint degree, as its page shows it. */
 export interface DegreeSchool {
   /** On the site: the faculty, whose page for the degree can be linked. */
@@ -122,6 +74,8 @@ export interface DegreeSchool {
     shortName: string
     logo: string | null
   } | null
+  /** The partner's `institutions.id`; null for the primary */
+  institutionId: number | null
   /** The registry's name for the school (used when `faculty` is null). */
   name: string
   universityName: string | null
@@ -145,6 +99,7 @@ export async function getDegreeSchools(
   const partners = await db
     .select({
       degreeId: degreesInstitutions.degreeId,
+      institutionId: institutions.id,
       institutionName: institutions.name,
       universityName: institutions.universityName,
       url: institutions.url,
@@ -194,6 +149,7 @@ export async function getDegreeSchools(
           shortName: p.facultyShortName,
           logo: p.facultyLogo
         },
+        institutionId: null,
         name: p.facultyName,
         universityName: p.universityName,
         externalUrl: null,
@@ -222,6 +178,7 @@ export async function getDegreeSchools(
               shortName: p.facultyShortName as string,
               logo: p.facultyLogo
             },
+      institutionId: p.institutionId,
       name: p.institutionName,
       universityName: p.universityName,
       externalUrl: p.facultyId === null ? (p.url ?? p.sourceUrl) : null,

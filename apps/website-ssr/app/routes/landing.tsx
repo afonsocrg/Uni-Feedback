@@ -224,7 +224,16 @@ async function loadBrowseDegrees(db: ReturnType<typeof database>) {
         eq(schema.degreeStats.degreeId, schema.degrees.id)
       )
   ])
+  // One tile per (faculty, degree): a faculty can be a partner through several
+  // SIMGES units (IST is two), and never lists its own degree as a partner
+  const seen = new Set<string>()
   return [...primary, ...partners]
+    .filter((d) => {
+      const key = `${d.faculty.id}:${d.id}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
     .map((d) => ({ ...d, facultyId: d.faculty.id }))
     .sort(
       (a, b) =>

@@ -42,11 +42,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
   }
 
   const hasSlugs = Boolean(faculty.slug && degree.slug)
+  // The page as reached (a partner faculty's URL for a joint degree): the
+  // breadcrumb trail follows it. Canonical and og:url use the primary's.
+  const ownUrl = hasSlugs
+    ? `${origin}${getDegreeCareersPath(lang, faculty.slug!, degree.slug!)}`
+    : undefined
   const pageUrl = loaderData.canonicalPath
     ? `${origin}${loaderData.canonicalPath}`
-    : hasSlugs
-      ? `${origin}${getDegreeCareersPath(lang, faculty.slug!, degree.slug!)}`
-      : undefined
+    : ownUrl
 
   const breadcrumbs = breadcrumbJsonLd(
     buildCrumbs(lang, metaT(location, 'common')('breadcrumb.universities'), {
@@ -56,7 +59,7 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       current: t('degree_subpages.tabs.careers')
     }),
     origin,
-    pageUrl
+    ownUrl
   )
 
   const faq = buildCareersFaq(t, lang, degree.acronym, extras, data)
@@ -92,19 +95,13 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const {
-    faculty,
-    primaryFaculty,
-    degree,
-    university,
-    schools,
-    canonicalPath
-  } = await findDegreeBySlugs(
-    request,
-    params.facultySlug,
-    params.degreeSlug,
-    getDegreeCareersPath
-  )
+  const { faculty, primaryFaculty, degree, university, canonicalPath } =
+    await findDegreeBySlugs(
+      request,
+      params.facultySlug,
+      params.degreeSlug,
+      getDegreeCareersPath
+    )
   if (!hasCareersPage(degree.type)) {
     throw new Response('Not found', { status: 404 })
   }
@@ -136,7 +133,6 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
-    schools,
     canonicalPath,
     extras,
     data,

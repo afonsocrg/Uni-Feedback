@@ -28,7 +28,10 @@ export const degreesInstitutions = pgTable(
       .notNull()
       .references(() => institutions.id, { onDelete: 'cascade' }),
     // `simges`: from the registration; `manual`: added by hand
-    source: text('source').notNull().default('simges'),
+    source: text('source')
+      .$type<'simges' | 'manual'>()
+      .notNull()
+      .default('simges'),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow()

@@ -18,7 +18,8 @@ Migration 0069. Spec: the workspace's `prds/joint_degrees.md`.
 - **Partners**: `mtm_degrees__institutions (degree_id, institution_id, source)`. `source` is
   `simges` (backfilled from the course page's teaching units; the loader replaces these) or
   `manual` (kept).
-- **`institutions`**: every SIMGES teaching unit (`simges_key` `uo/N`, or `ies/N` for a school
+- **`institutions`** (despite the name, SIMGES's organic units; `university_name` holds the
+  institution, the IES): every SIMGES teaching unit (`simges_key` `uo/N`, or `ies/N` for a school
   with no units), with name, university name, website and its SIMGES page. Not a faculty:
   most are not on the site, and we never add stub `faculties` rows for them.
 - **`institutions.faculty_id`** links a unit to the faculty it is (many units to one faculty:
@@ -34,10 +35,8 @@ All in `@uni-feedback/db` (`packages/db/src/queries/jointDegrees.ts`):
 | Drizzle `where`: degree taught at faculty X | `degreeTaughtAt(facultyId)` (or a column SQL as the faculty) |
 | Raw SQL with `FROM degrees d` | `${degreeAliasTaughtAt(facultyId)}` |
 | Group per faculty (university pages) | `JOIN ${facultyDegrees} fd ON fd.degree_id = d.id` |
-| A university's degrees | `degreeTaughtAtUniversity(universityId)` |
 | The degree page's schools list | `getDegreeSchools(ids)`: primary, partners on the site, then off-site |
 | A degree URL under a faculty | `findDegreeTaughtAt(facultyId, slug)`: the faculty's own degree wins a slug tie |
-| Faculties that teach a degree | `facultyIdsTeachingDegree(id)` |
 
 Rules:
 
@@ -50,6 +49,14 @@ Rules:
   numbers include the partner degrees.
 - **Where a degree appears once** (global degree search, university degree lists, course
   pages, the sitemap) it is under its primary.
+- **A partner row never points at the primary faculty's own units.** Only the generator
+  (`gen_sql.py`) guarantees it, so reads that list (faculty, degree) pairs dedupe anyway
+  (`facultyDegrees` is a UNION, the landing picker dedupes).
+- **A partner's own degree with the same slug wins** at `/<partner>/<slug>`, and the note's link
+  for that partner then opens the other degree. Check 614 flags it.
+- **Admissions follow the primary.** On a partner's Candidaturas page a joint degree is resolved
+  against its primary faculty's guides and rounds, and points to its Ingresso page instead of
+  joining the partner's own sections.
 - **Admin lists stay by primary.** The admin degree page shows partners read only; editing
   them is SQL.
 

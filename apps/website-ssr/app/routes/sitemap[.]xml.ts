@@ -1,4 +1,4 @@
-import { database, schema } from '@uni-feedback/db'
+import { database, facultyDegrees, schema } from '@uni-feedback/db'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { and, eq, inArray, isNotNull, max, ne, sql } from 'drizzle-orm'
 import { FEES_PAGE_MIN_INDEXED } from '~/components/faculty/feesContent'
@@ -212,7 +212,9 @@ export async function loader({ request }: { request: Request }) {
         FROM degree_fees f
         JOIN degrees d ON d.id = f.degree_id
         JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
-        JOIN faculties fa ON fa.id = d.faculty_id
+        -- Partner degrees count, as on the page (skill joint-degrees)
+        JOIN ${facultyDegrees} fd ON fd.degree_id = d.id
+        JOIN faculties fa ON fa.id = fd.faculty_id
         WHERE f.school_year = ${getCurrentSchoolYear()}
           AND fa.slug IS NOT NULL
           AND d.type IN (${sql.join(
@@ -222,7 +224,8 @@ export async function loader({ request }: { request: Request }) {
         GROUP BY fa.slug
       `),
     // Faculties with an indexed candidaturas page: a reviewed guide of the
-    // faculty's own (isAdmissionsPageIndexable) and a degree it covers
+    // faculty's own (isAdmissionsPageIndexable) and a degree it covers. A
+    // partner's joint degrees follow their primary's guides, so they don't count
     db.execute<{ slug: string; reviewed_at: string | null }>(sql`
         SELECT fa.slug, max(g.reviewed_at) AS reviewed_at
         FROM admission_guides g

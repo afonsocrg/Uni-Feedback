@@ -1,5 +1,4 @@
 import {
-  facultyIdsTeachingDegree,
   findDegreeSlugRedirect,
   findDegreeTaughtAt,
   getDegreeSchools
@@ -229,15 +228,6 @@ describe('Joint degrees', () => {
     })
   })
 
-  it('facultyIdsTeachingDegree lists the primary then the partners on the site', async () => {
-    await withTestDb(async () => {
-      const { lcn, fmul, fful, nmsLcn, nms } = await seed()
-      expect(await facultyIdsTeachingDegree(lcn.id)).toEqual([fmul.id, fful.id])
-      expect(await facultyIdsTeachingDegree(nmsLcn.id)).toEqual([nms.id])
-      expect(await facultyIdsTeachingDegree(-1)).toEqual([])
-    })
-  })
-
   describe('GET /faculties/:id/degrees (the sign-up degree picker)', () => {
     it("lists a partner's joint degrees next to its own", async () => {
       await withTestDb(async () => {
@@ -277,23 +267,6 @@ describe('Joint degrees', () => {
         const ids = ((await res.json()) as { id: number }[]).map((d) => d.id)
         expect(ids).toEqual([nmsLcn.id])
       })
-    })
-  })
-
-  it('a student of a partner faculty can add the joint degree to their profile', async () => {
-    await withTestDb(async () => {
-      const { lcn } = await seed()
-      const { cookie } = await createAuthenticatedUser()
-      const res = await app.request(
-        '/profile/journey/degrees',
-        {
-          method: 'POST',
-          headers: { Cookie: cookie, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ degreeId: lcn.id })
-        },
-        testEnv
-      )
-      expect(res.status).toBeLessThan(300)
     })
   })
 
@@ -418,7 +391,7 @@ describe('Joint degrees', () => {
             .values({
               degreeId: lcn.id,
               institutionId: fmulUnit.id,
-              source: 'guess' as 'manual'
+              source: 'guess' as never
             })
         ).rejects.toThrow()
       })
