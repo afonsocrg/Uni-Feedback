@@ -44,6 +44,7 @@ const RECENT_ROWS = 5
  */
 export function DegreeAdmissionPage({
   faculty,
+  admissionsFaculty,
   degree,
   university,
   extras,
@@ -51,6 +52,8 @@ export function DegreeAdmissionPage({
   faq
 }: {
   faculty: Faculty
+  /** Whose Candidaturas page the shared routes link to (the primary's) */
+  admissionsFaculty?: { slug: string | null; shortName: string }
   degree: Degree
   university: CrumbUniversity | null
   extras: DegreePageExtras
@@ -390,7 +393,8 @@ export function DegreeAdmissionPage({
             routes={applyRoutes}
             today={extras.today}
             track={track}
-            facultyShortName={faculty.shortName}
+            facultyShortName={admissionsFaculty?.shortName ?? faculty.shortName}
+            admissionsFacultySlug={admissionsFaculty?.slug ?? faculty.slug}
           />
         </SectionShell>
       )}

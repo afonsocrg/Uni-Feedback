@@ -37,7 +37,10 @@ export const degreesInstitutions = pgTable(
       .defaultNow()
   },
   (t) => [
-    primaryKey({ columns: [t.degreeId, t.institutionId] }),
+    primaryKey({
+      name: 'mtm_degrees__institutions_pk',
+      columns: [t.degreeId, t.institutionId]
+    }),
     index('mtm_degrees__institutions_institution_id_idx').on(t.institutionId),
     check(
       'mtm_degrees__institutions_source_check',

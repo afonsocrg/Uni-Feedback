@@ -24,6 +24,7 @@ const AdminDegreeDetailSchema = z.object({
   /** Partner schools of a joint degree (migration 0069), read only */
   partners: z.array(
     z.object({
+      institutionId: z.number(),
       facultyId: z.number().nullable(),
       name: z.string(),
       shortName: z.string().nullable(),
@@ -135,6 +136,7 @@ export class GetDegreeDetails extends OpenAPIRoute {
     const partners = schools
       .filter((school) => !school.isPrimary)
       .map((school) => ({
+        institutionId: school.institutionId as number,
         facultyId: school.faculty?.id ?? null,
         name: school.name,
         shortName: school.faculty?.shortName ?? null,

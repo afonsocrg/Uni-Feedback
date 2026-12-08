@@ -36,17 +36,10 @@ export function degreeTaughtAt(
 
 /**
  * {@link degreeTaughtAt} for raw SQL that aliases `degrees` (`FROM degrees d`):
- * `WHERE ${degreeAliasTaughtAt(facultyId)}`. The alias is a code constant.
+ * `WHERE ${degreeAliasTaughtAt(facultyId)}`.
  */
-export function degreeAliasTaughtAt(
-  facultyId: number | SQL,
-  alias: 'd' | 'deg' = 'd'
-): SQL {
-  return degreeTaughtAt(
-    facultyId,
-    sql.raw(`${alias}.id`),
-    sql.raw(`${alias}.faculty_id`)
-  )
+export function degreeAliasTaughtAt(facultyId: number | SQL): SQL {
+  return degreeTaughtAt(facultyId, sql.raw('d.id'), sql.raw('d.faculty_id'))
 }
 
 /**

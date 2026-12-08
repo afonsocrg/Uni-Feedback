@@ -101,12 +101,21 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
     name: degree.name,
     alternateName: degree.acronym,
     ...(pageUrl && { url: pageUrl }),
-    provider: {
-      '@type': 'CollegeOrUniversity',
-      name: faculty.name,
-      alternateName: faculty.shortName,
-      ...(faculty.url && { sameAs: faculty.url })
-    },
+    // A joint degree names every school, primary first, the same on every
+    // partner's page (whose canonical is the primary's)
+    provider:
+      loaderData.schools.length > 1
+        ? loaderData.schools.map((school) => ({
+            '@type': 'CollegeOrUniversity',
+            name: school.faculty?.name ?? school.name,
+            ...(school.faculty && { alternateName: school.faculty.shortName })
+          }))
+        : {
+            '@type': 'CollegeOrUniversity',
+            name: faculty.name,
+            alternateName: faculty.shortName,
+            ...(faculty.url && { sameAs: faculty.url })
+          },
     educationalCredentialAwarded: t(`degree_page.facts.type.${degree.type}`),
     ...(semesters && {
       timeToComplete:

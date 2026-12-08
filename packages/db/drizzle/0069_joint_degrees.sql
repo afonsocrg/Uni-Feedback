@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS "mtm_degrees__institutions" (
   -- `simges`: from the registration's teaching units; `manual`: added by hand, with a reason
   "source" text NOT NULL DEFAULT 'simges',
   "created_at" timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT "mtm_degrees__institutions_pkey" PRIMARY KEY ("degree_id", "institution_id"),
+  CONSTRAINT "mtm_degrees__institutions_pk" PRIMARY KEY ("degree_id", "institution_id"),
   CONSTRAINT "mtm_degrees__institutions_source_check" CHECK ("source" IN ('simges', 'manual'))
 );
 DO $$ BEGIN

@@ -137,6 +137,12 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     degree,
     university,
     canonicalPath,
+    // Whose Candidaturas page carries the shared routes: the primary's (a
+    // joint degree follows its primary's admission rules, skill joint-degrees)
+    admissionsFaculty: {
+      slug: primaryFaculty.slug,
+      shortName: primaryFaculty.shortName
+    },
     extras,
     data,
     origin: getRequestOrigin(request)
@@ -150,6 +156,7 @@ export default function DegreeIngressoPage({
   return (
     <DegreeAdmissionPage
       faculty={faculty}
+      admissionsFaculty={loaderData.admissionsFaculty}
       degree={degree}
       university={loaderData.university}
       extras={extras}

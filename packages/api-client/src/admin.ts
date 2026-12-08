@@ -202,6 +202,7 @@ export interface AdminDegree {
 }
 
 export interface AdminDegreePartner {
+  institutionId: number
   /** Set when the partner is a faculty on the site */
   facultyId: number | null
   name: string

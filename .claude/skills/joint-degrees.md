@@ -80,8 +80,11 @@ Rules:
   SIMGES sweep (`simges_sweep.py institutions`, then the course sweep). It writes the registry,
   `institutions.faculty_id`, the `simges` registrations and the partner rows, and stops on
   "Merges needed".
-- Checks 613 to 615 (workspace `sql/checks/`): a registration on two degrees (merge them), a
-  partner on the site whose faculty has no row for it, a degree with no registration.
+- Checks in the workspace's `sql/checks/`: 613 (a partner faculty has its own copy of a joint
+  degree: merge them), 614 (a joint degree's slug is taken at a partner, by the partner's own
+  degree or another joint degree), 615 (a degree with no SIMGES registration). A registration
+  on two degrees and a missing partner row are caught by the generator, not by a check: the
+  database allows one degree per registration and does not store SIMGES's teaching units.
 - Onboarding a faculty: before importing its degrees, check whether any is a registration
   we already have under another faculty. If so, add a partner row, do not create a second
   degree.

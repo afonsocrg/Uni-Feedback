@@ -72,9 +72,11 @@ export function DegreeSubpageShell({
             <header className="mb-6">
               <PageHeading
                 school={faculty}
+                // The URL faculty's university first: a partner of a joint
+                // degree can be at another university than the primary
                 eyebrow={
-                  universityName
-                    ? `${faculty.name} · ${universityName}`
+                  (university?.name ?? universityName)
+                    ? `${faculty.name} · ${university?.name ?? universityName}`
                     : faculty.name
                 }
                 title={title}

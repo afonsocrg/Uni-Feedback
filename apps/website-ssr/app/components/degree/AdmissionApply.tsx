@@ -34,16 +34,20 @@ export function AdmissionApply({
   routes,
   today,
   track,
-  facultyShortName
+  facultyShortName,
+  admissionsFacultySlug
 }: {
   routes: AdmissionRouteView[]
   /** The loader's Lisbon date, the day the statuses are for */
   today: string
   track: DegreeTrack
+  /** The faculty whose Candidaturas page carries the shared routes */
   facultyShortName: string
+  /** Its slug; the track's faculty when not given (a partner passes the primary's) */
+  admissionsFacultySlug?: string | null
 }) {
   const { t } = useTranslation('browse')
-  const facultySlug = track.facultySlug
+  const facultySlug = admissionsFacultySlug ?? track.facultySlug
   const shared = facultySlug ? routes.filter((r) => r.facultySectionId) : []
   const own = routes.filter((r) => !shared.includes(r))
   return (

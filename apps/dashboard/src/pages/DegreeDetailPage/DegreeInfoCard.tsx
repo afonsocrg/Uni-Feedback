@@ -112,7 +112,7 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                   {degree.partners.map((partner) =>
                     partner.facultyId !== null ? (
                       <Badge
-                        key={partner.name}
+                        key={partner.institutionId}
                         variant="secondary"
                         className="cursor-pointer hover:bg-secondary/80"
                         onClick={() =>
@@ -122,7 +122,7 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                         {partner.shortName} - {partner.name}
                       </Badge>
                     ) : (
-                      <Badge key={partner.name} variant="outline">
+                      <Badge key={partner.institutionId} variant="outline">
                         {partner.externalUrl ? (
                           <a
                             href={partner.externalUrl}
