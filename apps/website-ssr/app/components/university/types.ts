@@ -40,6 +40,7 @@ export interface FeeRange {
 
 /** A degree admitted through the Concurso Nacional, with its 1ª fase figures */
 export interface UniversityBachelor {
+  id: number
   facultySlug: string
   facultyShortName: string
   slug: string

@@ -1,4 +1,4 @@
-import { database, schema } from '@uni-feedback/db'
+import { database, facultyDegrees, schema } from '@uni-feedback/db'
 import type { DegreeType } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { and, asc, eq, inArray, isNotNull, ne, sql } from 'drizzle-orm'
@@ -64,16 +64,18 @@ export async function loadUniversityList(
         .from(schema.faculties)
         .orderBy(asc(schema.faculties.id)),
       db.execute<{ university_id: number; n: number }>(sql`
-        select f.university_id, count(*)::int as n
-        from degrees d join faculties f on f.id = d.faculty_id
+        select f.university_id, count(distinct d.id)::int as n
+        from degrees d
+        join ${facultyDegrees} fd on fd.degree_id = d.id
+        join faculties f on f.id = fd.faculty_id
         where ${ACTIVE_DEGREE}
         group by 1`),
       db.execute<{ university_id: number; n: number }>(sql`
-        select f.university_id, count(*)::int as n
+        select f.university_id, count(distinct fb.id)::int as n
         from feedback fb
         join courses c on c.id = fb.course_id
-        join degrees d on d.id = c.degree_id
-        join faculties f on f.id = d.faculty_id
+        join ${facultyDegrees} fd on fd.degree_id = c.degree_id
+        join faculties f on f.id = fd.faculty_id
         where fb.approved_at is not null
         group by 1`),
       db.execute<{ university_id: number; city: string; n: number }>(sql`
@@ -146,8 +148,9 @@ export async function loadUniversityPage(
   const facultyIds = faculties.map((f) => f.id)
 
   const [
-    degrees,
+    facultyDegreeRows,
     feedbackByFaculty,
+    [feedbackTotal],
     campuses,
     admissions,
     fees,
@@ -158,13 +161,21 @@ export async function loadUniversityPage(
   ] = await Promise.all([
     loadDegrees(db, university.id, lang),
     db.execute<{ faculty_id: number; n: number }>(sql`
-      select d.faculty_id, count(*)::int as n
+      select fd.faculty_id, count(*)::int as n
       from feedback fb
       join courses c on c.id = fb.course_id
-      join degrees d on d.id = c.degree_id
-      join faculties f on f.id = d.faculty_id
+      join ${facultyDegrees} fd on fd.degree_id = c.degree_id
+      join faculties f on f.id = fd.faculty_id
       where f.university_id = ${university.id} and fb.approved_at is not null
       group by 1`),
+    // The university total counts a joint degree's reviews once
+    db.execute<{ n: number }>(sql`
+      select count(distinct fb.id)::int as n
+      from feedback fb
+      join courses c on c.id = fb.course_id
+      join ${facultyDegrees} fd on fd.degree_id = c.degree_id
+      join faculties f on f.id = fd.faculty_id
+      where f.university_id = ${university.id} and fb.approved_at is not null`),
     facultyIds.length > 0
       ? db
           .select()
@@ -180,15 +191,15 @@ export async function loadUniversityPage(
       name: string
       n: number
     }>(sql`
-      select distinct on (d.faculty_id) d.faculty_id, c.id, c.name,
+      select distinct on (fd.faculty_id) fd.faculty_id, c.id, c.name,
         cs.total_feedback_count as n
       from courses c
       join course_stats cs on cs.course_id = c.id
-      join degrees d on d.id = c.degree_id
-      join faculties f on f.id = d.faculty_id
+      join ${facultyDegrees} fd on fd.degree_id = c.degree_id
+      join faculties f on f.id = fd.faculty_id
       where f.university_id = ${university.id}
         and c.last_taught_year is null and cs.total_feedback_count > 0
-      order by d.faculty_id, cs.total_feedback_count desc, c.id`),
+      order by fd.faculty_id, cs.total_feedback_count desc, c.id`),
     db
       .select({
         slug: schema.universities.slug,
@@ -225,12 +236,20 @@ export async function loadUniversityPage(
     [...feedbackByFaculty].map((r) => [r.faculty_id, r.n])
   )
   const topCourseMap = new Map([...topCourses].map((r) => [r.faculty_id, r]))
+  // One row per (faculty, degree); a joint degree is listed once, under its
+  // primary when that is a faculty of this university
+  // (rows come ordered by degree, primary first)
+  const seen = new Set<number>()
+  const degrees = facultyDegreeRows.filter(
+    (d) => !seen.has(d.id) && seen.add(d.id)
+  )
 
   const bachelors: UniversityBachelor[] = degrees
     .filter((d) => CNA_TYPES.includes(d.type))
     .map((d) => {
       const a = admissions.byDegree.get(d.id)
       return {
+        id: d.id,
         facultySlug: d.facultySlug,
         facultyShortName: d.facultyShortName,
         slug: d.slug,
@@ -252,12 +271,13 @@ export async function loadUniversityPage(
   const facultyRows: UniversityFaculty[] = faculties
     .filter((f) => f.slug)
     .map((f) => {
-      const own = degrees.filter((d) => d.facultyId === f.id)
+      const own = facultyDegreeRows.filter((d) => d.facultyId === f.id)
       const degreeCounts: Partial<Record<DegreeType, number>> = {}
       for (const d of own)
         degreeCounts[d.type] = (degreeCounts[d.type] ?? 0) + 1
+      const ownIds = new Set(own.map((d) => d.id))
       const withData = bachelors.filter(
-        (b) => b.facultySlug === f.slug && b.grade !== null
+        (b) => ownIds.has(b.id) && b.grade !== null
       )
       const grades = withData.map((b) => b.grade!)
       const top = [...own].sort((a, b) => b.feedbackCount - a.feedbackCount)[0]
@@ -319,7 +339,7 @@ export async function loadUniversityPage(
     faculties: facultyRows,
     degreeCounts,
     degreeCount: degrees.length,
-    feedbackCount: facultyRows.reduce((sum, f) => sum + f.feedbackCount, 0),
+    feedbackCount: feedbackTotal?.n ?? 0,
     degrees: degrees
       .map(
         (d): UniversityDegree => ({
@@ -380,18 +400,21 @@ async function loadDegrees(db: Db, universityId: number, lang: Lang) {
     ects: number | null
     duration_semesters: number | null
     feedback_count: number
+    is_primary: boolean
   }>(sql`
-    select d.id, d.faculty_id, f.slug as faculty_slug,
+    select d.id, fd.faculty_id, f.slug as faculty_slug,
       f.short_name as faculty_short_name, d.slug, d.acronym, d.name, d.name_en,
       d.type,
       d.ects, d.duration_semesters,
-      coalesce(ds.feedback_count, 0)::int as feedback_count
+      coalesce(ds.feedback_count, 0)::int as feedback_count,
+      fd.faculty_id = d.faculty_id as is_primary
     from degrees d
-    join faculties f on f.id = d.faculty_id
+    join ${facultyDegrees} fd on fd.degree_id = d.id
+    join faculties f on f.id = fd.faculty_id
     left join degree_stats ds on ds.degree_id = d.id
     where f.university_id = ${universityId} and d.slug is not null
       and f.slug is not null and ${ACTIVE_DEGREE}
-    order by d.id`)
+    order by d.id, is_primary desc`)
   return [...rows].map((r) => ({
     id: r.id,
     facultyId: r.faculty_id,
@@ -403,7 +426,8 @@ async function loadDegrees(db: Db, universityId: number, lang: Lang) {
     type: r.type,
     ects: num(r.ects),
     durationSemesters: r.duration_semesters,
-    feedbackCount: r.feedback_count
+    feedbackCount: r.feedback_count,
+    isPrimary: r.is_primary
   }))
 }
 
@@ -425,8 +449,8 @@ async function loadAdmissions(db: Db, universityId: number) {
         split_part(e.external_id, '/', 1) as unit_code,
         split_part(e.external_id, '/', 2) as course_code
       from sources.degree_external_ids e
-      join degrees d on d.id = e.degree_id
-      join faculties f on f.id = d.faculty_id
+      join ${facultyDegrees} fd on fd.degree_id = e.degree_id
+      join faculties f on f.id = fd.faculty_id
       where e.source = 'dges' and f.university_id = ${universityId}
     ),
     results as (
@@ -475,10 +499,11 @@ async function loadFees(db: Db, universityId: number) {
     max: string
   }>(sql`
     with scoped as (
-      select d.faculty_id, d.type, df.school_year, df.period, df.amount_eur
+      select fd.faculty_id, d.type, df.school_year, df.period, df.amount_eur
       from degree_fees df
       join degrees d on d.id = df.degree_id
-      join faculties f on f.id = d.faculty_id
+      join ${facultyDegrees} fd on fd.degree_id = d.id
+      join faculties f on f.id = fd.faculty_id
       where f.university_id = ${universityId}
         and df.student_type in ('national', 'all')
         and df.school_year <= ${current}

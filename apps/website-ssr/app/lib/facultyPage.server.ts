@@ -1,4 +1,9 @@
-import { database, findFacultySlugRedirect, schema } from '@uni-feedback/db'
+import {
+  database,
+  degreeAliasTaughtAt,
+  findFacultySlugRedirect,
+  schema
+} from '@uni-feedback/db'
 import type { DegreeType, Faculty } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { and, eq, isNotNull, sql } from 'drizzle-orm'
@@ -151,7 +156,7 @@ async function loadDegrees(
       ), '[]'::json) AS campuses
     FROM degrees d
     LEFT JOIN degree_stats ds ON ds.degree_id = d.id
-    WHERE d.faculty_id = ${facultyId} AND coalesce(ds.course_count, 0) > 0
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND coalesce(ds.course_count, 0) > 0
     ORDER BY coalesce(ds.feedback_count, 0) DESC, d.acronym
   `)
   return rows.map((r) => ({
@@ -219,7 +224,7 @@ async function loadHighlights(
     FROM courses c
     JOIN degrees d ON d.id = c.degree_id
     JOIN course_stats cs ON cs.course_id = c.id
-    WHERE d.faculty_id = ${facultyId} ${typeFilter}
+    WHERE ${degreeAliasTaughtAt(facultyId)} ${typeFilter}
       AND c.last_taught_year IS NULL
       AND cs.total_feedback_count >= ${FACULTY_HIGHLIGHT_MIN_FEEDBACK}
       AND cs.average_rating IS NOT NULL AND cs.average_workload IS NOT NULL
@@ -256,7 +261,7 @@ async function countFeedback(db: Db, facultyId: number): Promise<number> {
     SELECT count(*)::int AS n FROM feedback f
     JOIN courses c ON c.id = f.course_id
     JOIN degrees d ON d.id = c.degree_id
-    WHERE d.faculty_id = ${facultyId} AND f.approved_at IS NOT NULL
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND f.approved_at IS NOT NULL
   `)
   return Number(row?.n ?? 0)
 }
@@ -386,7 +391,7 @@ async function hasCurrentFees(db: Db, facultyId: number): Promise<boolean> {
       SELECT 1 FROM degree_fees f
       JOIN degrees d ON d.id = f.degree_id
       JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
-      WHERE d.faculty_id = ${facultyId}
+      WHERE ${degreeAliasTaughtAt(facultyId)}
         AND f.school_year = ${getCurrentSchoolYear()}
         AND d.type IN (${sql.join(
           FEE_PAGE_TYPES.map((t) => sql`${t}`),
@@ -430,7 +435,7 @@ async function loadSharedFirstYear(
     JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
     JOIN course_offerings o ON o.course_id = c.id AND o.curriculum_year = 1
     LEFT JOIN course_stats cs ON cs.course_id = c.id
-    WHERE d.faculty_id = ${facultyId} AND c.last_taught_year IS NULL
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND c.last_taught_year IS NULL
     GROUP BY lower(c.name)
     HAVING count(DISTINCT d.id) >= 3
     ORDER BY degree_count DESC, n DESC

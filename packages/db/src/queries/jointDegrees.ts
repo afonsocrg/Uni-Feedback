@@ -35,6 +35,21 @@ export function degreeTaughtAt(
 }
 
 /**
+ * {@link degreeTaughtAt} for raw SQL that aliases `degrees` (`FROM degrees d`):
+ * `WHERE ${degreeAliasTaughtAt(facultyId)}`. The alias is a code constant.
+ */
+export function degreeAliasTaughtAt(
+  facultyId: number | SQL,
+  alias: 'd' | 'deg' = 'd'
+): SQL {
+  return degreeTaughtAt(
+    facultyId,
+    sql.raw(`${alias}.id`),
+    sql.raw(`${alias}.faculty_id`)
+  )
+}
+
+/**
  * SQL condition, true when the degree is taught at a faculty of
  * `universityId`, as primary or partner. University pages and totals use it, so
  * a joint degree of two faculties of one university counts once.
@@ -54,6 +69,20 @@ export function degreeTaughtAtUniversity(
     WHERE m.degree_id = ${degreeId} AND pf.university_id = ${universityId}
   ))`
 }
+
+/**
+ * Every (faculty_id, degree_id) pair where the faculty teaches the degree: one
+ * row for the primary, one per partner on the site. Use it in FROM to group
+ * per faculty (`JOIN ${facultyDegrees} fd ON fd.degree_id = d.id`); count
+ * DISTINCT degrees, courses or reviews when totalling across faculties.
+ */
+export const facultyDegrees: SQL = sql`(
+  SELECT d0.faculty_id, d0.id AS degree_id FROM ${degrees} d0
+  UNION
+  SELECT pi.faculty_id, m.degree_id FROM ${degreesInstitutions} m
+  JOIN ${institutions} pi ON pi.id = m.institution_id
+  WHERE pi.faculty_id IS NOT NULL
+)`
 
 /** The ids of the faculties on the site that teach a degree: primary first, then partners. */
 export async function facultyIdsTeachingDegree(

@@ -1,7 +1,7 @@
 import { database } from '@uni-feedback/db'
 import * as schema from '@uni-feedback/db/schema'
 import { getGiveawayPhase, GIVEAWAY_PHASES } from '@uni-feedback/utils'
-import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { ReactNode } from 'react'
 import {
   AskChatSection,
@@ -89,36 +89,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     db.query.faculties.findMany({
       orderBy: (faculties, { asc }) => [asc(faculties.id)]
     }),
-    db
-      .select({
-        id: schema.degrees.id,
-        name: schema.degrees.name,
-        acronym: schema.degrees.acronym,
-        slug: schema.degrees.slug,
-        facultyId: schema.degrees.facultyId,
-        courseCount: sql<number>`coalesce(${schema.degreeStats.courseCount}, 0)`,
-        feedbackCount: sql<number>`coalesce(${schema.degreeStats.feedbackCount}, 0)`,
-        faculty: {
-          id: schema.faculties.id,
-          name: schema.faculties.name,
-          shortName: schema.faculties.shortName,
-          slug: schema.faculties.slug,
-          logo: schema.faculties.logo
-        }
-      })
-      .from(schema.degrees)
-      .innerJoin(
-        schema.faculties,
-        eq(schema.faculties.id, schema.degrees.facultyId)
-      )
-      .leftJoin(
-        schema.degreeStats,
-        eq(schema.degreeStats.degreeId, schema.degrees.id)
-      )
-      .orderBy(
-        desc(sql`coalesce(${schema.degreeStats.feedbackCount}, 0)`),
-        desc(sql`coalesce(${schema.degreeStats.courseCount}, 0)`)
-      ),
+    loadBrowseDegrees(db),
     db.query.testimonials.findMany({
       where: (testimonials, { eq }) => eq(testimonials.isActive, true),
       orderBy: (testimonials, { asc }) => [asc(testimonials.createdAt)]
@@ -198,6 +169,68 @@ export async function loader({ request }: Route.LoaderArgs) {
       contributors: roundDownToNice(Number(contributorResult[0].count))
     }
   }
+}
+
+/**
+ * Degrees for the landing picker, one row per faculty that teaches each: a
+ * joint degree is listed under its primary and every partner on the site, with
+ * that faculty as `faculty` so its link stays in the faculty's context.
+ */
+async function loadBrowseDegrees(db: ReturnType<typeof database>) {
+  const fields = {
+    id: schema.degrees.id,
+    name: schema.degrees.name,
+    acronym: schema.degrees.acronym,
+    slug: schema.degrees.slug,
+    courseCount: sql<number>`coalesce(${schema.degreeStats.courseCount}, 0)`,
+    feedbackCount: sql<number>`coalesce(${schema.degreeStats.feedbackCount}, 0)`,
+    faculty: {
+      id: schema.faculties.id,
+      name: schema.faculties.name,
+      shortName: schema.faculties.shortName,
+      slug: schema.faculties.slug,
+      logo: schema.faculties.logo
+    }
+  }
+  const [primary, partners] = await Promise.all([
+    db
+      .select(fields)
+      .from(schema.degrees)
+      .innerJoin(
+        schema.faculties,
+        eq(schema.faculties.id, schema.degrees.facultyId)
+      )
+      .leftJoin(
+        schema.degreeStats,
+        eq(schema.degreeStats.degreeId, schema.degrees.id)
+      ),
+    db
+      .select(fields)
+      .from(schema.degreesInstitutions)
+      .innerJoin(
+        schema.institutions,
+        eq(schema.institutions.id, schema.degreesInstitutions.institutionId)
+      )
+      .innerJoin(
+        schema.faculties,
+        eq(schema.faculties.id, schema.institutions.facultyId)
+      )
+      .innerJoin(
+        schema.degrees,
+        eq(schema.degrees.id, schema.degreesInstitutions.degreeId)
+      )
+      .leftJoin(
+        schema.degreeStats,
+        eq(schema.degreeStats.degreeId, schema.degrees.id)
+      )
+  ])
+  return [...primary, ...partners]
+    .map((d) => ({ ...d, facultyId: d.faculty.id }))
+    .sort(
+      (a, b) =>
+        Number(b.feedbackCount) - Number(a.feedbackCount) ||
+        Number(b.courseCount) - Number(a.courseCount)
+    )
 }
 
 function roundDownToNice(n: number): number {

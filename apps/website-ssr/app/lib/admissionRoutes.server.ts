@@ -1,4 +1,4 @@
-import { database, schema } from '@uni-feedback/db'
+import { database, degreeAliasTaughtAt, schema } from '@uni-feedback/db'
 import type { DegreeType } from '@uni-feedback/db/schema'
 import { DEGREE_TYPES } from '@uni-feedback/db/schema'
 import {
@@ -290,7 +290,7 @@ async function loadListedDegrees(
       ) AS in_cna
     FROM degrees d
     JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
-    WHERE d.faculty_id = ${facultyId} AND d.slug IS NOT NULL
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND d.slug IS NOT NULL
       AND d.type NOT IN ('minor', 'other')
     ORDER BY ds.feedback_count DESC, d.acronym
   `)
