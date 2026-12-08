@@ -1,0 +1,61 @@
+-- Joint degrees: a degree taught by several schools (one SIMGES registration "em associação").
+--
+-- `institutions` is the national registry of teaching units (SIMGES organic units, and the
+-- institutions with no unit split), loaded from the registry, not by hand: a school we don't cover
+-- is a row here and nothing else (no faculty, slug, logo or page). `institutions.faculty_id` says
+-- which of our faculties a registry unit is: several units can be one faculty (IST is Alameda and
+-- Taguspark in the registry).
+--
+-- `mtm_degrees__institutions` lists a degree's PARTNER schools. The primary school stays
+-- `degrees.faculty_id`: it owns the degree (canonical URL, admin, Ingresso and fees scope), and
+-- loaders that create degrees don't have to write a second row that could drift from it. A partner
+-- with a faculty on the site (`institutions.faculty_id`) shows the degree under that faculty too; a
+-- partner with none is shown by name with a link out. Spec: workspace `prds/joint_degrees.md`.
+--
+-- Additive: the site that is live today ignores all three. Re-runnable.
+
+CREATE TABLE IF NOT EXISTS "institutions" (
+  "id" serial PRIMARY KEY,
+  -- `uo/<id>` (organic unit, SIMGES detalhes_uo) or `ies/<id>` (institution, detalhes_ies)
+  "simges_key" text NOT NULL,
+  "name" text NOT NULL,
+  -- the institution a unit belongs to ("Universidade de Lisboa"); for an `ies` row, its own name
+  "university_name" text,
+  -- the school's website as the registry has it; may be NULL or dated
+  "url" text,
+  -- the registry page, always present: the link of last resort
+  "source_url" text NOT NULL,
+  -- our faculty, when the unit is one we cover; NULL for every school we don't
+  "faculty_id" integer,
+  "created_at" timestamp with time zone NOT NULL DEFAULT now(),
+  "updated_at" timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT "institutions_simges_key_format" CHECK ("simges_key" ~ '^(uo|ies)/[0-9]+$')
+);
+CREATE UNIQUE INDEX IF NOT EXISTS "institutions_simges_key_idx" ON "institutions" ("simges_key");
+
+DO $$ BEGIN
+  ALTER TABLE "institutions" ADD CONSTRAINT "institutions_faculty_id_faculties_id_fk"
+    FOREIGN KEY ("faculty_id") REFERENCES "faculties"("id") ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+CREATE INDEX IF NOT EXISTS "institutions_faculty_id_idx" ON "institutions" ("faculty_id");
+
+CREATE TABLE IF NOT EXISTS "mtm_degrees__institutions" (
+  "degree_id" integer NOT NULL,
+  "institution_id" integer NOT NULL,
+  -- `simges`: from the registration's teaching units; `manual`: added by hand, with a reason
+  "source" text NOT NULL DEFAULT 'simges',
+  "created_at" timestamp with time zone NOT NULL DEFAULT now(),
+  CONSTRAINT "mtm_degrees__institutions_pkey" PRIMARY KEY ("degree_id", "institution_id"),
+  CONSTRAINT "mtm_degrees__institutions_source_check" CHECK ("source" IN ('simges', 'manual'))
+);
+DO $$ BEGIN
+  ALTER TABLE "mtm_degrees__institutions" ADD CONSTRAINT "mtm_degrees__institutions_degree_id_degrees_id_fk"
+    FOREIGN KEY ("degree_id") REFERENCES "degrees"("id") ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  ALTER TABLE "mtm_degrees__institutions" ADD CONSTRAINT "mtm_degrees__institutions_institution_id_institutions_id_fk"
+    FOREIGN KEY ("institution_id") REFERENCES "institutions"("id") ON DELETE CASCADE;
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+-- "which degrees does this school partner on" (a faculty's hub)
+CREATE INDEX IF NOT EXISTS "mtm_degrees__institutions_institution_id_idx"
+  ON "mtm_degrees__institutions" ("institution_id");
