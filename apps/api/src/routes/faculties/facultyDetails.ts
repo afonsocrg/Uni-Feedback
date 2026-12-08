@@ -1,5 +1,5 @@
 import { NotFoundError } from '@routes/utils/errorHandling'
-import { database } from '@uni-feedback/db'
+import { database, degreeTaughtAt } from '@uni-feedback/db'
 import { courses, degrees, faculties } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
 import { and, count, eq, isNull } from 'drizzle-orm'
@@ -91,7 +91,7 @@ export class GetFacultyDetails extends OpenAPIRoute {
         courses,
         and(eq(degrees.id, courses.degreeId), isNull(courses.lastTaughtYear))
       )
-      .where(eq(degrees.facultyId, facultyId))
+      .where(degreeTaughtAt(facultyId))
       .groupBy(degrees.id)
 
     const result = {

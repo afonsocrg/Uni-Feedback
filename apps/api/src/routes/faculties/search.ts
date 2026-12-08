@@ -1,4 +1,4 @@
-import { database } from '@uni-feedback/db'
+import { database, degreeTaughtAt } from '@uni-feedback/db'
 import { degreeStats, degrees, faculties } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
 import { eq, or, sql } from 'drizzle-orm'
@@ -70,7 +70,7 @@ export class SearchFaculties extends OpenAPIRoute {
         reviewCount: sql<number>`coalesce(sum(${degreeStats.feedbackCount}), 0)`
       })
       .from(faculties)
-      .leftJoin(degrees, eq(degrees.facultyId, faculties.id))
+      .leftJoin(degrees, degreeTaughtAt(sql`${faculties.id}`))
       .leftJoin(degreeStats, eq(degreeStats.degreeId, degrees.id))
       .where(whereClause)
       .groupBy(

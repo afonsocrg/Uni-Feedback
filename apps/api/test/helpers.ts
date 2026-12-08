@@ -3,10 +3,12 @@ import {
   courses,
   courseStats,
   degrees,
+  degreesInstitutions,
   degreeStats,
   emailPreferences,
   faculties,
   feedbackFull,
+  institutions,
   users
 } from '@uni-feedback/db/schema'
 import { randomBytes } from 'crypto'
@@ -56,6 +58,36 @@ export async function createDegree(
     })
     .returning()
   return degree
+}
+
+/**
+ * Create an institution (a SIMGES teaching unit) for testing; pass `facultyId`
+ * when the unit is one of our faculties (migration 0069)
+ */
+export async function createInstitution(
+  data: Partial<typeof institutions.$inferInsert> & { simgesKey: string }
+) {
+  const db = getTestDb()
+  const [institution] = await db
+    .insert(institutions)
+    .values({
+      name: data.name ?? `Unit ${data.simgesKey}`,
+      sourceUrl:
+        data.sourceUrl ??
+        `https://www.dges.gov.pt/guias/detalhes_${data.simgesKey}`,
+      ...data
+    })
+    .returning()
+  return institution
+}
+
+/** Make a degree joint: `institutionId` becomes one of its partner schools */
+export async function addDegreePartner(
+  degreeId: number,
+  institutionId: number
+) {
+  const db = getTestDb()
+  await db.insert(degreesInstitutions).values({ degreeId, institutionId })
 }
 
 /**

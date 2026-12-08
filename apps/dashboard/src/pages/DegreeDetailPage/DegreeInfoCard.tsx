@@ -103,6 +103,47 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
               </dd>
             </div>
 
+            {degree.partners.length > 0 && (
+              <div className="space-y-2">
+                <dt className="font-medium text-sm">
+                  Joint degree with (edited in SQL)
+                </dt>
+                <dd className="flex flex-wrap gap-2">
+                  {degree.partners.map((partner) =>
+                    partner.facultyId !== null ? (
+                      <Badge
+                        key={partner.name}
+                        variant="secondary"
+                        className="cursor-pointer hover:bg-secondary/80"
+                        onClick={() =>
+                          navigate(`/faculties/${partner.facultyId}`)
+                        }
+                      >
+                        {partner.shortName} - {partner.name}
+                      </Badge>
+                    ) : (
+                      <Badge key={partner.name} variant="outline">
+                        {partner.externalUrl ? (
+                          <a
+                            href={partner.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline"
+                          >
+                            {partner.name}
+                          </a>
+                        ) : (
+                          partner.name
+                        )}
+                        {partner.universityName &&
+                          ` (${partner.universityName})`}
+                      </Badge>
+                    )
+                  )}
+                </dd>
+              </div>
+            )}
+
             <EditableField
               label="Name"
               value={degree.name}

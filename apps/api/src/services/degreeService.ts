@@ -1,5 +1,5 @@
 import type { DegreeWithCounts, GetDegreesOptions } from '@types'
-import { database } from '@uni-feedback/db'
+import { database, degreeTaughtAt } from '@uni-feedback/db'
 import { courses, degrees, faculties } from '@uni-feedback/db/schema'
 import { eq, sql } from 'drizzle-orm'
 import { CourseFeedbackService } from './courseFeedbackService'
@@ -42,13 +42,13 @@ export class DegreeService {
 
     // Filter by faculty ID if provided
     const withFacultyFilter = facultyId
-      ? baseQuery.where(eq(degrees.facultyId, facultyId))
+      ? baseQuery.where(degreeTaughtAt(facultyId))
       : baseQuery
 
     // Filter by faculty short name if provided
     const withShortNameFilter = facultyShortName
       ? withFacultyFilter
-          .innerJoin(faculties, eq(degrees.facultyId, faculties.id))
+          .innerJoin(faculties, degreeTaughtAt(sql`${faculties.id}`))
           .where(eq(faculties.shortName, facultyShortName))
       : withFacultyFilter
 

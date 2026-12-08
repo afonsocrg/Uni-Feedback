@@ -1,5 +1,5 @@
 import { NotFoundError } from '@routes/utils/errorHandling'
-import { database } from '@uni-feedback/db'
+import { database, getDegreeSchools } from '@uni-feedback/db'
 import {
   academicTerms,
   courseOfferings,
@@ -21,6 +21,16 @@ const AdminDegreeDetailSchema = z.object({
   facultyName: z.string(),
   facultyShortName: z.string(),
   courseCount: z.number(),
+  /** Partner schools of a joint degree (migration 0069), read only */
+  partners: z.array(
+    z.object({
+      facultyId: z.number().nullable(),
+      name: z.string(),
+      shortName: z.string().nullable(),
+      universityName: z.string().nullable(),
+      externalUrl: z.string().nullable()
+    })
+  ),
   reportOptions: z.object({
     curriculumYears: z.array(z.number()),
     terms: z.array(z.string())
@@ -121,8 +131,20 @@ export class GetDegreeDetails extends OpenAPIRoute {
       termSet.add(offering.termName)
     }
 
+    const schools = (await getDegreeSchools([id])).get(id) ?? []
+    const partners = schools
+      .filter((school) => !school.isPrimary)
+      .map((school) => ({
+        facultyId: school.faculty?.id ?? null,
+        name: school.name,
+        shortName: school.faculty?.shortName ?? null,
+        universityName: school.universityName,
+        externalUrl: school.externalUrl
+      }))
+
     const response = {
       ...degree,
+      partners,
       courseCount: Number(degree.courseCount),
       reportOptions: {
         curriculumYears: Array.from(curriculumYearSet).sort((a, b) => a - b),

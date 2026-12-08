@@ -1,5 +1,6 @@
 import {
   database,
+  degreeTaughtAt,
   getFeedbackWhereCondition,
   getRelatedCourseIdsSubquery
 } from '@uni-feedback/db'
@@ -273,15 +274,18 @@ export function degreeUrl(
  */
 function facultyMatches(input: string) {
   // The English name too: "School of Law" is how an Erasmus student says FDUL.
-  const haystack = sql`immutable_unaccent(${faculties.shortName} || ' ' || ${faculties.name} || ' ' || coalesce(${faculties.nameEn}, ''))`
+  // Any faculty that teaches the degree counts, partners of a joint degree too.
+  const haystack = sql`immutable_unaccent(fm.short_name || ' ' || fm.name || ' ' || coalesce(fm.name_en, ''))`
   const tokens = input
     .split(/[^a-zA-Z0-9À-ÿ]+/)
     .filter((t) => t.length >= 2)
     .slice(0, 5)
   if (tokens.length === 0) return sql`true`
-  return tokens
+  const matches = tokens
     .map((t) => sql`${haystack} ILIKE ${unaccented(`%${t}%`)}`)
     .reduce((acc, cond) => sql`${acc} AND ${cond}`)
+  return sql`exists (select 1 from ${faculties} fm
+    where ${degreeTaughtAt(sql`fm.id`)} and ${matches})`
 }
 
 /**
@@ -352,7 +356,7 @@ export class ChatRetrievalService {
         reviewCount: sql<number>`coalesce(sum(${degreeStats.feedbackCount}), 0)`
       })
       .from(faculties)
-      .leftJoin(degrees, eq(degrees.facultyId, faculties.id))
+      .leftJoin(degrees, degreeTaughtAt(sql`${faculties.id}`))
       .leftJoin(degreeStats, eq(degreeStats.degreeId, degrees.id))
       .groupBy(
         faculties.id,
