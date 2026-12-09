@@ -416,7 +416,7 @@ async function loadDegrees(db: Db, universityId: number, lang: Lang) {
       d.type,
       d.ects, d.duration_semesters,
       coalesce(ds.feedback_count, 0)::int as feedback_count,
-      fd.faculty_id = d.faculty_id as is_primary
+      fd.is_primary
     from degrees d
     join ${facultyDegrees} fd on fd.degree_id = d.id
     join faculties f on f.id = fd.faculty_id
@@ -458,8 +458,10 @@ async function loadAdmissions(db: Db, universityId: number) {
         split_part(e.external_id, '/', 1) as unit_code,
         split_part(e.external_id, '/', 2) as course_code
       from sources.degree_external_ids e
-      join ${facultyDegrees} fd on fd.degree_id = e.degree_id
-      join faculties f on f.id = fd.faculty_id
+      join degrees d on d.id = e.degree_id
+      -- by primary: a joint degree's entry figures show only at its primary's
+      -- university (skill joint-degrees)
+      join faculties f on f.id = d.faculty_id
       where e.source = 'dges' and f.university_id = ${universityId}
     ),
     results as (

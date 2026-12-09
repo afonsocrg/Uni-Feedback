@@ -52,8 +52,13 @@ Rules:
 - **A partner row never points at the primary faculty's own units.** Only the generator
   (`gen_sql.py`) guarantees it, so reads that list (faculty, degree) pairs dedupe anyway
   (`facultyDegrees` is a UNION, the landing picker dedupes).
+- **The `faculty_degrees` view** reads `degrees`, `mtm_degrees__institutions` and
+  `institutions`: a migration that changes the type of, or drops, a column it uses must drop and
+  recreate the view.
 - **A partner's own degree with the same slug wins** at `/<partner>/<slug>`, and the note's link
-  for that partner then opens the other degree. Check 614 flags it.
+  for that partner then opens the other degree. Check 614 flags it. A joint degree's current slug
+  also wins over a partner's own OLD slug (a redirect): `/<partner>/<old>` shows the joint degree
+  instead of redirecting. Rare; rename one if it happens.
 - **Admissions, outcomes and fees belong to the primary.** A partner's pages list the joint degree
   (hub, type page) but carry none of its figures: no grade, vagas, employability or fee, in tables,
   summaries, FAQs or university cards. A partner's Candidaturas and propinas pages leave it out, and

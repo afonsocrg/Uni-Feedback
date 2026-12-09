@@ -66,11 +66,14 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE INDEX IF NOT EXISTS "mtm_degrees__institutions_institution_id_idx"
   ON "mtm_degrees__institutions" ("institution_id");
 
--- Every (faculty, degree) pair a faculty teaches. A partner row on the primary's own units adds
+-- Every (faculty, degree) pair a faculty teaches. A later migration that changes the type of, or
+-- drops, a column it reads (degrees.id/faculty_id, the partner and institution columns) must drop
+-- and recreate this view. A partner row on the primary's own units adds
 -- nothing (excluded), and a faculty that is a partner through several units appears once.
 CREATE OR REPLACE VIEW "faculty_degrees" AS
   SELECT d.faculty_id, d.id AS degree_id, true AS is_primary
   FROM "degrees" d
+  WHERE d.faculty_id IS NOT NULL
   UNION ALL
   SELECT DISTINCT i.faculty_id, m.degree_id, false AS is_primary
   FROM "mtm_degrees__institutions" m

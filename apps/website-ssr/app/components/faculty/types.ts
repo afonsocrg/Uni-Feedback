@@ -26,6 +26,8 @@ export interface FacultyDegree {
    * figures are the primary's, so a partner's pages leave them out.
    */
   primaryFacultySlug: string | null
+  /** This faculty is the degree's primary: its figures can be shown here */
+  isPrimary: boolean
 }
 
 export interface FacultyCampus {

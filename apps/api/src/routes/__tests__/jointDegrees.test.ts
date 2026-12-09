@@ -154,6 +154,19 @@ describe('Joint degrees', () => {
         expect(schools.get(lcn.id)).toHaveLength(3)
       })
     })
+
+    it("leaves out a degree whose only partner is the primary's own unit", async () => {
+      await withTestDb(async () => {
+        const { fmul, fmulUnit } = await seed()
+        const solo = await createDegree(fmul.id, {
+          name: 'Mestrado em Nutrição Clínica',
+          acronym: 'MNC',
+          slug: 'mnc'
+        })
+        await addDegreePartner(solo.id, fmulUnit.id)
+        expect((await getDegreeSchools([solo.id])).has(solo.id)).toBe(false)
+      })
+    })
   })
 
   describe('findDegreeTaughtAt', () => {

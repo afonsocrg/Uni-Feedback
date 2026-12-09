@@ -46,7 +46,7 @@ export async function findDegreeBySlugs(
   primaryFaculty: Faculty
   degree: Degree
   university: CrumbUniversity | null
-  /** Every school teaching it, primary first; empty when not a joint degree. */
+  /** Every school teaching it, primary first; empty for a degree with no partners. */
   schools: DegreeSchool[]
   /** The primary's URL for this page, when the URL's faculty is a partner. */
   canonicalPath: string | null
@@ -79,22 +79,25 @@ export async function findDegreeBySlugs(
   }
 
   const isPartnerView = degree.facultyId !== faculty.id
-  const primaryFaculty = isPartnerView
-    ? await db.query.faculties.findFirst({
-        where: (faculties, { eq }) => eq(faculties.id, degree.facultyId ?? -1)
-      })
-    : faculty
-  if (!primaryFaculty) throw new Response('Degree not found', { status: 404 })
-
   // Names in the page's language (content translation, 0058): the degree
   // page, /cadeiras and the sub-pages, with their breadcrumbs and JSON-LD
   const lang = detectLang(new URL(request.url).pathname)
-  const schools = (await getDegreeSchools([degree.id])).get(degree.id) ?? []
+  const [primaryFaculty, schoolsById, university] = await Promise.all([
+    isPartnerView
+      ? db.query.faculties.findFirst({
+          where: (faculties, { eq }) => eq(faculties.id, degree.facultyId ?? -1)
+        })
+      : faculty,
+    getDegreeSchools([degree.id]),
+    loadCrumbUniversity(faculty.universityId, lang)
+  ])
+  if (!primaryFaculty) throw new Response('Degree not found', { status: 404 })
+  const schools = schoolsById.get(degree.id) ?? []
   return {
     faculty: withLocalizedName(faculty, lang),
     primaryFaculty: withLocalizedName(primaryFaculty, lang),
     degree: withLocalizedName(degree, lang),
-    university: await loadCrumbUniversity(faculty.universityId, lang),
+    university,
     schools,
     canonicalPath:
       isPartnerView && primaryFaculty.slug && degree.slug

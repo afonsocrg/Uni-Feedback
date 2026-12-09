@@ -147,6 +147,7 @@ async function loadDegrees(
   const rows = await db.execute<Record<string, unknown>>(sql`
     SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug, d.ects,
       d.duration_semesters, d.teaching_language,
+      d.faculty_id = ${facultyId} AS is_primary,
       CASE WHEN d.faculty_id <> ${facultyId} THEN pf.slug END AS primary_faculty_slug,
       coalesce(ds.course_count, 0) AS course_count,
       coalesce(ds.feedback_count, 0) AS feedback_count,
@@ -154,6 +155,8 @@ async function loadDegrees(
         SELECT json_agg(c.name ORDER BY c.name)
         FROM mtm_degrees__campuses m JOIN campuses c ON c.id = m.campus_id
         WHERE m.degree_id = d.id
+          -- A joint degree shows this faculty's campuses only, not its primary's
+          AND (d.faculty_id = ${facultyId} OR c.faculty_id = ${facultyId})
       ), '[]'::json) AS campuses
     FROM degrees d
     JOIN faculties pf ON pf.id = d.faculty_id
@@ -173,6 +176,7 @@ async function loadDegrees(
     durationSemesters: num(r.duration_semesters),
     teachingLanguage: (r.teaching_language as string | null) ?? null,
     campuses: (r.campuses as string[]) ?? [],
+    isPrimary: Boolean(r.is_primary),
     primaryFacultySlug: (r.primary_faculty_slug as string | null) ?? null
   }))
 }
@@ -513,7 +517,7 @@ export async function loadFacultyHub(
   // Entry summary over the licenciaturas (CNA). Own degrees only: a joint
   // degree's grades and fees are its primary's (skill joint-degrees)
   const bachelorIds = degrees
-    .filter((d) => d.type === 'bachelor' && d.primaryFacultySlug === null)
+    .filter((d) => d.type === 'bachelor' && d.isPrimary)
     .map((d) => d.id)
   const [admissions, fees] = await Promise.all([
     loadAdmissions(db, bachelorIds),
@@ -592,15 +596,15 @@ export async function loadFacultyTypePage(
       loadFacultyApply(db, faculty.id, lang, lisbonToday())
     ])
   const degrees = allDegrees.filter((d) => d.type === type)
-  // Figures for own degrees only: a joint degree's are its primary's
-  const ids = degrees
-    .filter((d) => d.primaryFacultySlug === null)
-    .map((d) => d.id)
+  const ids = degrees.map((d) => d.id)
+  // Admission, outcome and fee figures for own degrees only: a joint degree's
+  // are its primary's (skill joint-degrees)
+  const ownIds = degrees.filter((d) => d.isPrimary).map((d) => d.id)
   const [admissions, outcomes, fees, described, firstYear, pathways] =
     await Promise.all([
-      loadAdmissions(db, ids),
-      loadOutcomes(db, ids),
-      loadFees(db, ids),
+      loadAdmissions(db, ownIds),
+      loadOutcomes(db, ownIds),
+      loadFees(db, ownIds),
       loadDescribed(db, ids, lang),
       type === 'bachelor'
         ? loadSharedFirstYear(db, faculty.id)
@@ -660,7 +664,7 @@ export async function loadFacultyFeesPage(
     // Own degrees only: a joint degree's fee is its primary's (skill joint-degrees)
     ...(await loadFeesTable(
       db,
-      allDegrees.filter((d) => d.primaryFacultySlug === null),
+      allDegrees.filter((d) => d.isPrimary),
       lang
     )),
     types: [...new Set(allDegrees.map((d) => d.type))],
@@ -794,7 +798,7 @@ export async function loadFacultyAdmissionsPage(
   ])
   const fees = await loadFeesTable(
     db,
-    allDegrees.filter((d) => d.primaryFacultySlug === null),
+    allDegrees.filter((d) => d.isPrimary),
     lang
   )
   return {

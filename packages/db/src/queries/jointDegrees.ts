@@ -74,8 +74,9 @@ export interface DegreeSchool {
 
 /**
  * Every school that teaches the degree, primary first, then the partners on the
- * site, then those we don't cover (by name). Empty partner list = not a joint
- * degree. Batched over `degreeIds` for listings.
+ * site, then those we don't cover (by name). Only degrees with at least one
+ * partner get an entry; a missing key means not joint. Batched over
+ * `degreeIds` for listings.
  */
 export async function getDegreeSchools(
   degreeIds: number[]
@@ -173,6 +174,8 @@ export async function getDegreeSchools(
       isPrimary: false
     })
   }
+  // Partners that were all the primary's own units: not a joint degree
+  for (const [id, list] of out) if (list.length < 2) out.delete(id)
   return out
 }
 
