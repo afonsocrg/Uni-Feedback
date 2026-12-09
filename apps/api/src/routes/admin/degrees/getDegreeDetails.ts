@@ -1,14 +1,16 @@
 import { NotFoundError } from '@routes/utils/errorHandling'
-import { database, getDegreeSchools } from '@uni-feedback/db'
+import { database } from '@uni-feedback/db'
 import {
   academicTerms,
   courseOfferings,
   courses,
   degrees,
-  faculties
+  degreesInstitutions,
+  faculties,
+  institutions
 } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
-import { eq, sql } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 const AdminDegreeDetailSchema = z.object({
@@ -29,7 +31,9 @@ const AdminDegreeDetailSchema = z.object({
       name: z.string(),
       shortName: z.string().nullable(),
       universityName: z.string().nullable(),
-      externalUrl: z.string().nullable()
+      externalUrl: z.string().nullable(),
+      simgesKey: z.string().nullable(),
+      source: z.string()
     })
   ),
   reportOptions: z.object({
@@ -132,17 +136,33 @@ export class GetDegreeDetails extends OpenAPIRoute {
       termSet.add(offering.termName)
     }
 
-    const schools = (await getDegreeSchools([id])).get(id) ?? []
-    const partners = schools
-      .filter((school) => !school.isPrimary)
-      .map((school) => ({
-        institutionId: school.institutionId as number,
-        facultyId: school.faculty?.id ?? null,
-        name: school.name,
-        shortName: school.faculty?.shortName ?? null,
-        universityName: school.universityName,
-        externalUrl: school.externalUrl
-      }))
+    // Every partner row as stored, unlike the public note (getDegreeSchools),
+    // which merges a faculty's units and hides rows on the primary's own
+    // units: those are bad data, and this is where someone would spot them
+    const partnerRows = await database()
+      .select({
+        institutionId: institutions.id,
+        facultyId: institutions.facultyId,
+        name: institutions.name,
+        shortName: faculties.shortName,
+        universityName: institutions.universityName,
+        url: institutions.url,
+        sourceUrl: institutions.sourceUrl,
+        simgesKey: institutions.simgesKey,
+        source: degreesInstitutions.source
+      })
+      .from(degreesInstitutions)
+      .innerJoin(
+        institutions,
+        eq(institutions.id, degreesInstitutions.institutionId)
+      )
+      .leftJoin(faculties, eq(faculties.id, institutions.facultyId))
+      .where(eq(degreesInstitutions.degreeId, id))
+      .orderBy(asc(institutions.name))
+    const partners = partnerRows.map(({ url, sourceUrl, ...row }) => ({
+      ...row,
+      externalUrl: row.facultyId === null ? (url ?? sourceUrl) : null
+    }))
 
     const response = {
       ...degree,

@@ -39,7 +39,7 @@
     "joint": {
       "with": "Curso em associação com",
       "and": "e",
-      "external": "abre o site da escola num novo separador"
+      "external": "abre num novo separador"
     },
     "search_placeholder": "Pesquisar por nome ou sigla...",
     "sort_label": "Ordenar Por",

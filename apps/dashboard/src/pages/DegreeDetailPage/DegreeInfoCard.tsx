@@ -113,16 +113,29 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                     partner.facultyId !== null ? (
                       <Badge
                         key={partner.institutionId}
-                        variant="secondary"
+                        variant={
+                          partner.facultyId === degree.facultyId
+                            ? 'destructive'
+                            : 'secondary'
+                        }
                         className="cursor-pointer hover:bg-secondary/80"
+                        title={`${partner.simgesKey ?? 'no SIMGES key'} (${partner.source})`}
                         onClick={() =>
                           navigate(`/faculties/${partner.facultyId}`)
                         }
                       >
                         {partner.shortName} - {partner.name}
+                        {/* A unit of the primary itself is bad data: the
+                            primary is degrees.faculty_id, never a partner */}
+                        {partner.facultyId === degree.facultyId &&
+                          ' (own faculty: remove this row)'}
                       </Badge>
                     ) : (
-                      <Badge key={partner.institutionId} variant="outline">
+                      <Badge
+                        key={partner.institutionId}
+                        variant="outline"
+                        title={`${partner.simgesKey ?? 'no SIMGES key'} (${partner.source})`}
+                      >
                         {partner.externalUrl ? (
                           <a
                             href={partner.externalUrl}

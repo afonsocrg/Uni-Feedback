@@ -51,7 +51,10 @@ Rules:
   pages, the sitemap) it is under its primary.
 - **A partner row never points at the primary faculty's own units.** Only the generator
   (`gen_sql.py`) guarantees it, so reads that list (faculty, degree) pairs dedupe anyway
-  (`facultyDegrees` is a UNION, the landing picker dedupes).
+  (the `faculty_degrees` view leaves out the primary's own units and has one row per partner
+  faculty, however many of its units are listed; the landing picker dedupes).
+- **`institutions.updated_at` has no trigger**: `gen_sql.py` sets it on every upsert, and so must
+  any hand-written update.
 - **The `faculty_degrees` view** reads `degrees`, `mtm_degrees__institutions` and
   `institutions`: a migration that changes the type of, or drops, a column it uses must drop and
   recreate the view.

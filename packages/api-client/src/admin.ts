@@ -210,6 +210,8 @@ export interface AdminDegreePartner {
   universityName: string | null
   /** Website (or SIMGES page) of a partner that is not on the site */
   externalUrl: string | null
+  simgesKey: string | null
+  source: 'simges' | 'manual'
 }
 
 export interface AdminDegreeDetail {

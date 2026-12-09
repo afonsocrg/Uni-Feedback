@@ -41,7 +41,7 @@ export interface FeeRange {
 /** A degree admitted through the Concurso Nacional, with its 1ª fase figures */
 export interface UniversityBachelor {
   id: number
-  /** The primary faculty: where the row links */
+  /** Where the row links: the primary when it is at this university, else the first partner here */
   facultySlug: string
   /** Every faculty of this university that teaches it, for the faculty filter */
   facultySlugs: string[]
@@ -61,7 +61,7 @@ export interface UniversityBachelor {
 
 /** A degree taught today, for the degree list pages (`/cursos`, `/mestrados`) */
 export interface UniversityDegree {
-  /** The primary faculty: where the row links */
+  /** Where the row links: the primary when it is at this university, else the first partner here */
   facultySlug: string
   /** Every faculty of this university that teaches it (a joint degree's partners too), for the faculty filter */
   facultySlugs: string[]

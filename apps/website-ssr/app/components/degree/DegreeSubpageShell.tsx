@@ -54,6 +54,9 @@ export function DegreeSubpageShell({
   // Section views are not tracked here (the page view says what rendered)
   const current = useScrollSpy(sections, track, () => {})
 
+  // The URL faculty's university first: a partner of a joint degree can be at
+  // another university than the primary
+  const eyebrowUniversity = university?.name ?? universityName
   return (
     <div className="min-h-screen">
       <div className="container mx-auto px-4 pt-4">
@@ -72,11 +75,9 @@ export function DegreeSubpageShell({
             <header className="mb-6">
               <PageHeading
                 school={faculty}
-                // The URL faculty's university first: a partner of a joint
-                // degree can be at another university than the primary
                 eyebrow={
-                  (university?.name ?? universityName)
-                    ? `${faculty.name} · ${university?.name ?? universityName}`
+                  eyebrowUniversity
+                    ? `${faculty.name} · ${eyebrowUniversity}`
                     : faculty.name
                 }
                 title={title}

@@ -32,6 +32,7 @@ export function degreeTaughtAt(
     SELECT 1 FROM ${degreesInstitutions} m
     JOIN ${institutions} pi ON pi.id = m.institution_id
     WHERE m.degree_id = ${degreeId} AND pi.faculty_id = ${facultyId}
+      AND pi.faculty_id <> ${degreeFacultyId}
   ))`
 }
 

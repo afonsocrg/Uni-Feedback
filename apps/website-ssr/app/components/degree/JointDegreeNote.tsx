@@ -75,10 +75,8 @@ export function JointDegreeNote({
           onClick={() => track(school, true)}
         >
           {label(school)}
-          <ExternalLink
-            className="size-3"
-            aria-label={t('degree_page.joint.external')}
-          />
+          <ExternalLink className="size-3" aria-hidden="true" />
+          <span className="sr-only">{t('degree_page.joint.external')}</span>
         </a>
       )
     }

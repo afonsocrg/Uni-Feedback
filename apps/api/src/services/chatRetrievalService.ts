@@ -1,6 +1,5 @@
 import {
   database,
-  degreeTaughtAt,
   getFeedbackWhereCondition,
   getRelatedCourseIdsSubquery
 } from '@uni-feedback/db'
@@ -285,8 +284,9 @@ function facultyMatches(input: string) {
   const matches = tokens
     .map((t) => sql`${haystack} ILIKE ${unaccented(`%${t}%`)}`)
     .reduce((acc, cond) => sql`${acc} AND ${cond}`)
-  return sql`exists (select 1 from ${faculties} fm
-    where ${degreeTaughtAt(sql`fm.id`)} and ${matches})`
+  return sql`exists (select 1 from ${facultyDegreesView} fd
+    join ${faculties} fm on fm.id = fd.faculty_id
+    where fd.degree_id = ${degrees.id} and ${matches})`
 }
 
 /**

@@ -349,6 +349,50 @@ describe('Joint degrees', () => {
         ])
       })
     })
+
+    it("shows every stored row, a unit of the primary's own faculty too", async () => {
+      await withTestDb(async () => {
+        const { lcn, fmul, fmulUnit } = await seed()
+        await addDegreePartner(lcn.id, fmulUnit.id)
+        const { cookie } = await createAuthenticatedUser('admin')
+        const res = await app.request(
+          `/admin/degrees/${lcn.id}`,
+          { headers: { Cookie: cookie } },
+          testEnv
+        )
+        const body = (await res.json()) as {
+          partners: { facultyId: number | null; simgesKey: string | null }[]
+        }
+        expect(body.partners).toHaveLength(3)
+        expect(body.partners).toContainEqual(
+          expect.objectContaining({ facultyId: fmul.id, simgesKey: 'uo/223' })
+        )
+      })
+    })
+  })
+
+  describe('admin per-faculty views', () => {
+    it("GET /admin/faculties/:id lists a partner's joint degrees once, with their courses", async () => {
+      await withTestDb(async () => {
+        const { fful, lcn, ffulOwn } = await seed()
+        const { cookie } = await createAuthenticatedUser('admin')
+        const res = await app.request(
+          `/admin/faculties/${fful.id}`,
+          { headers: { Cookie: cookie } },
+          testEnv
+        )
+        expect(res.status).toBe(200)
+        const body = (await res.json()) as {
+          degrees: { id: number; courseCount: number }[]
+        }
+        expect(body.degrees.map((d) => [d.id, d.courseCount]).sort()).toEqual(
+          [
+            [lcn.id, 1],
+            [ffulOwn.id, 1]
+          ].sort()
+        )
+      })
+    })
   })
 
   describe('migration 0069 constraints', () => {

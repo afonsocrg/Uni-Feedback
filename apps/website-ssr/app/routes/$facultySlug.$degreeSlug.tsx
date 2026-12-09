@@ -107,7 +107,9 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       loaderData.schools.length > 1
         ? loaderData.schools.map((school) => ({
             '@type': 'CollegeOrUniversity',
-            name: school.faculty?.name ?? school.name,
+            name:
+              (lang === 'en' && school.faculty?.nameEn) ||
+              (school.faculty?.name ?? school.name),
             ...(school.faculty && { alternateName: school.faculty.shortName })
           }))
         : {
