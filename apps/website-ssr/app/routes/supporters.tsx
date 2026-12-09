@@ -8,7 +8,8 @@ export async function loader() {
   const db = database()
 
   const allSupporters = await db.query.studentClubs.findMany({
-    where: (clubs, { eq }) => eq(clubs.isActive, true),
+    where: (clubs, { and, eq }) =>
+      and(eq(clubs.isActive, true), eq(clubs.isPartner, true)),
     orderBy: (clubs) => [clubs.name]
   })
 

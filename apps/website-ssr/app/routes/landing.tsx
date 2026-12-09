@@ -83,7 +83,8 @@ export async function loader({ request }: Route.LoaderArgs) {
     contributorResult
   ] = await Promise.all([
     db.query.studentClubs.findMany({
-      where: (clubs, { eq }) => eq(clubs.isActive, true),
+      where: (clubs, { and, eq }) =>
+        and(eq(clubs.isActive, true), eq(clubs.isPartner, true)),
       orderBy: (clubs) => [clubs.sortOrder]
     }),
     db.query.faculties.findMany({

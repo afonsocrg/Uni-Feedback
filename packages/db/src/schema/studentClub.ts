@@ -14,7 +14,7 @@ export const studentClubs = pgTable('student_clubs', {
   name: text('name').notNull(),
   shortName: text('short_name').notNull(),
   slug: text('slug').notNull(),
-  type: text('type').notNull().default('club'), // 'union' or 'club'
+  type: text('type').notNull().default('club'), // 'union', 'degree_club' or 'club'
 
   // Images
   logo: text('logo'), // square logo
@@ -33,13 +33,17 @@ export const studentClubs = pgTable('student_clubs', {
   email: text('email'),
   discord: text('discord'),
 
-  // Relationships (nullable for faculty-wide clubs)
+  // Relationships (degreeId nullable for faculty-wide clubs; facultyId null while the faculty
+  // is not on the site, with the school in `institution`)
   degreeId: integer('degree_id').references(() => degrees.id),
   facultyId: integer('faculty_id').references(() => faculties.id),
+  institution: text('institution'),
+  notes: text('notes'), // contact caveats, for outreach
 
   // Metadata
   sortOrder: integer('sort_order').notNull(),
   isActive: boolean('is_active').notNull().default(true),
+  isPartner: boolean('is_partner').notNull().default(false), // shown on the site as a partner
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow()
 })
