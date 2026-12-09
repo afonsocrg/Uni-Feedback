@@ -44,11 +44,14 @@ DO $$ BEGIN
     FOREIGN KEY ("faculty_id") REFERENCES "faculties"("id") ON DELETE SET NULL;
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE INDEX IF NOT EXISTS "institutions_faculty_id_idx" ON "institutions" ("faculty_id");
+DROP TRIGGER IF EXISTS update_institutions_updated_at ON "institutions";
+CREATE TRIGGER update_institutions_updated_at BEFORE UPDATE ON "institutions"
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 CREATE TABLE IF NOT EXISTS "mtm_degrees__institutions" (
   "degree_id" integer NOT NULL,
   "institution_id" integer NOT NULL,
-  -- `simges`: from the registration's teaching units; `manual`: added by hand, with a reason
+  -- `simges`: from the registration's teaching units; `manual`: added by hand (say why in the commit or session notes)
   "source" text NOT NULL DEFAULT 'simges',
   "created_at" timestamp with time zone NOT NULL DEFAULT now(),
   CONSTRAINT "mtm_degrees__institutions_pk" PRIMARY KEY ("degree_id", "institution_id"),

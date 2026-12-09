@@ -32,8 +32,8 @@ const AdminDegreeDetailSchema = z.object({
       shortName: z.string().nullable(),
       universityName: z.string().nullable(),
       externalUrl: z.string().nullable(),
-      simgesKey: z.string().nullable(),
-      source: z.string()
+      simgesKey: z.string(),
+      source: z.enum(['simges', 'manual'])
     })
   ),
   reportOptions: z.object({

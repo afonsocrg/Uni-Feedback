@@ -43,11 +43,17 @@ export function AdmissionApply({
   track: DegreeTrack
   /** The faculty whose Candidaturas page carries the shared routes */
   facultyShortName: string
-  /** Its slug; the track's faculty when not given (a partner passes the primary's) */
+  /**
+   * Its slug; the track's faculty when not given (a partner passes the
+   * primary's). null: no page to link to, so shared routes render in full
+   */
   admissionsFacultySlug?: string | null
 }) {
   const { t } = useTranslation('browse')
-  const facultySlug = admissionsFacultySlug ?? track.facultySlug
+  const facultySlug =
+    admissionsFacultySlug === undefined
+      ? track.facultySlug
+      : admissionsFacultySlug
   const shared = facultySlug ? routes.filter((r) => r.facultySectionId) : []
   const own = routes.filter((r) => !shared.includes(r))
   return (

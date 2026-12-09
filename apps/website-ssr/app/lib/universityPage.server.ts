@@ -423,7 +423,7 @@ async function loadDegrees(db: Db, universityId: number, lang: Lang) {
     left join degree_stats ds on ds.degree_id = d.id
     where f.university_id = ${universityId} and d.slug is not null
       and f.slug is not null and ${ACTIVE_DEGREE}
-    order by d.id, is_primary desc`)
+    order by d.id, is_primary desc, f.slug`)
   return [...rows].map((r) => ({
     id: r.id,
     facultyId: r.faculty_id,

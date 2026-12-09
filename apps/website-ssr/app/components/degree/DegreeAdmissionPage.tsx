@@ -394,7 +394,9 @@ export function DegreeAdmissionPage({
             today={extras.today}
             track={track}
             facultyShortName={admissionsFaculty?.shortName ?? faculty.shortName}
-            admissionsFacultySlug={admissionsFaculty?.slug ?? faculty.slug}
+            admissionsFacultySlug={
+              admissionsFaculty ? admissionsFaculty.slug : faculty.slug
+            }
           />
         </SectionShell>
       )}

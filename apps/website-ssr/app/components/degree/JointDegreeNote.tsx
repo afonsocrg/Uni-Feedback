@@ -56,7 +56,9 @@ export function JointDegreeNote({
         <Link
           key={`f${school.faculty.id}`}
           to={getDegreePath(lang, school.faculty.slug, degreeSlug)}
-          title={school.faculty.name}
+          title={
+            (lang === 'en' && school.faculty.nameEn) || school.faculty.name
+          }
           className="font-medium text-primaryBlue hover:underline"
           onClick={() => track(school, false)}
         >

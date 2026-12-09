@@ -248,7 +248,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     degree,
     university,
     schools,
-    canonicalPath
+    canonicalPath,
+    isPartnerView
   } = await findDegreeBySlugs(
     request,
     params.facultySlug,
@@ -312,6 +313,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     university,
     schools,
     canonicalPath,
+    isPartnerView,
     about: pickText(
       detectLang(new URL(request.url).pathname),
       Object.fromEntries(
@@ -358,7 +360,7 @@ export default function DegreePage({ loaderData }: Route.ComponentProps) {
       curatedFaq={loaderData.curatedFaq}
       plan={loaderData.plan}
       schools={loaderData.schools}
-      isPartnerView={loaderData.canonicalPath !== null}
+      isPartnerView={loaderData.isPartnerView}
     />
   )
 }

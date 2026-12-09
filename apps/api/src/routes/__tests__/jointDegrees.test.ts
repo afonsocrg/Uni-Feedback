@@ -28,6 +28,8 @@ import {
   testEnv,
   withTestDb
 } from '../../../test/setup'
+import { ChatRetrievalService } from '../../services/chatRetrievalService'
+import { DegreeService } from '../../services/degreeService'
 import { app } from '../router'
 
 /**
@@ -233,6 +235,26 @@ describe('Joint degrees', () => {
       })
     })
 
+    it("prefers the faculty's own old slug when two redirects share it", async () => {
+      await withTestDb(async () => {
+        const { fmul, fful, lcn, ffulOwn } = await seed()
+        await getTestDb()
+          .insert(degreeSlugRedirects)
+          .values([
+            { facultyId: fmul.id, oldSlug: 'old', degreeId: lcn.id },
+            { facultyId: fful.id, oldSlug: 'old', degreeId: ffulOwn.id }
+          ])
+        expect(await findDegreeSlugRedirect('fful', 'old')).toEqual({
+          facultySlug: 'fful',
+          degreeSlug: 'micf'
+        })
+        expect(await findDegreeSlugRedirect('fmul', 'old')).toEqual({
+          facultySlug: 'fmul',
+          degreeSlug: 'lcn'
+        })
+      })
+    })
+
     it('needs no redirect for the current partner URL', async () => {
       await withTestDb(async () => {
         await seed()
@@ -371,10 +393,58 @@ describe('Joint degrees', () => {
     })
   })
 
-  describe('admin per-faculty views', () => {
-    it("GET /admin/faculties/:id lists a partner's joint degrees once, with their courses", async () => {
+  describe('chat and degree lists by faculty', () => {
+    it('chat degree search scoped to a partner finds the joint degree, labelled by its primary', async () => {
       await withTestDb(async () => {
-        const { fful, lcn, ffulOwn } = await seed()
+        const { lcn, ffulOwn, nmsLcn } = await seed()
+        const res = await new ChatRetrievalService().searchDegrees({
+          facultyName: 'FFUL'
+        })
+        const ids = res.degrees.map((d) => d.degreeId)
+        expect(ids.sort()).toEqual([lcn.id, ffulOwn.id].sort())
+        expect(ids).not.toContain(nmsLcn.id)
+        expect(
+          res.degrees.find((d) => d.degreeId === lcn.id)?.facultyShortName
+        ).toBe('FMUL')
+      })
+    })
+
+    it('chat faculty list counts a joint degree at every school, once each', async () => {
+      await withTestDb(async () => {
+        const { fful, fmul, fmulUnit, lcn } = await seed()
+        // A second FFUL unit and a stray row on FMUL's own unit: no extra count
+        const ffulUnit2 = await createInstitution({
+          simgesKey: 'uo/9221',
+          name: 'Farmácia (polo 2)',
+          facultyId: fful.id
+        })
+        await addDegreePartner(lcn.id, ffulUnit2.id)
+        await addDegreePartner(lcn.id, fmulUnit.id)
+        const list = await new ChatRetrievalService().listFaculties()
+        const count = (id: number) => list.find((f) => f.id === id)?.degreeCount
+        expect(count(fful.id)).toBe(2)
+        expect(count(fmul.id)).toBe(1)
+      })
+    })
+
+    it('DegreeService by faculty short name includes partner degrees', async () => {
+      await withTestDb(async () => {
+        const { lcn, ffulOwn } = await seed()
+        const rows = await new DegreeService(testEnv).getDegreesWithCounts({
+          facultyShortName: 'FFUL',
+          onlyWithCourses: false
+        })
+        expect(rows.map((d) => d.id).sort()).toEqual(
+          [lcn.id, ffulOwn.id].sort()
+        )
+      })
+    })
+  })
+
+  describe('admin per-faculty views', () => {
+    it("GET /admin/faculties/:id lists only the faculty's own degrees (admin stays by primary)", async () => {
+      await withTestDb(async () => {
+        const { fful, ffulOwn } = await seed()
         const { cookie } = await createAuthenticatedUser('admin')
         const res = await app.request(
           `/admin/faculties/${fful.id}`,
@@ -385,12 +455,9 @@ describe('Joint degrees', () => {
         const body = (await res.json()) as {
           degrees: { id: number; courseCount: number }[]
         }
-        expect(body.degrees.map((d) => [d.id, d.courseCount]).sort()).toEqual(
-          [
-            [lcn.id, 1],
-            [ffulOwn.id, 1]
-          ].sort()
-        )
+        expect(body.degrees.map((d) => [d.id, d.courseCount])).toEqual([
+          [ffulOwn.id, 1]
+        ])
       })
     })
   })

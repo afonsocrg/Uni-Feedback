@@ -119,7 +119,7 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                             : 'secondary'
                         }
                         className="cursor-pointer hover:bg-secondary/80"
-                        title={`${partner.simgesKey ?? 'no SIMGES key'} (${partner.source})`}
+                        title={`${partner.simgesKey} (${partner.source})`}
                         onClick={() =>
                           navigate(`/faculties/${partner.facultyId}`)
                         }
@@ -134,7 +134,7 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                       <Badge
                         key={partner.institutionId}
                         variant="outline"
-                        title={`${partner.simgesKey ?? 'no SIMGES key'} (${partner.source})`}
+                        title={`${partner.simgesKey} (${partner.source})`}
                       >
                         {partner.externalUrl ? (
                           <a

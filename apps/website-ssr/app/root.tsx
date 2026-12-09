@@ -156,6 +156,9 @@ function HreflangLinks() {
   // a joint degree under a partner faculty is canonical to its primary
   // faculty's URL (loader field `canonicalPath`, skill `joint-degrees`). The
   // hreflang pair then points at the canonical page's language versions too.
+  // This is the general mechanism: ANY route loader returning a string field
+  // `canonicalPath` (a path starting with "/") overrides canonical and
+  // hreflang, the deepest match winning. Don't use that name for anything else.
   const matches = useMatches()
   const canonicalPath = matches
     .map(

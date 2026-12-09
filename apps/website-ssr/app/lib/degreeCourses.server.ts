@@ -50,6 +50,8 @@ export async function findDegreeBySlugs(
   schools: DegreeSchool[]
   /** The primary's URL for this page, when the URL's faculty is a partner. */
   canonicalPath: string | null
+  /** Reached under a partner faculty's URL, not the primary's */
+  isPartnerView: boolean
 }> {
   const db = database()
 
@@ -99,6 +101,7 @@ export async function findDegreeBySlugs(
     degree: withLocalizedName(degree, lang),
     university,
     schools,
+    isPartnerView,
     canonicalPath:
       isPartnerView && primaryFaculty.slug && degree.slug
         ? pathFor(lang, primaryFaculty.slug, degree.slug)
