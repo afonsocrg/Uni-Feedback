@@ -155,7 +155,8 @@ async function loadDegrees(
         SELECT json_agg(c.name ORDER BY c.name)
         FROM mtm_degrees__campuses m JOIN campuses c ON c.id = m.campus_id
         WHERE m.degree_id = d.id
-          -- A joint degree shows this faculty's campuses only, not its primary's
+          -- A joint degree's tile shows this faculty's campuses only, not its
+          -- primary's (the degree page lists them all)
           AND (d.faculty_id = ${facultyId} OR c.faculty_id = ${facultyId})
       ), '[]'::json) AS campuses
     FROM degrees d

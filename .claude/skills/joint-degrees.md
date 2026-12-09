@@ -65,8 +65,11 @@ Rules:
   summaries, FAQs or university cards. A partner's Candidaturas and propinas pages leave it out, and
   a faculty gets no Candidaturas page from joint degrees alone. The degree's own Ingresso page,
   under any faculty, links its shared routes to the primary's Candidaturas page.
-- **University lists** show a joint degree once, linked to its primary; the faculty filter matches
-  every faculty that teaches it (`facultySlugs`).
+- **University lists** show a joint degree once, linked to its primary, with its figures (one row
+  for the degree, not a partner surface); the faculty filter matches every faculty that teaches it
+  (`facultySlugs`), so filtering by a partner shows that same row, figures included.
+- **Campuses:** a faculty hub tile shows only that faculty's campuses for a joint degree (the tile
+  is about the faculty); the degree page itself, under any faculty, lists every campus.
 - **Admin lists stay by primary.** The admin degree page shows partners read only; editing
   them is SQL.
 

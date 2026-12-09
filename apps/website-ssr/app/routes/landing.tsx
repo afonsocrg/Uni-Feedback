@@ -1,7 +1,7 @@
 import { database } from '@uni-feedback/db'
 import * as schema from '@uni-feedback/db/schema'
 import { getGiveawayPhase, GIVEAWAY_PHASES } from '@uni-feedback/utils'
-import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, desc, eq, isNotNull, isNull, sql } from 'drizzle-orm'
 import type { ReactNode } from 'react'
 import {
   AskChatSection,
@@ -192,54 +192,27 @@ async function loadBrowseDegrees(db: ReturnType<typeof database>) {
       logo: schema.faculties.logo
     }
   }
-  const [primary, partners] = await Promise.all([
-    db
-      .select(fields)
-      .from(schema.degrees)
-      .innerJoin(
-        schema.faculties,
-        eq(schema.faculties.id, schema.degrees.facultyId)
-      )
-      .leftJoin(
-        schema.degreeStats,
-        eq(schema.degreeStats.degreeId, schema.degrees.id)
-      ),
-    db
-      .select(fields)
-      .from(schema.degreesInstitutions)
-      .innerJoin(
-        schema.institutions,
-        eq(schema.institutions.id, schema.degreesInstitutions.institutionId)
-      )
-      .innerJoin(
-        schema.faculties,
-        eq(schema.faculties.id, schema.institutions.facultyId)
-      )
-      .innerJoin(
-        schema.degrees,
-        eq(schema.degrees.id, schema.degreesInstitutions.degreeId)
-      )
-      .leftJoin(
-        schema.degreeStats,
-        eq(schema.degreeStats.degreeId, schema.degrees.id)
-      )
-  ])
-  // One tile per (faculty, degree): a faculty can be a partner through several
-  // SIMGES units (IST is two), and never lists its own degree as a partner
-  const seen = new Set<string>()
-  return [...primary, ...partners]
-    .filter((d) => {
-      const key = `${d.faculty.id}:${d.id}`
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
-    .map((d) => ({ ...d, facultyId: d.faculty.id }))
-    .sort(
-      (a, b) =>
-        Number(b.feedbackCount) - Number(a.feedbackCount) ||
-        Number(b.courseCount) - Number(a.courseCount)
+  // faculty_degrees: one row per (faculty, degree), partners included
+  const rows = await db
+    .select(fields)
+    .from(schema.facultyDegreesView)
+    .innerJoin(
+      schema.degrees,
+      eq(schema.degrees.id, schema.facultyDegreesView.degreeId)
     )
+    .innerJoin(
+      schema.faculties,
+      eq(schema.faculties.id, schema.facultyDegreesView.facultyId)
+    )
+    .leftJoin(
+      schema.degreeStats,
+      eq(schema.degreeStats.degreeId, schema.degrees.id)
+    )
+    .orderBy(
+      desc(sql`coalesce(${schema.degreeStats.feedbackCount}, 0)`),
+      desc(sql`coalesce(${schema.degreeStats.courseCount}, 0)`)
+    )
+  return rows.map((d) => ({ ...d, facultyId: d.faculty.id }))
 }
 
 function roundDownToNice(n: number): number {

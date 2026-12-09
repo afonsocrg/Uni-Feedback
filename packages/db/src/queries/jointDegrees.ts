@@ -28,11 +28,13 @@ export function degreeTaughtAt(
   degreeId: SQL = sql`${degrees.id}`,
   degreeFacultyId: SQL = sql`${degrees.facultyId}`
 ): SQL {
+  // Same rule as the faculty_degrees view's partner branch (keep them in step);
+  // aliases prefixed so a caller's raw SQL can't bind to them by accident
   return sql`(${degreeFacultyId} = ${facultyId} OR EXISTS (
-    SELECT 1 FROM ${degreesInstitutions} m
-    JOIN ${institutions} pi ON pi.id = m.institution_id
-    WHERE m.degree_id = ${degreeId} AND pi.faculty_id = ${facultyId}
-      AND pi.faculty_id <> ${degreeFacultyId}
+    SELECT 1 FROM ${degreesInstitutions} jd_m
+    JOIN ${institutions} jd_i ON jd_i.id = jd_m.institution_id
+    WHERE jd_m.degree_id = ${degreeId} AND jd_i.faculty_id = ${facultyId}
+      AND jd_i.faculty_id <> ${degreeFacultyId}
   ))`
 }
 
@@ -147,9 +149,14 @@ export async function getDegreeSchools(
       }
     ])
   }
-  // On the site first, then the rest; both by name
+  // On the site first, by the short name the note shows; then the rest, by
+  // registry name
+  const shown = (p: (typeof partners)[number]) =>
+    p.facultyShortName ?? p.institutionName
   const sorted = [...partners].sort(
-    (a, b) => Number(a.facultyId === null) - Number(b.facultyId === null)
+    (a, b) =>
+      Number(a.facultyId === null) - Number(b.facultyId === null) ||
+      shown(a).localeCompare(shown(b), 'pt')
   )
   for (const p of sorted) {
     const list = out.get(p.degreeId)

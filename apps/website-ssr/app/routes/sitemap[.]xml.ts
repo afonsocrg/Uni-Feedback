@@ -332,6 +332,8 @@ export async function loader({ request }: { request: Request }) {
     ]
   })
 
+  // By primary only: a partner's hub doesn't move with its joint degrees'
+  // reviews. Good enough for a hint; feed it from faculty_degrees if it matters
   const facultyLastmod = new Map<number, Date>()
   for (const degree of degrees) {
     const current = latest(
