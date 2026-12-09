@@ -15,7 +15,7 @@
 -- `faculty_degrees` is every (faculty, degree) pair where the faculty teaches the degree: the primary,
 -- and each partner on the site. Reads that list or count a faculty's degrees join through it.
 --
--- Additive: the site that is live today ignores all of it. Re-runnable, in one transaction
+-- Additive: no existing table changes, and the app works with empty tables. Re-runnable, in one transaction
 -- (apply with psql -v ON_ERROR_STOP=1).
 
 BEGIN;
@@ -44,6 +44,15 @@ DO $$ BEGIN
     FOREIGN KEY ("faculty_id") REFERENCES "faculties"("id") ON DELETE SET NULL;
 EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 CREATE INDEX IF NOT EXISTS "institutions_faculty_id_idx" ON "institutions" ("faculty_id");
+-- Both end up in a public href: http(s) only (a scraped `javascript:` or a bare host must not)
+DO $$ BEGIN
+  ALTER TABLE "institutions" ADD CONSTRAINT "institutions_url_format"
+    CHECK ("url" IS NULL OR "url" ~* '^https?://');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
+DO $$ BEGIN
+  ALTER TABLE "institutions" ADD CONSTRAINT "institutions_source_url_format"
+    CHECK ("source_url" ~* '^https://');
+EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 DROP TRIGGER IF EXISTS update_institutions_updated_at ON "institutions";
 CREATE TRIGGER update_institutions_updated_at BEFORE UPDATE ON "institutions"
   FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

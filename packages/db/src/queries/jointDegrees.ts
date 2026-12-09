@@ -110,7 +110,6 @@ export async function getDegreeSchools(
     )
     .leftJoin(faculties, eq(faculties.id, institutions.facultyId))
     .where(inArray(degreesInstitutions.degreeId, degreeIds))
-    .orderBy(asc(institutions.name))
   if (partners.length === 0) return out
 
   const jointIds = [...new Set(partners.map((p) => p.degreeId))]

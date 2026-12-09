@@ -68,6 +68,12 @@ Rules:
 - **University lists** show a joint degree once, linked to its primary, with its figures (one row
   for the degree, not a partner surface); the faculty filter matches every faculty that teaches it
   (`facultySlugs`), so filtering by a partner shows that same row, figures included.
+- **A degree with no primary (`faculty_id` NULL) has no partners anywhere**: the view,
+  `degreeTaughtAt` and `getDegreeSchools` all drop its partner rows (nothing to anchor them to).
+- **The generator never deletes `institutions` rows** (upsert by `simges_key`) and only deletes
+  `source = 'simges'` partner rows, so `manual` rows survive a registry refresh; the cascade from
+  `institutions` only fires on a hand-run delete. `url`/`source_url` must be http(s) (a CHECK):
+  `gen_sql.py` adds a missing scheme and drops anything else.
 - **Campuses:** a faculty hub tile shows only that faculty's campuses for a joint degree (the tile
   is about the faculty); the degree page itself, under any faculty, lists every campus.
 - **Admin lists stay by primary.** The admin degree page shows partners read only; editing

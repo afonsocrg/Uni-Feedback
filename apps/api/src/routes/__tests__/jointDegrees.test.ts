@@ -427,6 +427,27 @@ describe('Joint degrees', () => {
       })
     })
 
+    it('DegreeService applies faculty id and short name together', async () => {
+      await withTestDb(async () => {
+        const { fful, lcn, ffulOwn } = await seed()
+        const svc = new DegreeService(testEnv)
+        const both = await svc.getDegreesWithCounts({
+          facultyId: fful.id,
+          facultyShortName: 'FFUL',
+          onlyWithCourses: false
+        })
+        expect(both.map((d) => d.id).sort()).toEqual(
+          [lcn.id, ffulOwn.id].sort()
+        )
+        const mismatch = await svc.getDegreesWithCounts({
+          facultyId: fful.id,
+          facultyShortName: 'NMS',
+          onlyWithCourses: false
+        })
+        expect(mismatch).toEqual([])
+      })
+    })
+
     it('DegreeService by faculty short name includes partner degrees', async () => {
       await withTestDb(async () => {
         const { lcn, ffulOwn } = await seed()
@@ -463,6 +484,32 @@ describe('Joint degrees', () => {
   })
 
   describe('migration 0069 constraints', () => {
+    it('institutions only take http(s) links', async () => {
+      await withTestDb(async () => {
+        await expect(
+          createInstitution({
+            simgesKey: 'uo/9001',
+            name: 'Escola X',
+            url: 'javascript:alert(1)'
+          })
+        ).rejects.toThrow()
+        await expect(
+          createInstitution({
+            simgesKey: 'uo/9002',
+            name: 'Escola Y',
+            url: 'www.escola-y.pt'
+          })
+        ).rejects.toThrow()
+        await expect(
+          createInstitution({
+            simgesKey: 'uo/9003',
+            name: 'Escola Z',
+            url: 'https://www.escola-z.pt'
+          })
+        ).resolves.toBeDefined()
+      })
+    })
+
     it('faculty_degrees: primary once, each partner faculty once, never the primary as its own partner', async () => {
       await withTestDb(async () => {
         const { lcn, fmul, fful, fmulUnit } = await seed()

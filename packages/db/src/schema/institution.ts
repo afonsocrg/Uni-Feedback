@@ -49,7 +49,13 @@ export const institutions = pgTable(
     check(
       'institutions_simges_key_format',
       sql`${t.simgesKey} ~ '^(uo|ies)/[0-9]+$'`
-    )
+    ),
+    // Both end up in a public href: http(s) only
+    check(
+      'institutions_url_format',
+      sql`${t.url} IS NULL OR ${t.url} ~* '^https?://'`
+    ),
+    check('institutions_source_url_format', sql`${t.sourceUrl} ~* '^https://'`)
   ]
 )
 
