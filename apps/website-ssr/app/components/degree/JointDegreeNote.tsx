@@ -45,7 +45,9 @@ export function JointDegreeNote({
 
   const label = (school: DegreeSchool) => {
     if (school.faculty) return school.faculty.shortName
-    return school.universityName && school.universityName !== school.name
+    // A unit already named after its university (a campus: "Universidade
+    // Nova de Lisboa (Campus Cairo)") doesn't repeat it
+    return school.universityName && !school.name.includes(school.universityName)
       ? `${school.name} (${school.universityName})`
       : school.name
   }
