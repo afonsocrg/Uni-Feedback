@@ -7,6 +7,7 @@ import {
   degreeSlugRedirects,
   degreeStats,
   degreesInstitutions,
+  facultyDegreesView,
   institutions
 } from '@uni-feedback/db/schema'
 import { eq } from 'drizzle-orm'
@@ -338,6 +339,33 @@ describe('Joint degrees', () => {
   })
 
   describe('migration 0069 constraints', () => {
+    it('faculty_degrees: primary once, each partner faculty once, never the primary as its own partner', async () => {
+      await withTestDb(async () => {
+        const { lcn, fmul, fful, fmulUnit } = await seed()
+        // FFUL a partner through a second unit, and a row on FMUL's own unit
+        const ffulUnit2 = await createInstitution({
+          simgesKey: 'uo/9221',
+          facultyId: fful.id
+        })
+        await addDegreePartner(lcn.id, ffulUnit2.id)
+        await addDegreePartner(lcn.id, fmulUnit.id)
+        const rows = await getTestDb()
+          .select()
+          .from(facultyDegreesView)
+          .where(eq(facultyDegreesView.degreeId, lcn.id))
+        expect(
+          rows
+            .map((r) => [r.facultyId, r.isPrimary])
+            .sort((a, b) => Number(a[0]) - Number(b[0]))
+        ).toEqual(
+          [
+            [fmul.id, true],
+            [fful.id, false]
+          ].sort((a, b) => Number(a[0]) - Number(b[0]))
+        )
+      })
+    })
+
     it('rejects a SIMGES key that is not uo/N or ies/N', async () => {
       await withTestDb(async () => {
         await expect(

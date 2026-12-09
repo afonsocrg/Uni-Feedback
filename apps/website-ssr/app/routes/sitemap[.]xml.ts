@@ -1,4 +1,4 @@
-import { database, facultyDegrees, schema } from '@uni-feedback/db'
+import { database, schema } from '@uni-feedback/db'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { and, eq, inArray, isNotNull, max, ne, sql } from 'drizzle-orm'
 import { FEES_PAGE_MIN_INDEXED } from '~/components/faculty/feesContent'
@@ -212,9 +212,8 @@ export async function loader({ request }: { request: Request }) {
         FROM degree_fees f
         JOIN degrees d ON d.id = f.degree_id
         JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
-        -- Partner degrees count, as on the page (skill joint-degrees)
-        JOIN ${facultyDegrees} fd ON fd.degree_id = d.id
-        JOIN faculties fa ON fa.id = fd.faculty_id
+        -- Own degrees only, as the page: a joint degree's fee is its primary's
+        JOIN faculties fa ON fa.id = d.faculty_id
         WHERE f.school_year = ${getCurrentSchoolYear()}
           AND fa.slug IS NOT NULL
           AND d.type IN (${sql.join(

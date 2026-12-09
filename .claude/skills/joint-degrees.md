@@ -34,7 +34,7 @@ All in `@uni-feedback/db` (`packages/db/src/queries/jointDegrees.ts`):
 |---|---|
 | Drizzle `where`: degree taught at faculty X | `degreeTaughtAt(facultyId)` (or a column SQL as the faculty) |
 | Raw SQL with `FROM degrees d` | `${degreeAliasTaughtAt(facultyId)}` |
-| Group per faculty (university pages) | `JOIN ${facultyDegrees} fd ON fd.degree_id = d.id` |
+| Group or join per faculty | the `faculty_degrees` view: `facultyDegreesView` (Drizzle), `${facultyDegrees}` (raw SQL). Prefer it to `degreeTaughtAt` as a join condition: an OR join over faculties x degrees plans badly (JIT) |
 | The degree page's schools list | `getDegreeSchools(ids)`: primary, partners on the site, then off-site |
 | A degree URL under a faculty | `findDegreeTaughtAt(facultyId, slug)`: the faculty's own degree wins a slug tie |
 
@@ -54,9 +54,13 @@ Rules:
   (`facultyDegrees` is a UNION, the landing picker dedupes).
 - **A partner's own degree with the same slug wins** at `/<partner>/<slug>`, and the note's link
   for that partner then opens the other degree. Check 614 flags it.
-- **Admissions follow the primary.** On a partner's Candidaturas page a joint degree is resolved
-  against its primary faculty's guides and rounds, and points to its Ingresso page instead of
-  joining the partner's own sections.
+- **Admissions, outcomes and fees belong to the primary.** A partner's pages list the joint degree
+  (hub, type page) but carry none of its figures: no grade, vagas, employability or fee, in tables,
+  summaries, FAQs or university cards. A partner's Candidaturas and propinas pages leave it out, and
+  a faculty gets no Candidaturas page from joint degrees alone. The degree's own Ingresso page,
+  under any faculty, links its shared routes to the primary's Candidaturas page.
+- **University lists** show a joint degree once, linked to its primary; the faculty filter matches
+  every faculty that teaches it (`facultySlugs`).
 - **Admin lists stay by primary.** The admin degree page shows partners read only; editing
   them is SQL.
 

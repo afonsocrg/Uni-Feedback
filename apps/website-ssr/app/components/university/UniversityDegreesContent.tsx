@@ -66,10 +66,10 @@ export function UniversityDegreesContent({
   }, [slug, type])
 
   const facultiesWithDegrees = data.faculties.filter((f) =>
-    ofType.some((d) => d.facultySlug === f.slug)
+    ofType.some((d) => d.facultySlugs.includes(f.slug))
   )
   const rows = facultySlug
-    ? ofType.filter((d) => d.facultySlug === facultySlug)
+    ? ofType.filter((d) => d.facultySlugs.includes(facultySlug))
     : ofType
   const groups = type
     ? [{ type: type as DegreeType, degrees: rows }]

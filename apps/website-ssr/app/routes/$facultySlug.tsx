@@ -60,7 +60,8 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
         name: degree.name,
         alternateName: degree.acronym,
         ...(degree.slug && {
-          url: `${origin}${getDegreePath('pt', faculty.slug!, degree.slug)}`
+          // A joint degree's canonical page is its primary's
+          url: `${origin}${getDegreePath('pt', degree.primaryFacultySlug ?? faculty.slug!, degree.slug)}`
         })
       }))
     })

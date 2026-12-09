@@ -12,7 +12,13 @@
 -- with a faculty on the site (`institutions.faculty_id`) shows the degree under that faculty too; a
 -- partner with none is shown by name with a link out. Spec: workspace `prds/joint_degrees.md`.
 --
--- Additive: the site that is live today ignores all three. Re-runnable.
+-- `faculty_degrees` is every (faculty, degree) pair where the faculty teaches the degree: the primary,
+-- and each partner on the site. Reads that list or count a faculty's degrees join through it.
+--
+-- Additive: the site that is live today ignores all of it. Re-runnable, in one transaction
+-- (apply with psql -v ON_ERROR_STOP=1).
+
+BEGIN;
 
 CREATE TABLE IF NOT EXISTS "institutions" (
   "id" serial PRIMARY KEY,
@@ -59,3 +65,17 @@ EXCEPTION WHEN duplicate_object THEN NULL; END $$;
 -- "which degrees does this school partner on" (a faculty's hub)
 CREATE INDEX IF NOT EXISTS "mtm_degrees__institutions_institution_id_idx"
   ON "mtm_degrees__institutions" ("institution_id");
+
+-- Every (faculty, degree) pair a faculty teaches. A partner row on the primary's own units adds
+-- nothing (excluded), and a faculty that is a partner through several units appears once.
+CREATE OR REPLACE VIEW "faculty_degrees" AS
+  SELECT d.faculty_id, d.id AS degree_id, true AS is_primary
+  FROM "degrees" d
+  UNION ALL
+  SELECT DISTINCT i.faculty_id, m.degree_id, false AS is_primary
+  FROM "mtm_degrees__institutions" m
+  JOIN "institutions" i ON i.id = m.institution_id
+  JOIN "degrees" d ON d.id = m.degree_id
+  WHERE i.faculty_id IS NOT NULL AND i.faculty_id <> d.faculty_id;
+
+COMMIT;

@@ -1,9 +1,11 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   index,
   integer,
   pgTable,
+  pgView,
   primaryKey,
   text,
   timestamp
@@ -50,3 +52,14 @@ export const degreesInstitutions = pgTable(
 )
 
 export type DegreeInstitution = typeof degreesInstitutions.$inferSelect
+
+/**
+ * Every (faculty, degree) pair where the faculty teaches the degree: the
+ * primary (`is_primary`) and each partner on the site, once (migration 0069).
+ * Join through it to list or count a faculty's degrees.
+ */
+export const facultyDegreesView = pgView('faculty_degrees', {
+  facultyId: integer('faculty_id').notNull(),
+  degreeId: integer('degree_id').notNull(),
+  isPrimary: boolean('is_primary').notNull()
+}).existing()

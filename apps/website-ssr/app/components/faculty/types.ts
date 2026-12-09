@@ -20,6 +20,12 @@ export interface FacultyDegree {
   durationSemesters: number | null
   teachingLanguage: string | null
   campuses: string[]
+  /**
+   * Set when this faculty teaches the degree as a partner (a joint degree):
+   * the primary's slug, for its canonical URL. Admission, outcome and fee
+   * figures are the primary's, so a partner's pages leave them out.
+   */
+  primaryFacultySlug: string | null
 }
 
 export interface FacultyCampus {

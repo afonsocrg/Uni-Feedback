@@ -16,6 +16,7 @@ import {
   degreeStats,
   degrees,
   faculties,
+  facultyDegreesView,
   feedback,
   feedbackAnalysis,
   type DegreeType
@@ -356,7 +357,12 @@ export class ChatRetrievalService {
         reviewCount: sql<number>`coalesce(sum(${degreeStats.feedbackCount}), 0)`
       })
       .from(faculties)
-      .leftJoin(degrees, degreeTaughtAt(sql`${faculties.id}`))
+      // Its own degrees and those it teaches as a partner (skill joint-degrees)
+      .leftJoin(
+        facultyDegreesView,
+        eq(facultyDegreesView.facultyId, faculties.id)
+      )
+      .leftJoin(degrees, eq(degrees.id, facultyDegreesView.degreeId))
       .leftJoin(degreeStats, eq(degreeStats.degreeId, degrees.id))
       .groupBy(
         faculties.id,

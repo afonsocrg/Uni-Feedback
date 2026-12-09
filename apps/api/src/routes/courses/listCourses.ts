@@ -1,6 +1,11 @@
 import { CourseFeedbackService } from '@services'
-import { database, degreeTaughtAt, offeringsSubquery } from '@uni-feedback/db'
-import { courses, degrees, faculties } from '@uni-feedback/db/schema'
+import { database, offeringsSubquery } from '@uni-feedback/db'
+import {
+  courses,
+  degrees,
+  faculties,
+  facultyDegreesView
+} from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
 import { and, eq, sql } from 'drizzle-orm'
 import type { Context } from 'hono'
@@ -101,10 +106,12 @@ export class GetCourses extends OpenAPIRoute {
 
       if (faculty) {
         // A joint degree's courses are listed under every partner too
-        baseQuery = baseQuery.innerJoin(
-          faculties,
-          degreeTaughtAt(sql`${faculties.id}`)
-        )
+        baseQuery = baseQuery
+          .innerJoin(
+            facultyDegreesView,
+            eq(facultyDegreesView.degreeId, degrees.id)
+          )
+          .innerJoin(faculties, eq(faculties.id, facultyDegreesView.facultyId))
         conditions.push(eq(faculties.shortName, faculty))
       }
 

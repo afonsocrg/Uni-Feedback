@@ -4,6 +4,7 @@ import {
   degrees,
   degreesInstitutions,
   faculties,
+  facultyDegreesView,
   institutions,
   universities
 } from '../schema'
@@ -48,13 +49,7 @@ export function degreeAliasTaughtAt(facultyId: number | SQL): SQL {
  * per faculty (`JOIN ${facultyDegrees} fd ON fd.degree_id = d.id`); count
  * DISTINCT degrees, courses or reviews when totalling across faculties.
  */
-export const facultyDegrees: SQL = sql`(
-  SELECT d0.faculty_id, d0.id AS degree_id FROM ${degrees} d0
-  UNION
-  SELECT pi.faculty_id, m.degree_id FROM ${degreesInstitutions} m
-  JOIN ${institutions} pi ON pi.id = m.institution_id
-  WHERE pi.faculty_id IS NOT NULL
-)`
+export const facultyDegrees: SQL = sql`${facultyDegreesView}`
 
 /** A school that teaches a joint degree, as its page shows it. */
 export interface DegreeSchool {

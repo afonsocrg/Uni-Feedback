@@ -243,6 +243,9 @@ export async function loadUniversityPage(
   const degrees = facultyDegreeRows.filter(
     (d) => !seen.has(d.id) && seen.add(d.id)
   )
+  const slugsByDegree = new Map<number, string[]>()
+  for (const d of facultyDegreeRows)
+    slugsByDegree.set(d.id, [...(slugsByDegree.get(d.id) ?? []), d.facultySlug])
 
   const bachelors: UniversityBachelor[] = degrees
     .filter((d) => CNA_TYPES.includes(d.type))
@@ -251,6 +254,7 @@ export async function loadUniversityPage(
       return {
         id: d.id,
         facultySlug: d.facultySlug,
+        facultySlugs: slugsByDegree.get(d.id) ?? [d.facultySlug],
         facultyShortName: d.facultyShortName,
         slug: d.slug,
         acronym: d.acronym,
@@ -275,9 +279,13 @@ export async function loadUniversityPage(
       const degreeCounts: Partial<Record<DegreeType, number>> = {}
       for (const d of own)
         degreeCounts[d.type] = (degreeCounts[d.type] ?? 0) + 1
-      const ownIds = new Set(own.map((d) => d.id))
+      // Entry figures for the faculty's own degrees: a joint degree's are its
+      // primary's (skill joint-degrees)
+      const primaryIds = new Set(
+        own.filter((d) => d.isPrimary).map((d) => d.id)
+      )
       const withData = bachelors.filter(
-        (b) => ownIds.has(b.id) && b.grade !== null
+        (b) => primaryIds.has(b.id) && b.grade !== null
       )
       const grades = withData.map((b) => b.grade!)
       const top = [...own].sort((a, b) => b.feedbackCount - a.feedbackCount)[0]
@@ -344,6 +352,7 @@ export async function loadUniversityPage(
       .map(
         (d): UniversityDegree => ({
           facultySlug: d.facultySlug,
+          facultySlugs: slugsByDegree.get(d.id) ?? [d.facultySlug],
           facultyShortName: d.facultyShortName,
           slug: d.slug,
           acronym: d.acronym,
@@ -499,11 +508,11 @@ async function loadFees(db: Db, universityId: number) {
     max: string
   }>(sql`
     with scoped as (
-      select fd.faculty_id, d.type, df.school_year, df.period, df.amount_eur
+      select d.faculty_id, d.type, df.school_year, df.period, df.amount_eur
       from degree_fees df
       join degrees d on d.id = df.degree_id
-      join ${facultyDegrees} fd on fd.degree_id = d.id
-      join faculties f on f.id = fd.faculty_id
+      -- by primary: a joint degree's fee is its primary's
+      join faculties f on f.id = d.faculty_id
       where f.university_id = ${universityId}
         and df.student_type in ('national', 'all')
         and df.school_year <= ${current}

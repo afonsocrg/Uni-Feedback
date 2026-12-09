@@ -147,6 +147,7 @@ async function loadDegrees(
   const rows = await db.execute<Record<string, unknown>>(sql`
     SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug, d.ects,
       d.duration_semesters, d.teaching_language,
+      CASE WHEN d.faculty_id <> ${facultyId} THEN pf.slug END AS primary_faculty_slug,
       coalesce(ds.course_count, 0) AS course_count,
       coalesce(ds.feedback_count, 0) AS feedback_count,
       coalesce((
@@ -155,6 +156,7 @@ async function loadDegrees(
         WHERE m.degree_id = d.id
       ), '[]'::json) AS campuses
     FROM degrees d
+    JOIN faculties pf ON pf.id = d.faculty_id
     LEFT JOIN degree_stats ds ON ds.degree_id = d.id
     WHERE ${degreeAliasTaughtAt(facultyId)} AND coalesce(ds.course_count, 0) > 0
     ORDER BY coalesce(ds.feedback_count, 0) DESC, d.acronym
@@ -170,7 +172,8 @@ async function loadDegrees(
     ects: num(r.ects),
     durationSemesters: num(r.duration_semesters),
     teachingLanguage: (r.teaching_language as string | null) ?? null,
-    campuses: (r.campuses as string[]) ?? []
+    campuses: (r.campuses as string[]) ?? [],
+    primaryFacultySlug: (r.primary_faculty_slug as string | null) ?? null
   }))
 }
 
@@ -391,7 +394,7 @@ async function hasCurrentFees(db: Db, facultyId: number): Promise<boolean> {
       SELECT 1 FROM degree_fees f
       JOIN degrees d ON d.id = f.degree_id
       JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
-      WHERE ${degreeAliasTaughtAt(facultyId)}
+      WHERE d.faculty_id = ${facultyId}
         AND f.school_year = ${getCurrentSchoolYear()}
         AND d.type IN (${sql.join(
           FEE_PAGE_TYPES.map((t) => sql`${t}`),
@@ -507,9 +510,10 @@ export async function loadFacultyHub(
     loadFacultyApply(db, faculty.id, lang, lisbonToday())
   ])
 
-  // Entry summary over the licenciaturas (CNA)
+  // Entry summary over the licenciaturas (CNA). Own degrees only: a joint
+  // degree's grades and fees are its primary's (skill joint-degrees)
   const bachelorIds = degrees
-    .filter((d) => d.type === 'bachelor')
+    .filter((d) => d.type === 'bachelor' && d.primaryFacultySlug === null)
     .map((d) => d.id)
   const [admissions, fees] = await Promise.all([
     loadAdmissions(db, bachelorIds),
@@ -588,7 +592,10 @@ export async function loadFacultyTypePage(
       loadFacultyApply(db, faculty.id, lang, lisbonToday())
     ])
   const degrees = allDegrees.filter((d) => d.type === type)
-  const ids = degrees.map((d) => d.id)
+  // Figures for own degrees only: a joint degree's are its primary's
+  const ids = degrees
+    .filter((d) => d.primaryFacultySlug === null)
+    .map((d) => d.id)
   const [admissions, outcomes, fees, described, firstYear, pathways] =
     await Promise.all([
       loadAdmissions(db, ids),
@@ -650,7 +657,12 @@ export async function loadFacultyFeesPage(
   ])
   return {
     university,
-    ...(await loadFeesTable(db, allDegrees, lang)),
+    // Own degrees only: a joint degree's fee is its primary's (skill joint-degrees)
+    ...(await loadFeesTable(
+      db,
+      allDegrees.filter((d) => d.primaryFacultySlug === null),
+      lang
+    )),
     types: [...new Set(allDegrees.map((d) => d.type))],
     hasAdmissionsPage: hasAdmissionsPage(apply),
     // Each type's first section on the candidaturas page (sections are in
@@ -780,7 +792,11 @@ export async function loadFacultyAdmissionsPage(
     hasCurrentFees(db, faculty.id),
     loadFacultyApply(db, faculty.id, lang, lisbonToday())
   ])
-  const fees = await loadFeesTable(db, allDegrees, lang)
+  const fees = await loadFeesTable(
+    db,
+    allDegrees.filter((d) => d.primaryFacultySlug === null),
+    lang
+  )
   return {
     ...apply,
     university,

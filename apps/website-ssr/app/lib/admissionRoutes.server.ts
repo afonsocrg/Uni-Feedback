@@ -1,4 +1,4 @@
-import { database, degreeAliasTaughtAt, schema } from '@uni-feedback/db'
+import { database, schema } from '@uni-feedback/db'
 import type { DegreeType } from '@uni-feedback/db/schema'
 import { DEGREE_TYPES } from '@uni-feedback/db/schema'
 import {
@@ -275,15 +275,16 @@ export async function loadApplyRoutes(
  * left out: a faculty-wide guide with no degree type (ULisboa's
  * international one) would otherwise list them as if applied to from abroad.
  */
+// Primary only, on purpose: a joint degree's admissions belong to its primary
+// faculty (skill joint-degrees). A partner neither lists it here nor gets a
+// Candidaturas page from it; the degree's own Ingresso links to the primary's.
 async function loadListedDegrees(
   db: Db,
   facultyId: number,
   lang: 'pt' | 'en'
-): Promise<
-  (FacultyApplyDegree & { inCna: boolean; primaryFacultyId: number })[]
-> {
+): Promise<(FacultyApplyDegree & { inCna: boolean })[]> {
   const rows = await db.execute<Record<string, unknown>>(sql`
-    SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug, d.faculty_id,
+    SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug,
       EXISTS (
         SELECT 1 FROM sources.degree_external_ids e
         JOIN sources.dges_admissions a
@@ -292,7 +293,7 @@ async function loadListedDegrees(
       ) AS in_cna
     FROM degrees d
     JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
-    WHERE ${degreeAliasTaughtAt(facultyId)} AND d.slug IS NOT NULL
+    WHERE d.faculty_id = ${facultyId} AND d.slug IS NOT NULL
       AND d.type NOT IN ('minor', 'other')
     ORDER BY ds.feedback_count DESC, d.acronym
   `)
@@ -302,8 +303,7 @@ async function loadListedDegrees(
     name: pickName(lang, String(r.name), r.name_en as string | null).value,
     acronym: String(r.acronym),
     slug: String(r.slug),
-    inCna: Boolean(r.in_cna),
-    primaryFacultyId: Number(r.faculty_id)
+    inCna: Boolean(r.in_cna)
   }))
 }
 
@@ -322,14 +322,9 @@ export async function loadFacultyApply(
 ): Promise<FacultyApplyData> {
   const degrees = await loadListedDegrees(db, facultyId, lang)
   const ids = degrees.map((d) => d.id)
-  // A joint degree listed here as a partner follows its primary faculty's
-  // rules, as on its own Ingresso page (skill joint-degrees)
-  const facultyIds = [
-    ...new Set([facultyId, ...degrees.map((d) => d.primaryFacultyId)])
-  ]
   const rows = await fetchRows(db, lang, (t) =>
     or(
-      and(inArray(t.facultyId, facultyIds), isNull(t.degreeId)),
+      and(eq(t.facultyId, facultyId), isNull(t.degreeId)),
       ids.length > 0 ? inArray(t.degreeId, ids) : undefined,
       degrees.some((d) => d.inCna)
         ? and(isNull(t.facultyId), isNull(t.degreeId), eq(t.route, 'cna'))
@@ -339,22 +334,16 @@ export async function loadFacultyApply(
 
   const sections = new Map<string, FacultyApplySection>()
   const ownRoutes: FacultyApplyData['ownRoutes'] = []
-  for (const { inCna, primaryFacultyId, ...degree } of degrees) {
+  for (const { inCna, ...degree } of degrees) {
     const views = resolveApplyRoutes(
       rows,
-      { id: degree.id, type: degree.type, facultyId: primaryFacultyId },
+      { id: degree.id, type: degree.type, facultyId },
       lang,
       today,
       inCna
     )
-    const isPartner = primaryFacultyId !== facultyId
     for (const view of views) {
-      // Another faculty's rules are not a section of this page: the degree
-      // points to its Ingresso, like a route of its own
-      if (
-        view.scope.level === 'degree' ||
-        (isPartner && view.scope.level === 'faculty')
-      ) {
+      if (view.scope.level === 'degree') {
         ownRoutes.push({ degree, view })
         continue
       }
