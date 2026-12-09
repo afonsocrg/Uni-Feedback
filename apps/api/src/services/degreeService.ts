@@ -55,7 +55,7 @@ export class DegreeService {
           )
           .innerJoin(faculties, eq(faculties.id, facultyDegreesView.facultyId))
       : baseQuery
-    const withShortNameFilter = withShortNameJoin.where(
+    const withFacultyFilters = withShortNameJoin.where(
       and(
         facultyId ? degreeTaughtAt(facultyId) : undefined,
         facultyShortName ? eq(faculties.shortName, facultyShortName) : undefined
@@ -63,7 +63,7 @@ export class DegreeService {
     )
 
     // Apply grouping for aggregations
-    const withGroupBy = withShortNameFilter.groupBy(degrees.id)
+    const withGroupBy = withFacultyFilters.groupBy(degrees.id)
 
     // If onlyWithCourses is true, filter out degrees without courses
     const finalQuery = onlyWithCourses

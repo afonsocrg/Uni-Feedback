@@ -1,4 +1,4 @@
-import { and, desc, eq, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, or, sql } from 'drizzle-orm'
 import { database } from '../context'
 import {
   degreeSlugRedirects,
@@ -74,7 +74,10 @@ export async function findDegreeSlugRedirect(
             eq(degreeSlugRedirects.oldSlug, degreeSlug)
           )
         )
-        .orderBy(desc(sql`${degreeSlugRedirects.facultyId} = ${facultyId}`))
+        .orderBy(
+          desc(sql`${degreeSlugRedirects.facultyId} = ${facultyId}`),
+          asc(degreeSlugRedirects.degreeId)
+        )
         .limit(1)
   const degreeId = liveDegree?.id ?? redirectedDegree?.id
   if (degreeId == null) return null

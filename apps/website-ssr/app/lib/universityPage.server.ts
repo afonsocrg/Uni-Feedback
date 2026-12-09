@@ -168,14 +168,16 @@ export async function loadUniversityPage(
       join faculties f on f.id = fd.faculty_id
       where f.university_id = ${university.id} and fb.approved_at is not null
       group by 1`),
-    // The university total counts a joint degree's reviews once
+    // The university total counts a joint degree's reviews once, over the
+    // faculties that have a card (a slug), like the cards themselves
     db.execute<{ n: number }>(sql`
       select count(distinct fb.id)::int as n
       from feedback fb
       join courses c on c.id = fb.course_id
       join ${facultyDegrees} fd on fd.degree_id = c.degree_id
       join faculties f on f.id = fd.faculty_id
-      where f.university_id = ${university.id} and fb.approved_at is not null`),
+      where f.university_id = ${university.id} and f.slug is not null
+        and fb.approved_at is not null`),
     facultyIds.length > 0
       ? db
           .select()
@@ -238,7 +240,8 @@ export async function loadUniversityPage(
   const topCourseMap = new Map([...topCourses].map((r) => [r.faculty_id, r]))
   // One row per (faculty, degree); a joint degree is listed once, under its
   // primary when that is a faculty of this university
-  // (rows come ordered by degree, primary first)
+  // (relies on loadDegrees' `order by d.id, is_primary desc, f.slug`: the
+  // first row per degree is the primary, else the partner with the lowest slug)
   const seen = new Set<number>()
   const degrees = facultyDegreeRows.filter(
     (d) => !seen.has(d.id) && seen.add(d.id)

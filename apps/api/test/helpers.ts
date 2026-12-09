@@ -71,11 +71,11 @@ export async function createInstitution(
   const [institution] = await db
     .insert(institutions)
     .values({
+      ...data,
       name: data.name ?? `Unit ${data.simgesKey}`,
       sourceUrl:
         data.sourceUrl ??
-        `https://www.dges.gov.pt/guias/detalhes_${data.simgesKey}`,
-      ...data
+        `https://www.dges.gov.pt/guias/detalhes_${data.simgesKey}`
     })
     .returning()
   return institution

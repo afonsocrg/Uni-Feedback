@@ -52,7 +52,7 @@ Rules:
 - **A partner row never points at the primary faculty's own units.** Only the generator
   (`gen_sql.py`) guarantees it, so reads that list (faculty, degree) pairs dedupe anyway
   (the `faculty_degrees` view leaves out the primary's own units and has one row per partner
-  faculty, however many of its units are listed; the landing picker dedupes).
+  faculty, however many of its units are listed; the landing picker reads the view).
 - **The `faculty_degrees` view** reads `degrees`, `mtm_degrees__institutions` and
   `institutions`: a migration that changes the type of, or drops, a column it uses must drop and
   recreate the view.
@@ -97,8 +97,13 @@ Rules:
 
 - Backfill and refresh: the workspace's `scrapers/loaders/institutions/gen_sql.py`, from the
   SIMGES sweep (`simges_sweep.py institutions`, then the course sweep). It writes the registry,
-  `institutions.faculty_id`, the `simges` registrations and the partner rows, and stops on
-  "Merges needed".
+  `institutions.faculty_id`, the `simges` registrations and the partner rows. On duplicate
+  registrations it still writes everything except the duplicates, lists them under "Merges needed"
+  in `report.md` and exits 2: merge first, then rerun. It is not a full refresh: it never clears
+  an `institutions.faculty_id` that `units.json` stopped mapping, and leaves the `simges` partner
+  rows of a registration that dropped out of the sweep (fix those by hand). Units that stand for
+  several of our faculties (`--group-faculties`, ISCTE) get no `faculty_id`, so as a partner they
+  show as off-site schools.
 - Checks in the workspace's `sql/checks/`: 613 (a partner faculty has its own copy of a joint
   degree: merge them), 614 (a joint degree's slug is taken at a partner, by the partner's own
   degree or another joint degree), 615 (a degree with no SIMGES registration). A registration
