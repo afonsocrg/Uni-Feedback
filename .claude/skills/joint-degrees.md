@@ -88,8 +88,10 @@ Rules:
   root's `HreflangLinks` reads it from the last route match. The sitemap lists only the
   primary's URL.
 - The note under the header (`JointDegreeNote`): "Curso em associação com ..." / "Joint degree
-  with ...", every school except the current one. On the site: a link to its page for the
-  degree. Off the site: name and university, linking to its website (else its SIMGES page).
+  with ...", every school except the current one. On the site: a link to its faculty page
+  (not its page for the degree, which shows the same courses and reviews), with the faculty's logo (when it has one) inside the link, text-high (`SchoolLogo`
+  `size="xs" decorative`). Off the site: name and university, linking to its website (else its
+  SIMGES page), no logo. Each comma sits in its school's span so a wrap never starts a line with it.
 - Old slugs under a partner redirect to the partner's URL (`findDegreeSlugRedirect`).
 - Analytics: `joint_degree_school_clicked`, `degree_page_viewed{isJointDegree, isPartnerView}`
   (skill `observability`).

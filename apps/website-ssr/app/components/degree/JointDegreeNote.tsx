@@ -5,13 +5,16 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang } from '~/hooks'
 import { analytics } from '~/utils/analytics'
-import { getDegreePath } from '~/utils/i18n-routes'
+import { getFacultyPath } from '~/utils/i18n-routes'
+import { SchoolLogo } from '../common/SchoolLogo'
 
 /**
  * "Curso em associação com ...": a joint degree's other schools, under the
  * degree's header (skill `joint-degrees`). A school on the site links to its
- * page for this degree; one we don't cover is its name, linking out to its own
- * site (else its registry page). The school whose page this is is left out.
+ * faculty page (its page for this degree shows the same courses and reviews,
+ * so it gives the reader nothing new); one we don't cover is its name,
+ * linking out to its own site (else its registry page). The school whose page this is is left out.
+ * A school on the site with a logo shows it, text-high, inside its link.
  * Renders nothing for a degree taught by one school.
  */
 export function JointDegreeNote({
@@ -53,17 +56,26 @@ export function JointDegreeNote({
   }
 
   const items = others.map((school) => {
-    if (school.faculty?.slug && degreeSlug) {
+    if (school.faculty?.slug) {
       return (
         <Link
           key={`f${school.faculty.id}`}
-          to={getDegreePath(lang, school.faculty.slug, degreeSlug)}
+          to={getFacultyPath(lang, school.faculty.slug)}
           title={
             (lang === 'en' && school.faculty.nameEn) || school.faculty.name
           }
-          className="font-medium text-primaryBlue hover:underline"
+          className="inline-flex items-center gap-1 font-medium text-primaryBlue hover:underline"
           onClick={() => track(school, false)}
         >
+          {school.faculty.logo && (
+            <SchoolLogo
+              logo={school.faculty.logo}
+              name={school.faculty.name}
+              shortName={school.faculty.shortName}
+              size="xs"
+              decorative
+            />
+          )}
           {label(school)}
         </Link>
       )
@@ -96,8 +108,11 @@ export function JointDegreeNote({
       <span>{t('degree_page.joint.with')}</span>
       {items.map((item, i) => (
         <Fragment key={i}>
-          {item}
-          {i < items.length - 2 && <span className="-ml-1.5">,</span>}
+          {/* The comma stays on its school's line when the note wraps */}
+          <span className="inline-flex items-center">
+            {item}
+            {i < items.length - 2 && ','}
+          </span>
           {i === items.length - 2 && <span>{t('degree_page.joint.and')}</span>}
         </Fragment>
       ))}
