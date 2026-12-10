@@ -499,6 +499,9 @@ export const analytics = {
       courseId: number
       errorType: 'validation' | 'api_error' | 'network'
       errorMessage?: string
+      /** The signed-in student's email domain: a rejected domain ("Email
+       *  must end with ...") shows who the course's whitelist turned away */
+      emailDomain?: string
     }) => trackEvent('feedback_submission_failed', props),
 
     /**
@@ -684,9 +687,16 @@ export const analytics = {
      *
      * High signal and otherwise invisible: it is demand from someone we cannot
      * serve, and the domain says which institution to look at next.
+     *
+     * From a course's feedback form the list is that course's (every school
+     * that teaches its degree), so `courseId` is set: a domain of a school we
+     * DO cover, rejected there, may be a joint degree missing a partner.
      */
-    unsupportedDomain: (props: { emailDomain: string; trigger?: string }) =>
-      trackEvent('auth_unsupported_domain_entered', props),
+    unsupportedDomain: (props: {
+      emailDomain: string
+      trigger?: string
+      courseId?: number
+    }) => trackEvent('auth_unsupported_domain_entered', props),
 
     /**
      * They closed the dialog without signing in.

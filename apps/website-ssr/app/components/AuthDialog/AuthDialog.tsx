@@ -56,6 +56,8 @@ export interface AuthDialogProps {
    * which meant any other caller was silently misattributed.
    */
   trigger?: string
+  /** The course this sign-in is for, carried on the unsupported-domain event */
+  courseId?: number
   noUniversityEmail?: {
     label: string
     onClick: () => void
@@ -87,6 +89,7 @@ export function AuthDialog({
   successTitle,
   successDescription,
   trigger = 'feedback_submission',
+  courseId,
   noUniversityEmail
 }: AuthDialogProps) {
   const [modalState, setModalState] = useState<ModalState>({
@@ -230,6 +233,7 @@ export function AuthDialog({
             description={description}
             noUniversityEmail={noUniversityEmail}
             trigger={trigger}
+            courseId={courseId}
           />
         )}
 

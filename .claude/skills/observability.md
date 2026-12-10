@@ -153,6 +153,15 @@ in-form field steps → `feedback_form_submit_clicked` → `feedback_submitted` 
 `feedback_submission_failed` / `duplicate_feedback_shown` →
 `feedback_success_viewed`.
 
+**Who the email whitelist turns away.** A course accepts the email domains of every
+school that teaches its degree (skill `joint-degrees`). Rejections land in two events:
+`auth_unsupported_domain_entered{emailDomain, courseId}` (`trigger` =
+`feedback_submission`: signed out, in the sign-in popup) and
+`feedback_submission_failed{courseId, emailDomain}` with `errorMessage` "Email must end
+with ..." (signed in, refused by the API). A domain of a school we cover, rejected on a
+course, may be a joint degree missing a partner row: the workspace's
+`sql/checks/feedback_rejected_domains.sql` sorts them.
+
 The in-form steps, in order, on the course-specific form
 (`CourseSpecificFeedbackForm`): `feedback_form_school_year_selected` →
 `feedback_form_ratings_entered` (fires once, when both the star rating and the

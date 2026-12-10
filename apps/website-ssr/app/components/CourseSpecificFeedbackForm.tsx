@@ -502,7 +502,8 @@ export function CourseSpecificFeedbackForm({
                     />
                   ),
                   successDescription: t('form.auth_success_desc'),
-                  trigger: 'feedback_submission'
+                  trigger: 'feedback_submission',
+                  courseId: currentCourse.id
                 }}
               >
                 {isSubmitting ? (

@@ -45,6 +45,8 @@ export interface InputStageProps {
   }
   /** Where this sign-in was asked for, carried on the auth events. */
   trigger?: string
+  /** The course this sign-in is for, if any. */
+  courseId?: number
 }
 export function InputStage({
   form,
@@ -55,7 +57,8 @@ export function InputStage({
   title,
   description,
   noUniversityEmail,
-  trigger
+  trigger,
+  courseId
 }: InputStageProps) {
   // Same `auth.*` keys the login page uses: these are the same strings shown in
   // the same flow, so they should not drift apart in two places.
@@ -95,7 +98,7 @@ export function InputStage({
     const domain = value.split('@')[1]?.toLowerCase()
     if (!domain || reportedDomains.current.has(domain)) return
     reportedDomains.current.add(domain)
-    analytics.auth.unsupportedDomain({ emailDomain: domain, trigger })
+    analytics.auth.unsupportedDomain({ emailDomain: domain, trigger, courseId })
   }
 
   // Format allowed suffixes for display

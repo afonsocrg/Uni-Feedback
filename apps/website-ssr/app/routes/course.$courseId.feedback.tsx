@@ -258,7 +258,8 @@ export default function CourseSpecificFeedbackPage({
         analytics.feedback.failed({
           courseId: values.courseId,
           errorType: error.status === 400 ? 'validation' : 'api_error',
-          errorMessage: error.message
+          errorMessage: error.message,
+          emailDomain: user?.email.split('@')[1]?.toLowerCase()
         })
 
         toast.error(error.message)

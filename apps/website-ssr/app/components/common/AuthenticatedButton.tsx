@@ -15,6 +15,7 @@ interface AuthenticatedButtonProps extends ButtonProps {
     | 'successTitle'
     | 'successDescription'
     | 'trigger'
+    | 'courseId'
   >
   /**
    * Runs before the auth dialog opens. Return false to keep it closed, e.g. so
