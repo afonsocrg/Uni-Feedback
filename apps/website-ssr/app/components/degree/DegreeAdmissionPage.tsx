@@ -1,3 +1,4 @@
+import type { DegreeSchool } from '@uni-feedback/db'
 import type { Degree, Faculty } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { useEffect, useState } from 'react'
@@ -49,7 +50,8 @@ export function DegreeAdmissionPage({
   university,
   extras,
   data,
-  faq
+  faq,
+  schools = []
 }: {
   faculty: Faculty
   /** Whose Candidaturas page the shared routes link to (the primary's) */
@@ -59,6 +61,8 @@ export function DegreeAdmissionPage({
   extras: DegreePageExtras
   data: DegreeAdmissionPageData
   faq: FaqItem[]
+  /** Every school teaching the degree: the joint note under the H1 */
+  schools?: DegreeSchool[]
 }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
@@ -140,6 +144,7 @@ export function DegreeAdmissionPage({
       title={t('degree_subpages.admission.h1', { name: degree.name })}
       sections={sections}
       reportSurface="degree_admission_page"
+      schools={schools}
     >
       <SectionShell
         id="resumo"

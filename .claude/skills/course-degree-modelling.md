@@ -29,7 +29,7 @@ IMS students say; those show their `name` as is.
 
 **A degree has one primary faculty**, `degrees.faculty_id`, which owns its data (terms,
 slug, canonical URL). A degree taught with other schools (a joint degree, "curso em
-associação") lists them as partners in `mtm_degrees__institutions`, and is shown under every
+associação") lists them as partners in `mtm_degrees__partner_units`, and is shown under every
 partner that is on the site. Student-facing "degrees of faculty X" reads go through
 `degreeTaughtAt` / `facultyDegrees`, never `degrees.faculty_id` alone. See the
 `joint-degrees` skill.

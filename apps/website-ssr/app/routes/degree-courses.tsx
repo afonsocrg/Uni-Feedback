@@ -129,13 +129,19 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, primaryFaculty, degree, university, canonicalPath } =
-    await findDegreeBySlugs(
-      request,
-      params.facultySlug,
-      params.degreeSlug,
-      getDegreeCoursesPath
-    )
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    canonicalPath,
+    schools
+  } = await findDegreeBySlugs(
+    request,
+    params.facultySlug,
+    params.degreeSlug,
+    getDegreeCoursesPath
+  )
 
   const lang = detectLang(new URL(request.url).pathname)
   const [courses, academicTerms, courseGroups, plan] = await Promise.all([
@@ -161,6 +167,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     degree,
     university,
     canonicalPath,
+    schools,
     courses,
     academicTerms,
     courseGroups,
@@ -189,6 +196,7 @@ export default function DegreeCoursesPage({
 
   return (
     <DegreeCoursesPageContent
+      schools={loaderData.schools}
       faculty={faculty}
       degree={degree}
       university={loaderData.university}

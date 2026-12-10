@@ -83,7 +83,7 @@ export function JointDegreeNote({
     if (school.externalUrl) {
       return (
         <a
-          key={`x${school.institutionId}`}
+          key={`x${school.simgesUnitId}`}
           href={school.externalUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -96,7 +96,7 @@ export function JointDegreeNote({
         </a>
       )
     }
-    return <span key={`n${school.institutionId}`}>{label(school)}</span>
+    return <span key={`n${school.simgesUnitId}`}>{label(school)}</span>
   })
 
   return (

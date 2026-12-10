@@ -112,7 +112,7 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                   {degree.partners.map((partner) =>
                     partner.facultyId !== null ? (
                       <Badge
-                        key={partner.institutionId}
+                        key={partner.simgesUnitId}
                         variant={
                           partner.facultyId === degree.facultyId
                             ? 'destructive'
@@ -132,7 +132,7 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
                       </Badge>
                     ) : (
                       <Badge
-                        key={partner.institutionId}
+                        key={partner.simgesUnitId}
                         variant="outline"
                         title={`${partner.simgesKey} (${partner.source})`}
                       >

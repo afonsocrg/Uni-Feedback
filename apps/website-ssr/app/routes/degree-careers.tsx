@@ -95,13 +95,19 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, primaryFaculty, degree, university, canonicalPath } =
-    await findDegreeBySlugs(
-      request,
-      params.facultySlug,
-      params.degreeSlug,
-      getDegreeCareersPath
-    )
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    canonicalPath,
+    schools
+  } = await findDegreeBySlugs(
+    request,
+    params.facultySlug,
+    params.degreeSlug,
+    getDegreeCareersPath
+  )
   if (!hasCareersPage(degree.type)) {
     throw new Response('Not found', { status: 404 })
   }
@@ -134,6 +140,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     degree,
     university,
     canonicalPath,
+    schools,
     extras,
     data,
     hasAbout: Boolean(about),
@@ -147,6 +154,7 @@ export default function DegreeSaidasPage({ loaderData }: Route.ComponentProps) {
   const lang = useLang()
   return (
     <DegreeCareersPage
+      schools={loaderData.schools}
       faculty={faculty}
       degree={degree}
       university={loaderData.university}

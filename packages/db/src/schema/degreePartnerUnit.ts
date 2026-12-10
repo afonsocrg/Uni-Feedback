@@ -11,24 +11,31 @@ import {
   timestamp
 } from 'drizzle-orm/pg-core'
 import { degrees } from './degree'
-import { institutions } from './institution'
+import { faculties } from './faculty'
+import { simgesUnits } from './simgesUnit'
 
 /**
  * A degree's PARTNER schools: the other units its SIMGES registration names as
  * teaching it (migration 0069). The primary school is `degrees.facultyId` and is
- * never a row here. A partner with a faculty on the site (`institutions.facultyId`)
+ * never a row here. A partner with a faculty on the site (`simges_units.facultyId`)
  * shows the degree under that faculty too; one with none is shown by name.
  * See the `joint-degrees` skill.
  */
-export const degreesInstitutions = pgTable(
-  'mtm_degrees__institutions',
+export const degreesPartnerUnits = pgTable(
+  'mtm_degrees__partner_units',
   {
     degreeId: integer('degree_id')
       .notNull()
       .references(() => degrees.id, { onDelete: 'cascade' }),
-    institutionId: integer('institution_id')
+    simgesUnitId: integer('simges_unit_id')
       .notNull()
-      .references(() => institutions.id, { onDelete: 'cascade' }),
+      .references(() => simgesUnits.id, { onDelete: 'cascade' }),
+    // Which of our faculties this partner is, when the unit stands for several
+    // (ISCTE's `ies/112`); NULL: the unit's own `facultyId`. Read the two
+    // through `partnerFacultyId`
+    facultyId: integer('faculty_id').references(() => faculties.id, {
+      onDelete: 'cascade'
+    }),
     // `simges`: from the registration; `manual`: added by hand
     source: text('source')
       .$type<'simges' | 'manual'>()
@@ -40,18 +47,26 @@ export const degreesInstitutions = pgTable(
   },
   (t) => [
     primaryKey({
-      name: 'mtm_degrees__institutions_pk',
-      columns: [t.degreeId, t.institutionId]
+      name: 'mtm_degrees__partner_units_pk',
+      columns: [t.degreeId, t.simgesUnitId]
     }),
-    index('mtm_degrees__institutions_institution_id_idx').on(t.institutionId),
+    index('mtm_degrees__partner_units_simges_unit_id_idx').on(t.simgesUnitId),
     check(
-      'mtm_degrees__institutions_source_check',
+      'mtm_degrees__partner_units_source_check',
       sql`${t.source} IN ('simges', 'manual')`
     )
   ]
 )
 
-export type DegreeInstitution = typeof degreesInstitutions.$inferSelect
+export type DegreePartnerUnit = typeof degreesPartnerUnits.$inferSelect
+
+/**
+ * The faculty a partner row stands for: its own `faculty_id` (a unit standing
+ * for several of ours), else its unit's. Same rule as the view below.
+ */
+export const partnerFacultyId = sql<
+  number | null
+>`coalesce(${degreesPartnerUnits.facultyId}, ${simgesUnits.facultyId})`
 
 /**
  * Every (faculty, degree) pair where the faculty teaches the degree: the

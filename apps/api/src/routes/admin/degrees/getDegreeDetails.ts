@@ -5,9 +5,10 @@ import {
   courseOfferings,
   courses,
   degrees,
-  degreesInstitutions,
+  degreesPartnerUnits,
   faculties,
-  institutions
+  partnerFacultyId,
+  simgesUnits
 } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
 import { asc, eq, sql } from 'drizzle-orm'
@@ -26,7 +27,7 @@ const AdminDegreeDetailSchema = z.object({
   /** Partner schools of a joint degree (migration 0069), read only */
   partners: z.array(
     z.object({
-      institutionId: z.number(),
+      simgesUnitId: z.number(),
       facultyId: z.number().nullable(),
       name: z.string(),
       shortName: z.string().nullable(),
@@ -141,24 +142,24 @@ export class GetDegreeDetails extends OpenAPIRoute {
     // units: those are bad data, and this is where someone would spot them
     const partnerRows = await database()
       .select({
-        institutionId: institutions.id,
-        facultyId: institutions.facultyId,
-        name: institutions.name,
+        simgesUnitId: simgesUnits.id,
+        facultyId: partnerFacultyId,
+        name: simgesUnits.name,
         shortName: faculties.shortName,
-        universityName: institutions.universityName,
-        url: institutions.url,
-        sourceUrl: institutions.sourceUrl,
-        simgesKey: institutions.simgesKey,
-        source: degreesInstitutions.source
+        universityName: simgesUnits.universityName,
+        url: simgesUnits.url,
+        sourceUrl: simgesUnits.sourceUrl,
+        simgesKey: simgesUnits.simgesKey,
+        source: degreesPartnerUnits.source
       })
-      .from(degreesInstitutions)
+      .from(degreesPartnerUnits)
       .innerJoin(
-        institutions,
-        eq(institutions.id, degreesInstitutions.institutionId)
+        simgesUnits,
+        eq(simgesUnits.id, degreesPartnerUnits.simgesUnitId)
       )
-      .leftJoin(faculties, eq(faculties.id, institutions.facultyId))
-      .where(eq(degreesInstitutions.degreeId, id))
-      .orderBy(asc(institutions.name))
+      .leftJoin(faculties, eq(faculties.id, partnerFacultyId))
+      .where(eq(degreesPartnerUnits.degreeId, id))
+      .orderBy(asc(simgesUnits.name))
     const partners = partnerRows.map(({ url, sourceUrl, ...row }) => ({
       ...row,
       externalUrl: row.facultyId === null ? (url ?? sourceUrl) : null

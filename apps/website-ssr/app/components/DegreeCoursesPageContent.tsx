@@ -1,3 +1,4 @@
+import type { DegreeSchool } from '@uni-feedback/db'
 import type { Degree, Faculty } from '@uni-feedback/db/schema'
 import { isDiscontinued } from '@uni-feedback/utils'
 import { ArrowLeft } from 'lucide-react'
@@ -15,6 +16,7 @@ import type {
   CourseGroupWithIds
 } from './course/courseSections'
 import type { CourseWithFeedback } from './course/types'
+import { JointDegreeNote } from './degree/JointDegreeNote'
 import { DegreeCoursesBrowser } from './DegreeCoursesBrowser'
 
 /**
@@ -30,7 +32,8 @@ export function DegreeCoursesPageContent({
   academicTerms,
   courseGroups,
   plan,
-  planCourses
+  planCourses,
+  schools = []
 }: {
   faculty: Faculty
   degree: Degree
@@ -42,6 +45,8 @@ export function DegreeCoursesPageContent({
   plan: DegreePlanData | null
   /** Courses the plan names that belong to other degrees, with their ratings */
   planCourses: CourseWithFeedback[]
+  /** Every school teaching the degree: the joint note under the title */
+  schools?: DegreeSchool[]
 }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
@@ -88,6 +93,12 @@ export function DegreeCoursesPageContent({
                   {t('courses_page.back', { acronym: degree.acronym })}
                 </Link>
               )}
+              <JointDegreeNote
+                schools={schools}
+                currentFacultyId={faculty.id}
+                degreeSlug={degree.slug}
+                facultySlug={faculty.slug}
+              />
             </header>
 
             <DegreeCoursesBrowser

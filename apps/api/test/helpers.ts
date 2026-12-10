@@ -3,12 +3,12 @@ import {
   courses,
   courseStats,
   degrees,
-  degreesInstitutions,
+  degreesPartnerUnits,
   degreeStats,
   emailPreferences,
   faculties,
   feedbackFull,
-  institutions,
+  simgesUnits,
   users
 } from '@uni-feedback/db/schema'
 import { randomBytes } from 'crypto'
@@ -61,15 +61,15 @@ export async function createDegree(
 }
 
 /**
- * Create an institution (a SIMGES teaching unit) for testing; pass `facultyId`
+ * Create a SIMGES teaching unit for testing; pass `facultyId`
  * when the unit is one of our faculties (migration 0069)
  */
-export async function createInstitution(
-  data: Partial<typeof institutions.$inferInsert> & { simgesKey: string }
+export async function createSimgesUnit(
+  data: Partial<typeof simgesUnits.$inferInsert> & { simgesKey: string }
 ) {
   const db = getTestDb()
-  const [institution] = await db
-    .insert(institutions)
+  const [unit] = await db
+    .insert(simgesUnits)
     .values({
       ...data,
       name: data.name ?? `Unit ${data.simgesKey}`,
@@ -78,16 +78,22 @@ export async function createInstitution(
         `https://www.dges.gov.pt/guias/detalhes_${data.simgesKey}`
     })
     .returning()
-  return institution
+  return unit
 }
 
-/** Make a degree joint: `institutionId` becomes one of its partner schools */
+/**
+ * Make a degree joint: `simgesUnitId` becomes one of its partner schools.
+ * `facultyId`: which of our faculties it is, for a unit that stands for several
+ */
 export async function addDegreePartner(
   degreeId: number,
-  institutionId: number
+  simgesUnitId: number,
+  facultyId?: number
 ) {
   const db = getTestDb()
-  await db.insert(degreesInstitutions).values({ degreeId, institutionId })
+  await db
+    .insert(degreesPartnerUnits)
+    .values({ degreeId, simgesUnitId, facultyId })
 }
 
 /**

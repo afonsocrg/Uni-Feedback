@@ -1,6 +1,6 @@
 ---
 name: Joint Degrees
-description: How a degree taught by several schools (a joint degree, "curso em associação", "em associação com") is modelled and shown. The institutions registry (SIMGES units), institutions.faculty_id, mtm_degrees__institutions partner rows, degreeTaughtAt / degreeAliasTaughtAt / facultyDegrees / getDegreeSchools / findDegreeTaughtAt, partner-context degree pages with a canonical to the primary, and counting distinct degrees in totals. Use when writing any "degrees of faculty X" or "courses of faculty X" query, adding a faculty whose degrees might already exist under another faculty, merging two degree rows that are one registration, or touching the degree page's joint note.
+description: How a degree taught by several schools (a joint degree, "curso em associação", "em associação com") is modelled and shown. The simges_units registry (SIMGES teaching units), simges_units.faculty_id, mtm_degrees__partner_units partner rows, degreeTaughtAt / degreeAliasTaughtAt / facultyDegrees / getDegreeSchools / findDegreeTaughtAt, partner-context degree pages with a canonical to the primary, and counting distinct degrees in totals. Use when writing any "degrees of faculty X" or "courses of faculty X" query, adding a faculty whose degrees might already exist under another faculty, merging two degree rows that are one registration, or touching the degree page's joint note.
 user-invocable: false
 ---
 
@@ -16,15 +16,18 @@ longer explainer live in the private workspace (`prds/joint_degrees.md`, `docs/d
   never used for identity.
 - **One primary faculty**: `degrees.faculty_id`. It owns the slug, terms, canonical URL and
   everything loaders already read from it. It is never duplicated in the partner table.
-- **Partners**: `mtm_degrees__institutions (degree_id, institution_id, source)`. `source` is
+- **Partners**: `mtm_degrees__partner_units (degree_id, simges_unit_id, faculty_id, source)`. `source` is
   `simges` (backfilled from the course page's teaching units; the loader replaces these) or
-  `manual` (kept).
-- **`institutions`** (despite the name, SIMGES's organic units; `university_name` holds the
+  `manual` (kept). `faculty_id` is set only for a unit that stands for several of our faculties
+  (ISCTE's `ies/112`: one SIMGES unit, four of our schools): it says which school teaches this
+  degree. A partner's faculty is always `coalesce(m.faculty_id, u.faculty_id)`
+  (`partnerFacultyId` in Drizzle); every read and the `faculty_degrees` view use that rule.
+- **`simges_units`** (SIMGES's organic units; `university_name` holds the
   institution, the IES): every SIMGES teaching unit (`simges_key` `uo/N`, or `ies/N` for a school
   with no units), with name, university name, website and its SIMGES page. Not a faculty:
   most are not on the site, and we never add stub `faculties` rows for them.
-- **`institutions.faculty_id`** links a unit to the faculty it is (many units to one faculty:
-  IST is `uo/234` and `uo/235`). A partner whose institution has a `faculty_id` is "on the
+- **`simges_units.faculty_id`** links a unit to the faculty it is (many units to one faculty:
+  IST is `uo/234` and `uo/235`). A partner with a faculty (its row's or its unit's) is "on the
   site".
 
 ## Reading it
@@ -54,8 +57,8 @@ Rules:
   (`gen_sql.py`) guarantees it, so reads that list (faculty, degree) pairs dedupe anyway
   (the `faculty_degrees` view leaves out the primary's own units and has one row per partner
   faculty, however many of its units are listed; the landing picker reads the view).
-- **The `faculty_degrees` view** reads `degrees`, `mtm_degrees__institutions` and
-  `institutions`: a migration that changes the type of, or drops, a column it uses must drop and
+- **The `faculty_degrees` view** reads `degrees`, `mtm_degrees__partner_units` and
+  `simges_units`: a migration that changes the type of, or drops, a column it uses must drop and
   recreate the view.
 - **A partner's own degree with the same slug wins** at `/<partner>/<slug>`, and the note's link
   for that partner then opens the other degree. Check 614 flags it. A joint degree's current slug
@@ -71,9 +74,9 @@ Rules:
   (`facultySlugs`), so filtering by a partner shows that same row, figures included.
 - **A degree with no primary (`faculty_id` NULL) has no partners anywhere**: the view,
   `degreeTaughtAt` and `getDegreeSchools` all drop its partner rows (nothing to anchor them to).
-- **The generator never deletes `institutions` rows** (upsert by `simges_key`) and only deletes
+- **The generator never deletes `simges_units` rows** (upsert by `simges_key`) and only deletes
   `source = 'simges'` partner rows, so `manual` rows survive a registry refresh; the cascade from
-  `institutions` only fires on a hand-run delete. `url`/`source_url` must be http(s) (a CHECK):
+  `simges_units` only fires on a hand-run delete. `url`/`source_url` must be http(s) (a CHECK):
   `gen_sql.py` adds a missing scheme and drops anything else.
 - **Campuses:** a faculty hub tile shows only that faculty's campuses for a joint degree (the tile
   is about the faculty); the degree page itself, under any faculty, lists every campus.
@@ -100,13 +103,15 @@ Rules:
 
 - Backfill and refresh: the workspace's `scrapers/loaders/institutions/gen_sql.py`, from the
   SIMGES sweep (`simges_sweep.py institutions`, then the course sweep). It writes the registry,
-  `institutions.faculty_id`, the `simges` registrations and the partner rows. On duplicate
+  `simges_units.faculty_id`, the `simges` registrations and the partner rows. On duplicate
   registrations it still writes everything except the duplicates, lists them under "Merges needed"
   in `report.md` and exits 2: merge first, then rerun. It is not a full refresh: it never clears
-  an `institutions.faculty_id` that `units.json` stopped mapping, and leaves the `simges` partner
+  an `simges_units.faculty_id` that `units.json` stopped mapping, and leaves the `simges` partner
   rows of a registration that dropped out of the sweep (fix those by hand). Units that stand for
-  several of our faculties (`--group-faculties`, ISCTE) get no `faculty_id`, so as a partner they
-  show as off-site schools.
+  several of our faculties (`--group-faculties`, ISCTE) get no `faculty_id` (except a page marked with
+  `"faculty"` in `units.json`: Sintra's `uo/380`), so their partner rows need the school set by hand
+  (`faculty_id` on the row), else they show as off-site schools. An ISCTE degree taught by two ISCTE
+  schools has the second as a `manual` row on `ies/112` with its `faculty_id`.
 - Checks in the workspace's `sql/checks/`: 613 (a partner faculty has its own copy of a joint
   degree: merge them), 614 (a joint degree's slug is taken at a partner, by the partner's own
   degree or another joint degree), 615 (a degree with no SIMGES registration). A registration

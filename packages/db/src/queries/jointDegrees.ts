@@ -2,18 +2,20 @@ import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { database } from '../context'
 import {
   degrees,
-  degreesInstitutions,
+  degreesPartnerUnits,
   faculties,
   facultyDegreesView,
-  institutions,
+  partnerFacultyId,
+  simgesUnits,
   universities
 } from '../schema'
 
 /**
  * Joint degrees (migration 0069, skill `joint-degrees`): a degree is taught at
  * its primary faculty (`degrees.faculty_id`) and at every PARTNER school in
- * `mtm_degrees__institutions`. A partner is on the site when its institution is
- * one of our faculties (`institutions.faculty_id`). Every student-facing "degrees of
+ * `mtm_degrees__partner_units`. A partner is on the site when its unit is
+ * one of our faculties (`simges_units.faculty_id`, or the row's own `faculty_id`
+ * for a unit that stands for several, ISCTE's). Every student-facing "degrees of
  * faculty X" read goes through {@link degreeTaughtAt}, never through
  * `degrees.faculty_id` alone.
  */
@@ -31,10 +33,11 @@ export function degreeTaughtAt(
   // Same rule as the faculty_degrees view's partner branch (keep them in step);
   // aliases prefixed so a caller's raw SQL can't bind to them by accident
   return sql`(${degreeFacultyId} = ${facultyId} OR EXISTS (
-    SELECT 1 FROM ${degreesInstitutions} jd_m
-    JOIN ${institutions} jd_i ON jd_i.id = jd_m.institution_id
-    WHERE jd_m.degree_id = ${degreeId} AND jd_i.faculty_id = ${facultyId}
-      AND jd_i.faculty_id <> ${degreeFacultyId}
+    SELECT 1 FROM ${degreesPartnerUnits} jd_m
+    JOIN ${simgesUnits} jd_i ON jd_i.id = jd_m.simges_unit_id
+    WHERE jd_m.degree_id = ${degreeId}
+      AND coalesce(jd_m.faculty_id, jd_i.faculty_id) = ${facultyId}
+      AND coalesce(jd_m.faculty_id, jd_i.faculty_id) <> ${degreeFacultyId}
   ))`
 }
 
@@ -65,8 +68,8 @@ export interface DegreeSchool {
     shortName: string
     logo: string | null
   } | null
-  /** The partner's `institutions.id`; null for the primary */
-  institutionId: number | null
+  /** The partner's `simges_units.id`; null for the primary */
+  simgesUnitId: number | null
   /** The registry's name for the school (used when `faculty` is null). */
   name: string
   universityName: string | null
@@ -90,12 +93,12 @@ export async function getDegreeSchools(
 
   const partners = await db
     .select({
-      degreeId: degreesInstitutions.degreeId,
-      institutionId: institutions.id,
-      institutionName: institutions.name,
-      universityName: institutions.universityName,
-      url: institutions.url,
-      sourceUrl: institutions.sourceUrl,
+      degreeId: degreesPartnerUnits.degreeId,
+      simgesUnitId: simgesUnits.id,
+      unitName: simgesUnits.name,
+      universityName: simgesUnits.universityName,
+      url: simgesUnits.url,
+      sourceUrl: simgesUnits.sourceUrl,
       facultyId: faculties.id,
       facultySlug: faculties.slug,
       facultyName: faculties.name,
@@ -103,13 +106,13 @@ export async function getDegreeSchools(
       facultyShortName: faculties.shortName,
       facultyLogo: faculties.logo
     })
-    .from(degreesInstitutions)
+    .from(degreesPartnerUnits)
     .innerJoin(
-      institutions,
-      eq(institutions.id, degreesInstitutions.institutionId)
+      simgesUnits,
+      eq(simgesUnits.id, degreesPartnerUnits.simgesUnitId)
     )
-    .leftJoin(faculties, eq(faculties.id, institutions.facultyId))
-    .where(inArray(degreesInstitutions.degreeId, degreeIds))
+    .leftJoin(faculties, eq(faculties.id, partnerFacultyId))
+    .where(inArray(degreesPartnerUnits.degreeId, degreeIds))
   if (partners.length === 0) return out
 
   const jointIds = [...new Set(partners.map((p) => p.degreeId))]
@@ -140,7 +143,7 @@ export async function getDegreeSchools(
           shortName: p.facultyShortName,
           logo: p.facultyLogo
         },
-        institutionId: null,
+        simgesUnitId: null,
         name: p.facultyName,
         universityName: p.universityName,
         externalUrl: null,
@@ -151,7 +154,7 @@ export async function getDegreeSchools(
   // On the site first, by the short name the note shows; then the rest, by
   // registry name
   const shown = (p: (typeof partners)[number]) =>
-    p.facultyShortName ?? p.institutionName
+    p.facultyShortName ?? p.unitName
   const sorted = [...partners].sort(
     (a, b) =>
       Number(a.facultyId === null) - Number(b.facultyId === null) ||
@@ -174,8 +177,8 @@ export async function getDegreeSchools(
               shortName: p.facultyShortName as string,
               logo: p.facultyLogo
             },
-      institutionId: p.institutionId,
-      name: p.institutionName,
+      simgesUnitId: p.simgesUnitId,
+      name: p.unitName,
       universityName: p.universityName,
       externalUrl: p.facultyId === null ? (p.url ?? p.sourceUrl) : null,
       isPrimary: false

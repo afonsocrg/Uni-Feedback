@@ -1,3 +1,4 @@
+import type { DegreeSchool } from '@uni-feedback/db'
 import type { Degree, Faculty } from '@uni-feedback/db/schema'
 import { ArrowLeft } from 'lucide-react'
 import type { ReactNode } from 'react'
@@ -11,6 +12,7 @@ import { Breadcrumb } from '../common/Breadcrumb'
 import { PageHeading } from '../common/PageHeading'
 import { ReportErrorNote } from '../common/ReportErrorNote'
 import { DegreeTocSidebar } from './DegreeToc'
+import { JointDegreeNote } from './JointDegreeNote'
 import { useScrollSpy, type TocSection } from './scrollSpy'
 
 /**
@@ -21,6 +23,10 @@ import { useScrollSpy, type TocSection } from './scrollSpy'
  *
  * No back link under the H1 (removed 2026-10-30): the breadcrumb right above
  * already links to the degree, also on phones (it keeps the last two crumbs).
+ *
+ * A joint degree's note ("Curso em associação com ...") sits under the H1, as on
+ * the degree page: these pages show the primary's data under a partner's
+ * header, so they say the degree is joint too (Afonso, 2026-12-10).
  *
  * No tabs across the degree's pages (tried 2026-10-23): tabs read as views of
  * one page, and these are separate pages. The degree page is the hub; each of
@@ -35,6 +41,7 @@ export function DegreeSubpageShell({
   title,
   sections,
   reportSurface,
+  schools = [],
   children
 }: {
   faculty: Faculty
@@ -46,6 +53,8 @@ export function DegreeSubpageShell({
   title: string
   sections: TocSection<string>[]
   reportSurface: ErrorReportSurface
+  /** Every school teaching the degree (`findDegreeBySlugs`); the joint note */
+  schools?: DegreeSchool[]
   children: ReactNode
 }) {
   const { t } = useTranslation('browse')
@@ -81,6 +90,12 @@ export function DegreeSubpageShell({
                     : faculty.name
                 }
                 title={title}
+              />
+              <JointDegreeNote
+                schools={schools}
+                currentFacultyId={faculty.id}
+                degreeSlug={degree.slug}
+                facultySlug={faculty.slug}
               />
             </header>
 

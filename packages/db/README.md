@@ -9,9 +9,9 @@ Many degrees are registered "em associação": one degree, one set of courses, t
   `simges`), not its name or DGES course code. Two rows with the same registration are the same degree loaded
   twice: merge them.
 - **`degrees.faculty_id` is the primary school.** It owns the canonical URL, admissions, fees and the admin pages.
-- **`institutions`**: every SIMGES teaching unit in the country (`simges_key` like `uo/221`), with a website and
+- **`simges_units`**: every SIMGES teaching unit in the country (`simges_key` like `uo/221`), with a website and
   its SIMGES page. `faculty_id` is set when the unit is one of our faculties.
-- **`mtm_degrees__institutions`**: the degree's partner schools only, never the primary. `source` is `simges`
+- **`mtm_degrees__partner_units`**: the degree's partner schools only, never the primary. `source` is `simges`
   (generated, replaced on refresh) or `manual` (kept).
 - **View `faculty_degrees (faculty_id, degree_id, is_primary)`**: every faculty that teaches each degree, primary
   and partners on the site, already deduplicated.

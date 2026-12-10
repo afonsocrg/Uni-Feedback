@@ -113,13 +113,19 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, primaryFaculty, degree, university, canonicalPath } =
-    await findDegreeBySlugs(
-      request,
-      params.facultySlug,
-      params.degreeSlug,
-      getDegreeAdmissionPath
-    )
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    canonicalPath,
+    schools
+  } = await findDegreeBySlugs(
+    request,
+    params.facultySlug,
+    params.degreeSlug,
+    getDegreeAdmissionPath
+  )
   if (!hasAdmissionPage(degree.type)) {
     throw new Response('Not found', { status: 404 })
   }
@@ -137,6 +143,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     degree,
     university,
     canonicalPath,
+    schools,
     // Whose Candidaturas page carries the shared routes: the primary's (a
     // joint degree follows its primary's admission rules, skill joint-degrees)
     admissionsFaculty: {
@@ -155,6 +162,7 @@ export default function DegreeIngressoPage({
   const { faculty, degree, extras, data } = loaderData
   return (
     <DegreeAdmissionPage
+      schools={loaderData.schools}
       faculty={faculty}
       admissionsFaculty={loaderData.admissionsFaculty}
       degree={degree}

@@ -6,9 +6,9 @@ import {
 import {
   degreeSlugRedirects,
   degreeStats,
-  degreesInstitutions,
+  degreesPartnerUnits,
   facultyDegreesView,
-  institutions
+  simgesUnits
 } from '@uni-feedback/db/schema'
 import { eq } from 'drizzle-orm'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -19,7 +19,7 @@ import {
   createCourse,
   createDegree,
   createFaculty,
-  createInstitution,
+  createSimgesUnit,
   initDegreeStats
 } from '../../../test/helpers'
 import {
@@ -35,8 +35,8 @@ import { app } from '../router'
 /**
  * Joint degrees (migration 0069, skill `joint-degrees`): a degree has one
  * primary faculty (`degrees.faculty_id`) and partner schools in
- * `mtm_degrees__institutions`. A partner that is one of our faculties
- * (`institutions.faculty_id`) lists the degree as its own.
+ * `mtm_degrees__partner_units`. A partner that is one of our faculties
+ * (`simges_units.faculty_id`) lists the degree as its own.
  */
 describe('Joint degrees', () => {
   beforeEach(async () => {
@@ -78,17 +78,17 @@ describe('Joint degrees', () => {
       acronym: 'MICF',
       slug: 'micf'
     })
-    const fmulUnit = await createInstitution({
+    const fmulUnit = await createSimgesUnit({
       simgesKey: 'uo/223',
       name: 'Faculdade de Medicina da Universidade de Lisboa',
       facultyId: fmul.id
     })
-    const ffulUnit = await createInstitution({
+    const ffulUnit = await createSimgesUnit({
       simgesKey: 'uo/221',
       name: 'Faculdade de Farmácia da Universidade de Lisboa',
       facultyId: fful.id
     })
-    const fmh = await createInstitution({
+    const fmh = await createSimgesUnit({
       simgesKey: 'uo/226',
       name: 'Faculdade de Motricidade Humana',
       universityName: 'Universidade de Lisboa'
@@ -140,9 +140,9 @@ describe('Joint degrees', () => {
       await withTestDb(async () => {
         const { lcn, fmh } = await seed()
         await getTestDb()
-          .update(institutions)
+          .update(simgesUnits)
           .set({ url: 'https://www.fmh.ulisboa.pt' })
-          .where(eq(institutions.id, fmh.id))
+          .where(eq(simgesUnits.id, fmh.id))
         const schools = (await getDegreeSchools([lcn.id])).get(lcn.id) ?? []
         expect(schools.at(-1)?.externalUrl).toBe('https://www.fmh.ulisboa.pt')
       })
@@ -171,6 +171,53 @@ describe('Joint degrees', () => {
     })
   })
 
+  describe('a unit that stands for several of our faculties (ISCTE)', () => {
+    it("takes the partner's school from the row, not the unit", async () => {
+      await withTestDb(async () => {
+        const { lcn, fmul, fful } = await seed()
+        const espp = await createFaculty({ shortName: 'ESPP', slug: 'espp' })
+        await createFaculty({ shortName: 'IBS', slug: 'ibs' })
+        // One registry unit for every ISCTE school: no faculty of its own
+        const iscte = await createSimgesUnit({
+          simgesKey: 'ies/112',
+          name: 'ISCTE - Instituto Universitário de Lisboa'
+        })
+        await addDegreePartner(lcn.id, iscte.id, espp.id)
+
+        const schools = (await getDegreeSchools([lcn.id])).get(lcn.id) ?? []
+        expect(schools.map((s) => s.faculty?.shortName ?? s.name)).toEqual([
+          'FMUL',
+          'ESPP',
+          'FFUL',
+          'Faculdade de Motricidade Humana'
+        ])
+        expect(schools[1].externalUrl).toBeNull()
+        expect((await findDegreeTaughtAt(espp.id, 'lcn'))?.id).toBe(lcn.id)
+        const pairs = await getTestDb()
+          .select()
+          .from(facultyDegreesView)
+          .where(eq(facultyDegreesView.degreeId, lcn.id))
+        expect(pairs.map((p) => p.facultyId).sort()).toEqual(
+          [fmul.id, espp.id, fful.id].sort()
+        )
+      })
+    })
+
+    it('a row naming the primary itself adds nothing', async () => {
+      await withTestDb(async () => {
+        const { fmul } = await seed()
+        const solo = await createDegree(fmul.id, {
+          name: 'Mestrado em Nutrição Clínica',
+          acronym: 'MNC',
+          slug: 'mnc'
+        })
+        const iscte = await createSimgesUnit({ simgesKey: 'ies/112' })
+        await addDegreePartner(solo.id, iscte.id, fmul.id)
+        expect((await getDegreeSchools([solo.id])).has(solo.id)).toBe(false)
+      })
+    })
+  })
+
   describe('findDegreeTaughtAt', () => {
     it('finds a joint degree under a partner faculty', async () => {
       await withTestDb(async () => {
@@ -184,7 +231,7 @@ describe('Joint degrees', () => {
       await withTestDb(async () => {
         const { nms, nmsLcn, lcn } = await seed()
         // Make NMS a partner of FMUL's LCN too: its own LCN must still win
-        const nmsUnit = await createInstitution({
+        const nmsUnit = await createSimgesUnit({
           simgesKey: 'uo/999',
           facultyId: nms.id
         })
@@ -413,7 +460,7 @@ describe('Joint degrees', () => {
       await withTestDb(async () => {
         const { fful, fmul, fmulUnit, lcn } = await seed()
         // A second FFUL unit and a stray row on FMUL's own unit: no extra count
-        const ffulUnit2 = await createInstitution({
+        const ffulUnit2 = await createSimgesUnit({
           simgesKey: 'uo/9221',
           name: 'Farmácia (polo 2)',
           facultyId: fful.id
@@ -484,24 +531,24 @@ describe('Joint degrees', () => {
   })
 
   describe('migration 0069 constraints', () => {
-    it('institutions only take http(s) links', async () => {
+    it('SIMGES units only take http(s) links', async () => {
       await withTestDb(async () => {
         await expect(
-          createInstitution({
+          createSimgesUnit({
             simgesKey: 'uo/9001',
             name: 'Escola X',
             url: 'javascript:alert(1)'
           })
         ).rejects.toThrow()
         await expect(
-          createInstitution({
+          createSimgesUnit({
             simgesKey: 'uo/9002',
             name: 'Escola Y',
             url: 'www.escola-y.pt'
           })
         ).rejects.toThrow()
         await expect(
-          createInstitution({
+          createSimgesUnit({
             simgesKey: 'uo/9003',
             name: 'Escola Z',
             url: 'https://www.escola-z.pt'
@@ -514,7 +561,7 @@ describe('Joint degrees', () => {
       await withTestDb(async () => {
         const { lcn, fmul, fful, fmulUnit } = await seed()
         // FFUL a partner through a second unit, and a row on FMUL's own unit
-        const ffulUnit2 = await createInstitution({
+        const ffulUnit2 = await createSimgesUnit({
           simgesKey: 'uo/9221',
           facultyId: fful.id
         })
@@ -540,15 +587,15 @@ describe('Joint degrees', () => {
     it('rejects a SIMGES key that is not uo/N or ies/N', async () => {
       await withTestDb(async () => {
         await expect(
-          createInstitution({ simgesKey: 'cursos/123' })
+          createSimgesUnit({ simgesKey: 'cursos/123' })
         ).rejects.toThrow()
       })
     })
 
-    it('rejects a second institution with the same SIMGES key', async () => {
+    it('rejects a second unit with the same SIMGES key', async () => {
       await withTestDb(async () => {
-        await createInstitution({ simgesKey: 'uo/1' })
-        await expect(createInstitution({ simgesKey: 'uo/1' })).rejects.toThrow()
+        await createSimgesUnit({ simgesKey: 'uo/1' })
+        await expect(createSimgesUnit({ simgesKey: 'uo/1' })).rejects.toThrow()
       })
     })
 
@@ -559,7 +606,7 @@ describe('Joint degrees', () => {
         // A faculty with one empty degree, both safe to delete
         const other = await createFaculty({ shortName: 'OTH', slug: 'oth' })
         const otherDegree = await createDegree(other.id, { slug: 'tmp' })
-        const otherUnit = await createInstitution({
+        const otherUnit = await createSimgesUnit({
           simgesKey: 'uo/362',
           facultyId: other.id
         })
@@ -568,15 +615,15 @@ describe('Joint degrees', () => {
         await db.delete(degrees).where(eq(degrees.id, otherDegree.id))
         const left = await db
           .select()
-          .from(degreesInstitutions)
-          .where(eq(degreesInstitutions.institutionId, fmh.id))
+          .from(degreesPartnerUnits)
+          .where(eq(degreesPartnerUnits.simgesUnitId, fmh.id))
         expect(left.map((r) => r.degreeId)).toEqual([lcn.id])
 
         await db.delete(faculties).where(eq(faculties.id, other.id))
         const [unit] = await db
           .select()
-          .from(institutions)
-          .where(eq(institutions.id, otherUnit.id))
+          .from(simgesUnits)
+          .where(eq(simgesUnits.id, otherUnit.id))
         expect(unit.facultyId).toBeNull()
       })
     })
@@ -586,10 +633,10 @@ describe('Joint degrees', () => {
         const { lcn, fmulUnit } = await seed()
         await expect(
           getTestDb()
-            .insert(degreesInstitutions)
+            .insert(degreesPartnerUnits)
             .values({
               degreeId: lcn.id,
-              institutionId: fmulUnit.id,
+              simgesUnitId: fmulUnit.id,
               source: 'guess' as never
             })
         ).rejects.toThrow()
