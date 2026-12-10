@@ -1,5 +1,5 @@
 import { cn } from '@uni-feedback/ui'
-import { ArrowRight, Star } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ArrowUpDown, Star } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -15,6 +15,7 @@ import { userPreferences } from '~/utils/userPreferences'
 import { CampusMap, campusAddress } from '../common/campusMap'
 import { formatGrade, formatInt, formatNumber } from '../degree/content'
 import { SectionShell } from '../degree/DegreeSections'
+import type { SortState } from '../university/tableSort'
 import {
   FACULTY_HIGHLIGHT_MIN_FEEDBACK,
   type FacultyCampus,
@@ -88,15 +89,26 @@ export function DegreeCell({
 }
 
 /** A plain comparison table; cells are rendered by the caller */
-export function CompareTable({
+export function CompareTable<K extends string = string>({
   head,
   rows,
   minWidth = 'min-w-[36rem]',
-  maxHeight
+  maxHeight,
+  sort
 }: {
   head: ReactNode[]
   rows: { key: string | number; cells: ReactNode[] }[]
   minWidth?: string
+  /**
+   * Makes headers clickable: `columns[i]` is the sort key of `head[i]`, or
+   * null for a column that doesn't sort. The caller orders the rows (pair
+   * with `useTableSort` and `sortRows` from `university/tableSort`).
+   */
+  sort?: {
+    columns: (K | null)[]
+    state: SortState<K>
+    onSort: (key: K) => void
+  }
   /**
    * Caps the table's height (a Tailwind class, `max-h-[30rem]`): the rows
    * scroll under a sticky header. One box scrolls both ways, so the header
@@ -115,20 +127,60 @@ export function CompareTable({
       <table className={cn('w-full border-collapse text-sm', minWidth)}>
         <thead>
           <tr>
-            {head.map((h, i) => (
-              <th
-                key={i}
-                className={cn(
-                  'border-b border-border px-2 py-1.5 text-left text-xs font-medium text-muted-foreground',
-                  // A collapsed border scrolls away with the rows: the sticky
-                  // header draws its line as a shadow
-                  maxHeight &&
-                    'sticky top-0 z-10 border-b-0 bg-background shadow-[inset_0_-1px_0_var(--color-border)]'
-                )}
-              >
-                {h}
-              </th>
-            ))}
+            {head.map((h, i) => {
+              const key = sort?.columns[i] ?? null
+              const active = key !== null && sort?.state.key === key
+              const direction = active ? sort?.state.direction : undefined
+              const Icon =
+                direction === 'asc'
+                  ? ArrowUp
+                  : direction === 'desc'
+                    ? ArrowDown
+                    : ArrowUpDown
+              return (
+                <th
+                  key={i}
+                  aria-sort={
+                    key === null
+                      ? undefined
+                      : direction === 'asc'
+                        ? 'ascending'
+                        : direction === 'desc'
+                          ? 'descending'
+                          : 'none'
+                  }
+                  className={cn(
+                    'border-b border-border px-2 py-1.5 text-left text-xs font-medium text-muted-foreground',
+                    // A collapsed border scrolls away with the rows: the sticky
+                    // header draws its line as a shadow
+                    maxHeight &&
+                      'sticky top-0 z-10 border-b-0 bg-background shadow-[inset_0_-1px_0_var(--color-border)]'
+                  )}
+                >
+                  {key === null || !sort ? (
+                    h
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => sort.onSort(key)}
+                      className={cn(
+                        'inline-flex items-center gap-1 text-left hover:text-foreground',
+                        active && 'text-foreground'
+                      )}
+                    >
+                      {h}
+                      <Icon
+                        aria-hidden="true"
+                        className={cn(
+                          'size-3 shrink-0',
+                          !active && 'opacity-50'
+                        )}
+                      />
+                    </button>
+                  )}
+                </th>
+              )
+            })}
           </tr>
         </thead>
         <tbody>

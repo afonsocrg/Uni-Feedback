@@ -1496,7 +1496,18 @@ export const analytics = {
       searchQuery: string
       resultsCount: number
       type: string
-    }) => trackEvent('faculty_degree_search_performed', props)
+    }) => trackEvent('faculty_degree_search_performed', props),
+
+    /**
+     * A click on a sortable header of the hub's "Cursos" table. `type` is the
+     * chip it sorted under; `column` and `direction` are the order chosen.
+     */
+    degreeTableSorted: (props: {
+      facultySlug: string
+      type: string
+      column: string
+      direction: 'asc' | 'desc'
+    }) => trackEvent('faculty_degree_table_sorted', props)
   },
 
   course: {
