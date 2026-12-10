@@ -615,7 +615,10 @@ export function CurricularPlan({
               })}
             </div>
           )}
-          {/* Under the semesters: year-long courses, then any with no term */}
+          {/* Under the semesters: year-long courses, then any with no term.
+              Their headings show whenever the year has semesters or
+              year-long courses, so a year that is all "Anual" (FPUL's
+              mestrados, year 2) still says so */}
           {[
             {
               list: loose.filter(isAnnual),
@@ -632,9 +635,13 @@ export function CurricularPlan({
             }
           ]
             .filter((group) => group.list.length > 0)
-            .map((group) => (
-              <div key={group.label} className={cn(useLanes && 'mt-8 md:mt-5')}>
-                {useLanes && semesterHead(group.label)}
+            .map((group, gi) => (
+              <div
+                key={group.label}
+                className={cn((useLanes || gi > 0) && 'mt-8 md:mt-5')}
+              >
+                {(useLanes || loose.some(isAnnual)) &&
+                  semesterHead(group.label)}
                 {listRows(row.year, group.list)}
               </div>
             ))}

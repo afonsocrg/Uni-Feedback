@@ -176,13 +176,15 @@ export function usePlanListing({
       const annualTerm = loose.map(termOf).find((term) => {
         return term?.standardTerm === 'annual'
       })
+      // Headed whenever the year has semesters or year-long courses, so a
+      // year that is all "Anual" (FPUL's mestrados, year 2) still says so
+      const headed = useLanes || annualTerm !== undefined
       const looseSlots: Slot[] = [
         {
           key: `${row.year}:annual`,
           year: row.year,
           label: yearLabel(row.year),
-          heading:
-            useLanes && annualTerm ? termLabel(annualTerm, 'long') : null,
+          heading: annualTerm ? termLabel(annualTerm, 'long') : null,
           isLane: false,
           items: loose.filter(isAnnual)
         },
@@ -190,7 +192,7 @@ export function usePlanListing({
           key: `${row.year}:loose`,
           year: row.year,
           label: yearLabel(row.year),
-          heading: useLanes ? t('degree_page.plan.no_fixed_term') : null,
+          heading: headed ? t('degree_page.plan.no_fixed_term') : null,
           isLane: false,
           items: loose.filter((item) => !isAnnual(item))
         }
@@ -693,8 +695,11 @@ export function PlanCourseList({
                   })}
                 </div>
               )}
-              {year.loose.map((slot) => (
-                <div key={slot.key} className={cn(hasLanes && 'mt-8')}>
+              {year.loose.map((slot, si) => (
+                <div
+                  key={slot.key}
+                  className={cn((hasLanes || si > 0) && 'mt-8')}
+                >
                   {slot.heading && slotHead(slot.heading)}
                   {slotBody(slot)}
                 </div>
