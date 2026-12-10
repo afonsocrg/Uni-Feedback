@@ -185,6 +185,12 @@ export function CompareTable<K extends string = string>({
     // they share its columns, but only the body scrolls. The first column
     // takes the spare width, like the plain table gives it to the long names.
     const row = 'col-span-full grid grid-cols-subgrid'
+    // A classic (non-overlay) vertical scrollbar takes its width out of the
+    // body, but the body's cells still span the shared columns, so they'd
+    // overflow it by that width and add a horizontal scrollbar. The body clips
+    // sideways instead, and the last column gets enough right padding (more
+    // than any classic scrollbar is wide) that only padding goes under it.
+    const lastCol = (i: number) => i === head.length - 1 && 'pr-5'
     return (
       <div className="overflow-x-auto">
         <div
@@ -203,7 +209,7 @@ export function CompareTable<K extends string = string>({
                     key={i}
                     role="columnheader"
                     aria-sort={ariaSort}
-                    className={headClass}
+                    className={cn(headClass, lastCol(i))}
                   >
                     {content}
                   </div>
@@ -213,12 +219,16 @@ export function CompareTable<K extends string = string>({
           </div>
           <div
             role="rowgroup"
-            className={cn(row, 'overflow-y-auto', maxHeight)}
+            className={cn(row, 'overflow-x-hidden overflow-y-auto', maxHeight)}
           >
             {rows.map((r) => (
               <div key={r.key} role="row" className={row}>
                 {r.cells.map((cell, i) => (
-                  <div key={i} role="cell" className={cellClass}>
+                  <div
+                    key={i}
+                    role="cell"
+                    className={cn(cellClass, lastCol(i))}
+                  >
                     {cell}
                   </div>
                 ))}
