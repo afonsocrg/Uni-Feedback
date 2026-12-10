@@ -371,6 +371,15 @@ section, Relacionados on the hub, type and propinas pages), and from a degree's 
 `applicationsOpen` (the banner showed) since then, so the banner's rate is its clicks over
 hub views with `applicationsOpen: true`.
 
+**Joint degrees** (since 2026-12-08, skill `joint-degrees`). A joint degree renders under its
+primary faculty's URL and under every partner on the site. `degree_page_viewed` carries
+`isJointDegree` (more than one school teaches it) and `isPartnerView` (the URL's faculty is a
+partner; its canonical is the primary's). The "Curso em associação com" note fires
+`joint_degree_school_clicked{facultySlug, degreeSlug, targetFacultySlug, isPrimary, isExternal}`
+(`targetFacultySlug` null and `isExternal: true` for a school not on the site). Its rate is clicks
+over `degree_page_viewed{isJointDegree: true}`; `isPartnerView` splits how many arrive through a
+partner.
+
 **Degree page v2 sections** (since 2026-10-21). `degree_page_viewed` carries `sections`
 (the section ids that rendered: `sobre`, `plano`, `ingresso`, `depois`, `destaques`,
 `campus`, `faq`, `relacionados`). `degree_section_viewed{section}` fires once per section

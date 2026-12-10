@@ -90,36 +90,7 @@ export async function loader({ request }: Route.LoaderArgs) {
     db.query.faculties.findMany({
       orderBy: (faculties, { asc }) => [asc(faculties.id)]
     }),
-    db
-      .select({
-        id: schema.degrees.id,
-        name: schema.degrees.name,
-        acronym: schema.degrees.acronym,
-        slug: schema.degrees.slug,
-        facultyId: schema.degrees.facultyId,
-        courseCount: sql<number>`coalesce(${schema.degreeStats.courseCount}, 0)`,
-        feedbackCount: sql<number>`coalesce(${schema.degreeStats.feedbackCount}, 0)`,
-        faculty: {
-          id: schema.faculties.id,
-          name: schema.faculties.name,
-          shortName: schema.faculties.shortName,
-          slug: schema.faculties.slug,
-          logo: schema.faculties.logo
-        }
-      })
-      .from(schema.degrees)
-      .innerJoin(
-        schema.faculties,
-        eq(schema.faculties.id, schema.degrees.facultyId)
-      )
-      .leftJoin(
-        schema.degreeStats,
-        eq(schema.degreeStats.degreeId, schema.degrees.id)
-      )
-      .orderBy(
-        desc(sql`coalesce(${schema.degreeStats.feedbackCount}, 0)`),
-        desc(sql`coalesce(${schema.degreeStats.courseCount}, 0)`)
-      ),
+    loadBrowseDegrees(db),
     db.query.testimonials.findMany({
       where: (testimonials, { eq }) => eq(testimonials.isActive, true),
       orderBy: (testimonials, { asc }) => [asc(testimonials.createdAt)]
@@ -199,6 +170,50 @@ export async function loader({ request }: Route.LoaderArgs) {
       contributors: roundDownToNice(Number(contributorResult[0].count))
     }
   }
+}
+
+/**
+ * Degrees for the landing picker, one row per faculty that teaches each: a
+ * joint degree is listed under its primary and every partner on the site, with
+ * that faculty as `faculty` so its link stays in the faculty's context.
+ */
+async function loadBrowseDegrees(db: ReturnType<typeof database>) {
+  const fields = {
+    id: schema.degrees.id,
+    name: schema.degrees.name,
+    acronym: schema.degrees.acronym,
+    slug: schema.degrees.slug,
+    courseCount: sql<number>`coalesce(${schema.degreeStats.courseCount}, 0)`,
+    feedbackCount: sql<number>`coalesce(${schema.degreeStats.feedbackCount}, 0)`,
+    faculty: {
+      id: schema.faculties.id,
+      name: schema.faculties.name,
+      shortName: schema.faculties.shortName,
+      slug: schema.faculties.slug,
+      logo: schema.faculties.logo
+    }
+  }
+  // faculty_degrees: one row per (faculty, degree), partners included
+  const rows = await db
+    .select(fields)
+    .from(schema.facultyDegreesView)
+    .innerJoin(
+      schema.degrees,
+      eq(schema.degrees.id, schema.facultyDegreesView.degreeId)
+    )
+    .innerJoin(
+      schema.faculties,
+      eq(schema.faculties.id, schema.facultyDegreesView.facultyId)
+    )
+    .leftJoin(
+      schema.degreeStats,
+      eq(schema.degreeStats.degreeId, schema.degrees.id)
+    )
+    .orderBy(
+      desc(sql`coalesce(${schema.degreeStats.feedbackCount}, 0)`),
+      desc(sql`coalesce(${schema.degreeStats.courseCount}, 0)`)
+    )
+  return rows.map((d) => ({ ...d, facultyId: d.faculty.id }))
 }
 
 function roundDownToNice(n: number): number {

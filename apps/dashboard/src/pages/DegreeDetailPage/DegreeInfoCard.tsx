@@ -103,6 +103,60 @@ export function DegreeInfoCard({ degree }: DegreeInfoCardProps) {
               </dd>
             </div>
 
+            {degree.partners.length > 0 && (
+              <div className="space-y-2">
+                <dt className="font-medium text-sm">
+                  Joint degree with (edited in SQL)
+                </dt>
+                <dd className="flex flex-wrap gap-2">
+                  {degree.partners.map((partner) =>
+                    partner.facultyId !== null ? (
+                      <Badge
+                        key={partner.simgesUnitId}
+                        variant={
+                          partner.facultyId === degree.facultyId
+                            ? 'destructive'
+                            : 'secondary'
+                        }
+                        className="cursor-pointer hover:bg-secondary/80"
+                        title={`${partner.simgesKey} (${partner.source})`}
+                        onClick={() =>
+                          navigate(`/faculties/${partner.facultyId}`)
+                        }
+                      >
+                        {partner.shortName} - {partner.name}
+                        {/* A unit of the primary itself is bad data: the
+                            primary is degrees.faculty_id, never a partner */}
+                        {partner.facultyId === degree.facultyId &&
+                          ' (own faculty: remove this row)'}
+                      </Badge>
+                    ) : (
+                      <Badge
+                        key={partner.simgesUnitId}
+                        variant="outline"
+                        title={`${partner.simgesKey} (${partner.source})`}
+                      >
+                        {partner.externalUrl ? (
+                          <a
+                            href={partner.externalUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:underline"
+                          >
+                            {partner.name}
+                          </a>
+                        ) : (
+                          partner.name
+                        )}
+                        {partner.universityName &&
+                          ` (${partner.universityName})`}
+                      </Badge>
+                    )
+                  )}
+                </dd>
+              </div>
+            )}
+
             <EditableField
               label="Name"
               value={degree.name}

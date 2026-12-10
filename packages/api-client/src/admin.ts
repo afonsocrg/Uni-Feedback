@@ -201,6 +201,19 @@ export interface AdminDegree {
   createdAt: string
 }
 
+export interface AdminDegreePartner {
+  simgesUnitId: number
+  /** Set when the partner is a faculty on the site */
+  facultyId: number | null
+  name: string
+  shortName: string | null
+  universityName: string | null
+  /** Website (or SIMGES page) of a partner that is not on the site */
+  externalUrl: string | null
+  simgesKey: string
+  source: 'simges' | 'manual'
+}
+
 export interface AdminDegreeDetail {
   id: number
   name: string
@@ -211,6 +224,8 @@ export interface AdminDegreeDetail {
   facultyName: string
   facultyShortName: string
   courseCount: number
+  /** Partner schools of a joint degree; empty for most degrees */
+  partners: AdminDegreePartner[]
   reportOptions: {
     curriculumYears: number[]
     terms: string[]

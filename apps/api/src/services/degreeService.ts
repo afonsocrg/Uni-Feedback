@@ -1,7 +1,12 @@
 import type { DegreeWithCounts, GetDegreesOptions } from '@types'
-import { database } from '@uni-feedback/db'
-import { courses, degrees, faculties } from '@uni-feedback/db/schema'
-import { eq, sql } from 'drizzle-orm'
+import { database, degreeTaughtAt } from '@uni-feedback/db'
+import {
+  courses,
+  degrees,
+  faculties,
+  facultyDegreesView
+} from '@uni-feedback/db/schema'
+import { and, eq, sql } from 'drizzle-orm'
 import { CourseFeedbackService } from './courseFeedbackService'
 
 export class DegreeService {
@@ -40,20 +45,25 @@ export class DegreeService {
       .leftJoin(feedbackJoin.table, feedbackJoin.condition)
       .$dynamic()
 
-    // Filter by faculty ID if provided
-    const withFacultyFilter = facultyId
-      ? baseQuery.where(eq(degrees.facultyId, facultyId))
+    // Faculty filters, by id and/or short name, in one where(): on a
+    // $dynamic() query a second where() would replace the first
+    const withShortNameJoin = facultyShortName
+      ? baseQuery
+          .innerJoin(
+            facultyDegreesView,
+            eq(facultyDegreesView.degreeId, degrees.id)
+          )
+          .innerJoin(faculties, eq(faculties.id, facultyDegreesView.facultyId))
       : baseQuery
-
-    // Filter by faculty short name if provided
-    const withShortNameFilter = facultyShortName
-      ? withFacultyFilter
-          .innerJoin(faculties, eq(degrees.facultyId, faculties.id))
-          .where(eq(faculties.shortName, facultyShortName))
-      : withFacultyFilter
+    const withFacultyFilters = withShortNameJoin.where(
+      and(
+        facultyId ? degreeTaughtAt(facultyId) : undefined,
+        facultyShortName ? eq(faculties.shortName, facultyShortName) : undefined
+      )
+    )
 
     // Apply grouping for aggregations
-    const withGroupBy = withShortNameFilter.groupBy(degrees.id)
+    const withGroupBy = withFacultyFilters.groupBy(degrees.id)
 
     // If onlyWithCourses is true, filter out degrees without courses
     const finalQuery = onlyWithCourses

@@ -10,6 +10,7 @@ import { correctionRequests } from './correctionRequest'
 import { courses } from './course'
 import { courseOfferings } from './courseOffering'
 import { degrees } from './degree'
+import { degreesPartnerUnits } from './degreePartnerUnit'
 import { emailPreferences } from './emailPreferences'
 import { faculties } from './faculty'
 import { feedbackFull } from './feedback'
@@ -18,6 +19,7 @@ import { feedbackFlags } from './feedbackFlag'
 import { helpfulVotes } from './helpfulVote'
 import { pointRegistry } from './pointRegistry'
 import { reports } from './report'
+import { simgesUnits } from './simgesUnit'
 import { universities } from './university'
 import { users } from './user'
 
@@ -86,7 +88,9 @@ export const degreeRelations = relations(degrees, ({ one, many }) => ({
     fields: [degrees.facultyId],
     references: [faculties.id]
   }),
-  courses: many(courses)
+  courses: many(courses),
+  // Partner schools only; the primary is `faculty`
+  partnerUnits: many(degreesPartnerUnits)
 }))
 
 // Faculty relations
@@ -95,9 +99,35 @@ export const facultyRelations = relations(faculties, ({ one, many }) => ({
     fields: [faculties.universityId],
     references: [universities.id]
   }),
+  // Registry units this faculty is (usually one; IST is two)
+  simgesUnits: many(simgesUnits),
   degrees: many(degrees),
   academicTerms: many(academicTerms)
 }))
+
+// SIMGES unit (registry) relations
+export const simgesUnitRelations = relations(simgesUnits, ({ one, many }) => ({
+  faculty: one(faculties, {
+    fields: [simgesUnits.facultyId],
+    references: [faculties.id]
+  }),
+  partnerDegrees: many(degreesPartnerUnits)
+}))
+
+// A degree's partner school
+export const degreePartnerUnitRelations = relations(
+  degreesPartnerUnits,
+  ({ one }) => ({
+    degree: one(degrees, {
+      fields: [degreesPartnerUnits.degreeId],
+      references: [degrees.id]
+    }),
+    simgesUnit: one(simgesUnits, {
+      fields: [degreesPartnerUnits.simgesUnitId],
+      references: [simgesUnits.id]
+    })
+  })
+)
 
 // University relations
 export const universityRelations = relations(universities, ({ many }) => ({

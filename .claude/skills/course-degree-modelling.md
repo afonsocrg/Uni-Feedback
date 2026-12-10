@@ -1,6 +1,6 @@
 ---
 name: Course/Degree Modelling
-description: The university → faculty → degree → course hierarchy, why courses are denormalized so each course belongs to exactly one degree (duplicates linked via course_relationships), how a course that is no longer taught is marked (courses.last_taught_year, discontinued, retired), and how faculty/degree slugs are renamed without breaking URLs (slug redirects, 301). Use when importing a new faculty or degree, refreshing a curricular plan, writing course queries or listings, adding a university, when renaming a faculty or degree slug, when deleting or merging a course (course_redirects, 301), or when tempted to share a course between degrees or delete a dropped one.
+description: The university → faculty → degree → course hierarchy, why courses are denormalized so each course belongs to exactly one degree (duplicates linked via course_relationships), how a course that is no longer taught is marked (courses.last_taught_year, discontinued, retired), and how faculty/degree slugs are renamed without breaking URLs (slug redirects, 301). Use when importing a new faculty or degree, refreshing a curricular plan, writing course queries or listings, adding a university, when renaming a faculty or degree slug, when deleting or merging a course (course_redirects, 301), or when tempted to share a course between degrees or delete a dropped one, or when a degree is taught by several faculties (joint degrees).
 user-invocable: false
 ---
 
@@ -26,6 +26,13 @@ shows a tagged term's `name`: it renders its own label in the reader's language
 `standard_term` null for terms particular to a faculty (IST's P1-P4, a
 trimester, a half-semester) and for Fall/Spring, which is what Nova SBE and Nova
 IMS students say; those show their `name` as is.
+
+**A degree has one primary faculty**, `degrees.faculty_id`, which owns its data (terms,
+slug, canonical URL). A degree taught with other schools (a joint degree, "curso em
+associação") lists them as partners in `mtm_degrees__partner_units`, and is shown under every
+partner that is on the site. Student-facing "degrees of faculty X" reads go through
+`degreeTaughtAt` / `facultyDegrees`, never `degrees.faculty_id` alone. See the
+`joint-degrees` skill.
 
 `faculties.university_id` exists purely so a growing faculty list stays
 navigable (it drives the university filter chips on `/procurar`). It is
@@ -154,7 +161,8 @@ within its faculty). Renaming a slug is safe: just `UPDATE` it, in SQL or anywhe
   (`findFacultySlugRedirect`, `findDegreeSlugRedirect` in `@uni-feedback/db`), and the triggers
   delete a redirect as soon as a live row takes its slug.
 - **The answer is a 301** to the current URL, keeping the language prefix and the query string.
-  Faculty and degree redirects compose (`/old-faculty/old-degree`, one hop).
+  Faculty and degree redirects compose (`/old-faculty/old-degree`, one hop). Under a partner
+  faculty of a joint degree the redirect keeps the partner in the URL.
 - **Redirects never expire.** Sitemap and canonical tags read the live slugs, so they are current
   without doing anything.
 - **What a rename still costs:** saved degree filters (`filterStorage`, keyed by slug) reset once

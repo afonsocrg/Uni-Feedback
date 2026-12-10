@@ -1,5 +1,29 @@
 # Uni Feedback Database (Postgres)
 
+## Joint degrees (a degree taught by several schools)
+
+Many degrees are registered "em associação": one degree, one set of courses, taught by several schools
+(Ciências da Nutrição: FMUL, FFUL and FMH). Migration 0070 models it like this:
+
+- **One row in `degrees`.** Its identity is the SIMGES registration (`sources.degree_external_ids`, source
+  `simges`), not its name or DGES course code. Two rows with the same registration are the same degree loaded
+  twice: merge them.
+- **`degrees.faculty_id` is the primary school.** It owns the canonical URL, admissions, fees and the admin pages.
+- **`simges_units`**: every SIMGES teaching unit in the country (`simges_key` like `uo/221`), with a website and
+  its SIMGES page. `faculty_id` is set when the unit is one of our faculties.
+- **`mtm_degrees__partner_units`**: the degree's partner schools only, never the primary. `source` is `simges`
+  (generated, replaced on refresh) or `manual` (kept).
+- **View `faculty_degrees (faculty_id, degree_id, is_primary)`**: every faculty that teaches each degree, primary
+  and partners on the site, already deduplicated.
+
+On the site, a partner on Uni Feedback shows the degree under its own header (canonical to the primary) and
+without admission, outcome or fee figures; a partner not on the site is named with a link out. Totals count a
+joint degree once.
+
+**When writing a query:** never list "degrees of faculty X" with `degrees.faculty_id` alone. Use
+`degreeTaughtAt` / `degreeAliasTaughtAt`, the `faculty_degrees` view, or `getDegreeSchools` from
+`src/queries/jointDegrees.ts`. All the rules: `.claude/skills/joint-degrees.md`.
+
 This package contains 
 
 

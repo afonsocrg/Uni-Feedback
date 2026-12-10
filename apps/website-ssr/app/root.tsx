@@ -18,6 +18,7 @@ import {
   type ShouldRevalidateFunctionArgs,
   useLoaderData,
   useLocation,
+  useMatches,
   useRouteLoaderData
 } from 'react-router'
 import { Toaster } from 'sonner'
@@ -150,7 +151,22 @@ function HreflangLinks() {
   // Root's own loader still ran, so the links survive on error pages too; the
   // guard only trips if root itself failed, and then there's no origin to use.
   const rootData = useRouteLoaderData('root') as { origin?: string } | undefined
-  const { pathname } = useLocation()
+  const { pathname: currentPath } = useLocation()
+  // A page shown in another context than its own may name its canonical URL:
+  // a joint degree under a partner faculty is canonical to its primary
+  // faculty's URL (loader field `canonicalPath`, skill `joint-degrees`). The
+  // hreflang pair then points at the canonical page's language versions too.
+  // This is the general mechanism: ANY route loader returning a string field
+  // `canonicalPath` (a path starting with "/") overrides canonical and
+  // hreflang, the deepest match winning. Don't use that name for anything else.
+  const matches = useMatches()
+  const canonicalPath = matches
+    .map(
+      (m) => (m.data as { canonicalPath?: unknown } | undefined)?.canonicalPath
+    )
+    .filter((p): p is string => typeof p === 'string' && p.startsWith('/'))
+    .at(-1)
+  const pathname = canonicalPath ?? currentPath
   const origin = rootData?.origin
   if (!origin) return null
   const lang = detectLang(pathname)

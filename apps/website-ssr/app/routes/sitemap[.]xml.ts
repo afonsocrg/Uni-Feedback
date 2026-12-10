@@ -212,6 +212,7 @@ export async function loader({ request }: { request: Request }) {
         FROM degree_fees f
         JOIN degrees d ON d.id = f.degree_id
         JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
+        -- Own degrees only, as the page: a joint degree's fee is its primary's
         JOIN faculties fa ON fa.id = d.faculty_id
         WHERE f.school_year = ${getCurrentSchoolYear()}
           AND fa.slug IS NOT NULL
@@ -222,7 +223,8 @@ export async function loader({ request }: { request: Request }) {
         GROUP BY fa.slug
       `),
     // Faculties with an indexed candidaturas page: a reviewed guide of the
-    // faculty's own (isAdmissionsPageIndexable) and a degree it covers
+    // faculty's own (isAdmissionsPageIndexable) and a degree it covers. A
+    // partner's joint degrees follow their primary's guides, so they don't count
     db.execute<{ slug: string; reviewed_at: string | null }>(sql`
         SELECT fa.slug, max(g.reviewed_at) AS reviewed_at
         FROM admission_guides g
@@ -330,6 +332,8 @@ export async function loader({ request }: { request: Request }) {
     ]
   })
 
+  // By primary only: a partner's hub doesn't move with its joint degrees'
+  // reviews. Good enough for a hint; feed it from faculty_degrees if it matters
   const facultyLastmod = new Map<number, Date>()
   for (const degree of degrees) {
     const current = latest(

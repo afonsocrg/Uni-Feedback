@@ -87,8 +87,9 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
     (c) => !isDiscontinued(c.lastTaughtYear)
   )
 
-  const pageUrl =
-    faculty.slug && degree.slug
+  const pageUrl = loaderData.canonicalPath
+    ? `${origin}${loaderData.canonicalPath}`
+    : faculty.slug && degree.slug
       ? `${origin}${getDegreePath(lang, faculty.slug, degree.slug)}`
       : undefined
 
@@ -100,12 +101,23 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
     name: degree.name,
     alternateName: degree.acronym,
     ...(pageUrl && { url: pageUrl }),
-    provider: {
-      '@type': 'CollegeOrUniversity',
-      name: faculty.name,
-      alternateName: faculty.shortName,
-      ...(faculty.url && { sameAs: faculty.url })
-    },
+    // A joint degree names every school, primary first, the same on every
+    // partner's page (whose canonical is the primary's)
+    provider:
+      loaderData.schools.length > 1
+        ? loaderData.schools.map((school) => ({
+            '@type': 'CollegeOrUniversity',
+            name:
+              (lang === 'en' && school.faculty?.nameEn) ||
+              (school.faculty?.name ?? school.name),
+            ...(school.faculty && { alternateName: school.faculty.shortName })
+          }))
+        : {
+            '@type': 'CollegeOrUniversity',
+            name: faculty.name,
+            alternateName: faculty.shortName,
+            ...(faculty.url && { sameAs: faculty.url })
+          },
     educationalCredentialAwarded: t(`degree_page.facts.type.${degree.type}`),
     ...(semesters && {
       timeToComplete:
@@ -230,7 +242,15 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, degree, university } = await findDegreeBySlugs(
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    schools,
+    canonicalPath,
+    isPartnerView
+  } = await findDegreeBySlugs(
     request,
     params.facultySlug,
     params.degreeSlug,
@@ -274,11 +294,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const [courses, academicTerms, details, extras, curatedFaq, plan] =
     await Promise.all([
       loadDegreeCourses(degree.id, detectLang(new URL(request.url).pathname)),
-      loadAcademicTerms(faculty.id),
+      loadAcademicTerms(primaryFaculty.id),
       detailsQuery,
       loadDegreePageExtras(
         degree,
-        faculty.universityId,
+        primaryFaculty.universityId,
         detectLang(new URL(request.url).pathname)
       ),
       curatedFaqQuery,
@@ -291,6 +311,9 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
+    schools,
+    canonicalPath,
+    isPartnerView,
     about: pickText(
       detectLang(new URL(request.url).pathname),
       Object.fromEntries(
@@ -336,6 +359,8 @@ export default function DegreePage({ loaderData }: Route.ComponentProps) {
       extras={loaderData.extras}
       curatedFaq={loaderData.curatedFaq}
       plan={loaderData.plan}
+      schools={loaderData.schools}
+      isPartnerView={loaderData.isPartnerView}
     />
   )
 }

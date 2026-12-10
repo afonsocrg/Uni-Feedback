@@ -56,9 +56,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
   )
 
   const hasSlugs = Boolean(faculty.slug && degree.slug)
-  const pageUrl = hasSlugs
+  // The page as reached (a partner faculty's URL for a joint degree): the
+  // breadcrumb trail follows it. Canonical and og:url use the primary's.
+  const ownUrl = hasSlugs
     ? `${origin}${getDegreeAdmissionPath(lang, faculty.slug!, degree.slug!)}`
     : undefined
+  const pageUrl = loaderData.canonicalPath
+    ? `${origin}${loaderData.canonicalPath}`
+    : ownUrl
 
   const breadcrumbs = breadcrumbJsonLd(
     buildCrumbs(lang, metaT(location, 'common')('breadcrumb.universities'), {
@@ -68,7 +73,7 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       current: t('degree_subpages.tabs.admission')
     }),
     origin,
-    pageUrl
+    ownUrl
   )
 
   const faq = buildAdmissionFaq(t, lang, degree.acronym, extras, data)
@@ -108,7 +113,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, degree, university } = await findDegreeBySlugs(
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    canonicalPath,
+    schools
+  } = await findDegreeBySlugs(
     request,
     params.facultySlug,
     params.degreeSlug,
@@ -121,7 +133,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const lang = detectLang(new URL(request.url).pathname)
   const { extras, ...sources } = await loadDegreeExtrasWithSources(
     degree,
-    faculty.universityId,
+    primaryFaculty.universityId,
     lang
   )
   const data = await loadAdmissionPageData(degree.id, sources)
@@ -130,6 +142,14 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
+    canonicalPath,
+    schools,
+    // Whose Candidaturas page carries the shared routes: the primary's (a
+    // joint degree follows its primary's admission rules, skill joint-degrees)
+    admissionsFaculty: {
+      slug: primaryFaculty.slug,
+      shortName: primaryFaculty.shortName
+    },
     extras,
     data,
     origin: getRequestOrigin(request)
@@ -142,7 +162,9 @@ export default function DegreeIngressoPage({
   const { faculty, degree, extras, data } = loaderData
   return (
     <DegreeAdmissionPage
+      schools={loaderData.schools}
       faculty={faculty}
+      admissionsFaculty={loaderData.admissionsFaculty}
       degree={degree}
       university={loaderData.university}
       extras={extras}

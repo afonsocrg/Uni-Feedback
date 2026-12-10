@@ -274,6 +274,10 @@ export async function loadApplyRoutes(
  * Minors (taken by the faculty's own students) and `other` programmes are
  * left out: a faculty-wide guide with no degree type (ULisboa's
  * international one) would otherwise list them as if applied to from abroad.
+ *
+ * Primary only, on purpose: a joint degree's admissions belong to its primary
+ * faculty (skill joint-degrees). A partner neither lists it here nor gets a
+ * Candidaturas page from it; the degree's own Ingresso links to the primary's.
  */
 async function loadListedDegrees(
   db: Db,

@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, asc, desc, eq, or, sql } from 'drizzle-orm'
 import { database } from '../context'
 import {
   degreeSlugRedirects,
@@ -6,6 +6,7 @@ import {
   faculties,
   facultySlugRedirects
 } from '../schema'
+import { degreeTaughtAt } from './jointDegrees'
 
 /**
  * Current slug of the faculty an old slug used to belong to, or null when the
@@ -28,7 +29,8 @@ export async function findFacultySlugRedirect(
  * Current (faculty, degree) slugs for a degree URL with an old faculty slug, an
  * old degree slug, or both. Null when the URL is already current or nothing
  * matches. The degree may have moved faculty, so the faculty slug comes from
- * the degree's own faculty, not from the URL.
+ * the degree's own faculty, not from the URL, unless the URL's faculty is a
+ * partner of the (joint) degree: then the URL keeps it.
  */
 export async function findDegreeSlugRedirect(
   facultySlug: string,
@@ -54,27 +56,47 @@ export async function findDegreeSlugRedirect(
   const [liveDegree] = await db
     .select({ id: degrees.id })
     .from(degrees)
-    .where(and(eq(degrees.facultyId, facultyId), eq(degrees.slug, degreeSlug)))
+    .where(and(degreeTaughtAt(facultyId), eq(degrees.slug, degreeSlug)))
+    .orderBy(desc(sql`${degrees.facultyId} = ${facultyId}`))
     .limit(1)
   const [redirectedDegree] = liveDegree
     ? []
     : await db
         .select({ id: degreeSlugRedirects.degreeId })
         .from(degreeSlugRedirects)
+        .innerJoin(degrees, eq(degrees.id, degreeSlugRedirects.degreeId))
         .where(
           and(
-            eq(degreeSlugRedirects.facultyId, facultyId),
+            or(
+              eq(degreeSlugRedirects.facultyId, facultyId),
+              degreeTaughtAt(facultyId)
+            ),
             eq(degreeSlugRedirects.oldSlug, degreeSlug)
           )
+        )
+        .orderBy(
+          desc(sql`${degreeSlugRedirects.facultyId} = ${facultyId}`),
+          asc(degreeSlugRedirects.degreeId)
         )
         .limit(1)
   const degreeId = liveDegree?.id ?? redirectedDegree?.id
   if (degreeId == null) return null
 
+  // The URL's faculty when it teaches the degree (primary or partner), else
+  // the degree's primary
   const [target] = await db
     .select({ facultySlug: faculties.slug, degreeSlug: degrees.slug })
     .from(degrees)
-    .innerJoin(faculties, eq(faculties.id, degrees.facultyId))
+    .innerJoin(
+      faculties,
+      or(
+        and(eq(faculties.id, facultyId), degreeTaughtAt(facultyId)),
+        and(
+          eq(faculties.id, degrees.facultyId),
+          sql`NOT ${degreeTaughtAt(facultyId)}`
+        )
+      )
+    )
     .where(eq(degrees.id, degreeId))
     .limit(1)
   if (!target?.facultySlug || !target.degreeSlug) return null
