@@ -110,74 +110,118 @@ export function CompareTable<K extends string = string>({
     onSort: (key: K) => void
   }
   /**
-   * Caps the table's height (a Tailwind class, `max-h-[30rem]`): the rows
-   * scroll under a sticky header. One box scrolls both ways, so the header
-   * stays put whichever way the student scrolls.
+   * Caps the table's height (a Tailwind class, `max-h-[30rem]`): only the
+   * rows scroll, in their own box under the header, so the header never
+   * moves (no overscroll bounce, no scrollbar beside it).
    */
   maxHeight?: string
 }) {
+  const headerCell = (h: ReactNode, i: number) => {
+    const key = sort?.columns[i] ?? null
+    const active = key !== null && sort?.state.key === key
+    const direction = active ? sort?.state.direction : undefined
+    const Icon =
+      direction === 'asc'
+        ? ArrowUp
+        : direction === 'desc'
+          ? ArrowDown
+          : ArrowUpDown
+    return {
+      ariaSort:
+        key === null
+          ? undefined
+          : direction === 'asc'
+            ? ('ascending' as const)
+            : direction === 'desc'
+              ? ('descending' as const)
+              : ('none' as const),
+      content:
+        key === null || !sort ? (
+          h
+        ) : (
+          <button
+            type="button"
+            onClick={() => sort.onSort(key)}
+            className={cn(
+              'inline-flex items-center gap-1 text-left hover:text-foreground',
+              active && 'text-foreground'
+            )}
+          >
+            {h}
+            <Icon
+              aria-hidden="true"
+              className={cn('size-3 shrink-0', !active && 'opacity-50')}
+            />
+          </button>
+        )
+    }
+  }
+  const headClass =
+    'border-b border-border px-2 py-1.5 text-left text-xs font-medium text-muted-foreground'
+  const cellClass =
+    'border-b border-border px-2 py-2.5 align-top tabular-nums text-foreground'
+
+  if (maxHeight) {
+    // A <table> can't scroll its body apart from its head, so this one is a
+    // grid with table roles. The head and the body are subgrids of one grid:
+    // they share its columns, but only the body scrolls. The first column
+    // takes the spare width, like the plain table gives it to the long names.
+    const row = 'col-span-full grid grid-cols-subgrid'
+    return (
+      <div className="overflow-x-auto">
+        <div
+          role="table"
+          className={cn('grid text-sm', minWidth)}
+          style={{
+            gridTemplateColumns: `minmax(min-content, 1fr) repeat(${head.length - 1}, auto)`
+          }}
+        >
+          <div role="rowgroup" className={row}>
+            <div role="row" className={row}>
+              {head.map((h, i) => {
+                const { ariaSort, content } = headerCell(h, i)
+                return (
+                  <div
+                    key={i}
+                    role="columnheader"
+                    aria-sort={ariaSort}
+                    className={headClass}
+                  >
+                    {content}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+          <div
+            role="rowgroup"
+            className={cn(row, 'overflow-y-auto', maxHeight)}
+          >
+            {rows.map((r) => (
+              <div key={r.key} role="row" className={row}>
+                {r.cells.map((cell, i) => (
+                  <div key={i} role="cell" className={cellClass}>
+                    {cell}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
-    <div
-      className={cn(
-        'overflow-x-auto',
-        maxHeight && 'overflow-y-auto',
-        maxHeight
-      )}
-    >
+    <div className="overflow-x-auto">
       <table className={cn('w-full border-collapse text-sm', minWidth)}>
         <thead>
           <tr>
             {head.map((h, i) => {
-              const key = sort?.columns[i] ?? null
-              const active = key !== null && sort?.state.key === key
-              const direction = active ? sort?.state.direction : undefined
-              const Icon =
-                direction === 'asc'
-                  ? ArrowUp
-                  : direction === 'desc'
-                    ? ArrowDown
-                    : ArrowUpDown
+              const { ariaSort, content } = headerCell(h, i)
               return (
-                <th
-                  key={i}
-                  aria-sort={
-                    key === null
-                      ? undefined
-                      : direction === 'asc'
-                        ? 'ascending'
-                        : direction === 'desc'
-                          ? 'descending'
-                          : 'none'
-                  }
-                  className={cn(
-                    'border-b border-border px-2 py-1.5 text-left text-xs font-medium text-muted-foreground',
-                    // A collapsed border scrolls away with the rows: the sticky
-                    // header draws its line as a shadow
-                    maxHeight &&
-                      'sticky top-0 z-10 border-b-0 bg-background shadow-[inset_0_-1px_0_var(--color-border)]'
-                  )}
-                >
-                  {key === null || !sort ? (
-                    h
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => sort.onSort(key)}
-                      className={cn(
-                        'inline-flex items-center gap-1 text-left hover:text-foreground',
-                        active && 'text-foreground'
-                      )}
-                    >
-                      {h}
-                      <Icon
-                        aria-hidden="true"
-                        className={cn(
-                          'size-3 shrink-0',
-                          !active && 'opacity-50'
-                        )}
-                      />
-                    </button>
-                  )}
+                <th key={i} aria-sort={ariaSort} className={headClass}>
+                  {content}
                 </th>
               )
             })}
@@ -187,10 +231,7 @@ export function CompareTable<K extends string = string>({
           {rows.map((row) => (
             <tr key={row.key}>
               {row.cells.map((cell, i) => (
-                <td
-                  key={i}
-                  className="border-b border-border px-2 py-2.5 align-top tabular-nums text-foreground"
-                >
+                <td key={i} className={cellClass}>
                   {cell}
                 </td>
               ))}
