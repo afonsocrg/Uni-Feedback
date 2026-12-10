@@ -5,6 +5,7 @@ import {
   schema
 } from '@uni-feedback/db'
 import type { DegreeType, Faculty } from '@uni-feedback/db/schema'
+import { DEGREE_TYPES } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { redirect } from 'react-router'
@@ -163,9 +164,8 @@ async function loadDegrees(
     JOIN faculties pf ON pf.id = d.faculty_id
     LEFT JOIN degree_stats ds ON ds.degree_id = d.id
     WHERE ${degreeAliasTaughtAt(facultyId)} AND coalesce(ds.course_count, 0) > 0
-    ORDER BY coalesce(ds.feedback_count, 0) DESC, d.acronym
   `)
-  return rows.map((r) => ({
+  const degrees: FacultyDegree[] = rows.map((r) => ({
     id: Number(r.id),
     type: r.type as DegreeType,
     name: pickName(lang, String(r.name), r.name_en as string | null).value,
@@ -180,6 +180,15 @@ async function loadDegrees(
     isPrimary: Boolean(r.is_primary),
     primaryFacultySlug: (r.primary_faculty_slug as string | null) ?? null
   }))
+  // Licenciaturas first, then mestrados integrados, mestrados, ... (the
+  // DEGREE_TYPES order), each type A to Z by the name shown. A list by
+  // feedback count mixed the types and buried degrees with little feedback.
+  const collator = new Intl.Collator(lang, { sensitivity: 'base' })
+  return degrees.sort(
+    (a, b) =>
+      DEGREE_TYPES.indexOf(a.type) - DEGREE_TYPES.indexOf(b.type) ||
+      collator.compare(a.name, b.name)
+  )
 }
 
 async function loadCampuses(
