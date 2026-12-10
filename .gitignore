@@ -48,7 +48,6 @@ afonsocrg/
 logs/
 *.log
 
-.claude/*
 .ds-sync/
 ds-bundle/
 .design-sync/
