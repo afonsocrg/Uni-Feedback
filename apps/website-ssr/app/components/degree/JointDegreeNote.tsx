@@ -1,4 +1,5 @@
 import type { DegreeSchool } from '@uni-feedback/db'
+import { cn } from '@uni-feedback/ui'
 import { ExternalLink, Handshake } from 'lucide-react'
 import { Fragment } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -22,7 +23,9 @@ export function JointDegreeNote({
   currentFacultyId,
   degreeSlug,
   facultySlug,
-  lead
+  lead,
+  className,
+  icon = true
 }: {
   schools: DegreeSchool[]
   /** The faculty whose page this is (the URL's): not listed */
@@ -32,6 +35,10 @@ export function JointDegreeNote({
   facultySlug: string | null
   /** Replaces "Curso em associação com" (a course page names the degree) */
   lead?: string
+  /** Replaces the margins (the course page shows it in a popover) */
+  className?: string
+  /** The leading handshake (off where a handshake already opened it) */
+  icon?: boolean
 }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
@@ -104,10 +111,13 @@ export function JointDegreeNote({
 
   return (
     <p
-      className="mt-3 mb-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground"
+      className={cn(
+        'flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground',
+        className ?? 'mt-3 mb-4'
+      )}
       data-testid="joint-degree-note"
     >
-      <Handshake className="size-4 shrink-0" aria-hidden />
+      {icon && <Handshake className="size-4 shrink-0" aria-hidden />}
       <span>{lead ?? t('degree_page.joint.with')}</span>
       {items.map((item, i) => (
         <Fragment key={i}>

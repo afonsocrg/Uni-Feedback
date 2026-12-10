@@ -938,9 +938,10 @@ export const analytics = {
     }) => trackEvent('joint_degree_school_clicked', props),
 
     /**
-     * Track the joint-degree mark in a degree listing opened (tapped or
-     * clicked): its handshake and partner logos, whose popover says "Curso em
-     * associação com ...". `pageSlug` is the listing's faculty or university.
+     * Track the joint-degree mark in a degree listing, or in a joint degree's
+     * course header, opened (tapped or clicked): its handshake and partner
+     * logos, whose popover says "Curso em associação com ...". `pageSlug` is
+     * the listing's faculty or university (the course's primary faculty).
      */
     jointDegreeBadgeOpened: (props: {
       pageSlug: string
@@ -950,6 +951,7 @@ export const analytics = {
         | 'faculty_type_page'
         | 'university_degrees'
         | 'university_bachelors'
+        | 'course_page'
     }) => trackEvent('joint_degree_badge_opened', props),
 
     /**

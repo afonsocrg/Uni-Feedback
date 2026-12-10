@@ -16,6 +16,7 @@ import { analytics, type CourseSectionId } from '~/utils/analytics'
 import type { CrumbUniversity } from '~/utils/breadcrumbs'
 import { COURSE_SECTION_IDS, CourseReviews, type CourseContentField } from '.'
 import { DegreeTocSidebar } from '../../degree/DegreeToc'
+import type { JointSchool } from '../../degree/JointDegreeBadge'
 import {
   scrollToSection,
   useScrollSpy,
@@ -39,6 +40,8 @@ export interface CourseDetail extends Course {
   } | null
   /** The degree's schools when it is a joint degree (else one or none) */
   degreeSchools?: DegreeSchool[]
+  /** Its schools other than the primary, for the eyebrow's joint mark */
+  jointSchools?: JointSchool[]
   faculty?: {
     id: number
     name: string

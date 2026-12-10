@@ -77,8 +77,8 @@ Rules:
   (past the third, on the site without a logo, or not on the site: never initials or names there;
   Afonso, 2026-12-10); tapped or clicked, a popover says
   "Curso em associação com ..." naming every other school, those we don't cover included. On the
-  faculty hub and type pages and the university's degree and licenciatura lists, not the propinas
-  page. Data: `lib/jointSchools.server.ts` (`loadJointSchools`, the row's own faculty left out).
+  faculty hub and type pages and the university's degree and licenciatura lists (and a joint
+  degree's course header), not the propinas page. Data: `lib/jointSchools.server.ts` (`loadJointSchools`, the row's own faculty left out).
 - **University lists** show a joint degree once, linked to its primary, with its figures (one row
   for the degree, not a partner surface); the faculty filter matches every faculty that teaches it
   (`facultySlugs`), so filtering by a partner shows that same row, figures included.
@@ -108,9 +108,14 @@ Rules:
 - Old slugs under a partner redirect to the partner's URL (`findDegreeSlugRedirect`).
 - **The course page** (`/cadeiras/:id`) has no school in its URL, so it renders under the degree's
   primary (header, logo, breadcrumbs), wherever the student came from. A joint degree's course
-  says so under the header with the same `JointDegreeNote`, led by the degree's name ("Mestrado em
-  Ciência Cognitiva, em associação com FLUL, FMUL e FPUL", `degree_page.joint.course_lead`), every
-  school except the primary. Its loader returns `degreeSchools` (`getDegreeSchools`). Carrying the
+  says so in the eyebrow, after the degree's name (the mark is about the degree): "Licenciatura em
+  Ciências da Nutrição · FMUL 🤝 [logos] +1", with the listings' `JointDegreeBadge`
+  (`surface: 'course_page'`), not under the heading (Afonso, 2026-12-10). The eyebrow is the
+  degree's full name (the breadcrumb has its acronym) and the primary's short name, on one line:
+  a long degree name truncates, never the school or the mark. Its popover holds the same `JointDegreeNote`, with links, led by the
+  degree's name ("Mestrado em Ciência Cognitiva, em associação com FLUL, FMUL e FPUL",
+  `degree_page.joint.course_lead`), every school except the primary. Its loader returns
+  `degreeSchools` (`getDegreeSchools`) and `jointSchools` (`toJointSchool`, primary left out). Carrying the
   partner's context into the course page, or `courses.taught_by_faculty_id`, are possible later.
 - Analytics: `joint_degree_school_clicked`, `degree_page_viewed{isJointDegree, isPartnerView}`
   (skill `observability`).

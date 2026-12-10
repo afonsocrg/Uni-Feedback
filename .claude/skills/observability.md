@@ -380,7 +380,8 @@ partner; its canonical is the primary's). The "Curso em associação com" note f
 over `degree_page_viewed{isJointDegree: true}`; `isPartnerView` splits how many arrive through a
 partner. In listings, the joint-degree badge's popover fires
 `joint_degree_badge_opened{pageSlug, degreeSlug, surface}` (`faculty_hub`, `faculty_type_page`,
-`university_degrees`, `university_bachelors`; `pageSlug` the faculty's or university's): whether
+`university_degrees`, `university_bachelors`, `course_page` (a joint degree's course header, since
+2026-12-10, `pageSlug` the course's primary faculty); `pageSlug` the faculty's or university's): whether
 students wonder what the mark means (since 2026-12-10).
 
 **Degree page v2 sections** (since 2026-10-21). `degree_page_viewed` carries `sections`

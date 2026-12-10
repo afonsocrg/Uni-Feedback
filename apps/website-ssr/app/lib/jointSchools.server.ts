@@ -28,7 +28,8 @@ export async function loadJointSchools(
       .map((s) => toJointSchool(s, lang))
 }
 
-function toJointSchool(school: DegreeSchool, lang: Lang): JointSchool {
+/** One school as `JointDegreeBadge` shows it */
+export function toJointSchool(school: DegreeSchool, lang: Lang): JointSchool {
   if (school.faculty) {
     const f = school.faculty
     return {

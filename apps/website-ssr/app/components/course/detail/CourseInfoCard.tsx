@@ -15,6 +15,10 @@ import { analytics, getPageName } from '~/utils/analytics'
 import { getCourseFeedbackPath } from '~/utils/i18n-routes'
 import { CorrectionRequestDialog, FeedbackHistogram } from '.'
 import { PageHeading } from '../../common/PageHeading'
+import {
+  JointDegreeBadge,
+  type JointSchool
+} from '../../degree/JointDegreeBadge'
 import { JointDegreeNote } from '../../degree/JointDegreeNote'
 
 export interface CourseInfoCardProps {
@@ -58,6 +62,8 @@ export interface CourseInfoCardProps {
     } | null
     /** The degree's schools when it is a joint degree (else one or none) */
     degreeSchools?: DegreeSchool[]
+    /** Its schools other than the primary, for the eyebrow's joint mark */
+    jointSchools?: JointSchool[]
   }
 }
 
@@ -124,10 +130,62 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
     }
   ]
 
-  // The degree the course is in, then its school, as on the degree page
-  const eyebrow = [course.degree?.acronym, course.faculty?.name]
-    .filter(Boolean)
-    .join(' · ')
+  // The degree's full name (the breadcrumb already has its acronym), then its
+  // school's acronym (the logo beside it is the school), then a joint
+  // degree's mark. The mark is about the degree, so it follows its name.
+  const degreeName = course.degree
+    ? (lang === 'en' && course.degree.nameEn) || course.degree.name
+    : null
+
+  // A joint degree's course is shown under the degree's primary school (its
+  // header and logo): the handshake mark, as in the listings, says it is
+  // taught with others, and its popover names and links them, so a student
+  // who came from a partner's page knows why.
+  const jointSchools = course.jointSchools ?? []
+  const jointMark = course.degree &&
+    degreeName &&
+    course.faculty?.id != null &&
+    jointSchools.length > 0 && (
+      <JointDegreeBadge
+        schools={jointSchools}
+        degreeSlug={course.degree.slug ?? null}
+        pageSlug={course.faculty.slug ?? ''}
+        surface="course_page"
+        className="mt-0"
+      >
+        <JointDegreeNote
+          schools={course.degreeSchools ?? []}
+          currentFacultyId={course.faculty.id}
+          degreeSlug={course.degree.slug ?? null}
+          facultySlug={course.faculty.slug ?? null}
+          lead={tBrowse('degree_page.joint.course_lead', {
+            degree: degreeName
+          })}
+          className=""
+          icon={false}
+        />
+      </JointDegreeBadge>
+    )
+
+  // One line: a long degree name ("Mestrado Integrado em Engenharia
+  // Electrotécnica e de Computadores") ends in an ellipsis (full name on
+  // hover), never the school or the mark after it
+  const eyebrow = (degreeName || course.faculty) && (
+    <span className="flex min-w-0 items-center">
+      {degreeName && (
+        <span className="min-w-0 truncate" title={degreeName}>
+          {degreeName}
+        </span>
+      )}
+      {course.faculty && (
+        <span className="shrink-0 whitespace-nowrap">
+          {degreeName && '\u00a0· '}
+          {course.faculty.shortName}
+        </span>
+      )}
+      {jointMark && <span className="ml-1.5 flex shrink-0">{jointMark}</span>}
+    </span>
+  )
 
   const getCurrentValue = (
     field: CorrectionRequestField
@@ -203,22 +261,6 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
             </button>
           </div>
         </PageHeading>
-
-        {/* A joint degree's course is shown under the degree's primary school
-            (its header and logo): say the degree is taught with the others,
-            so a student who came from a partner's page knows why */}
-        {course.degree && course.faculty?.id != null && (
-          <JointDegreeNote
-            schools={course.degreeSchools ?? []}
-            currentFacultyId={course.faculty.id}
-            degreeSlug={course.degree.slug ?? null}
-            facultySlug={course.faculty.slug ?? null}
-            lead={tBrowse('degree_page.joint.course_lead', {
-              degree:
-                (lang === 'en' && course.degree.nameEn) || course.degree.name
-            })}
-          />
-        )}
 
         {/* Said before any fact, so nobody reads the page as a course they
             can still take. The reviews and the feedback form stay: students

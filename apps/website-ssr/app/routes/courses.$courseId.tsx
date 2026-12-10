@@ -5,6 +5,7 @@ import type { CourseTextLang } from '~/components/course/detail/CourseContentSec
 import { getCurrentUserId } from '~/lib/auth.server'
 import { redirectIfCourseMoved } from '~/lib/courseRedirect.server'
 import { loadCrumbUniversity } from '~/lib/crumbUniversity.server'
+import { toJointSchool } from '~/lib/jointSchools.server'
 import { breadcrumbJsonLd, buildCrumbs } from '~/utils/breadcrumbs'
 import { isCourseIndexable } from '~/utils/course'
 import { detectLang, getCoursePath } from '~/utils/i18n-routes'
@@ -250,6 +251,10 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     })
   }
 
+  const degreeSchools = degree
+    ? ((await getDegreeSchools([degree.id])).get(degree.id) ?? [])
+    : []
+
   // Get feedback for the course (includes feedback from identical courses)
   const feedback = await db
     .select({
@@ -340,11 +345,12 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       ...aggregation,
       degree,
       faculty,
-      // A joint degree's schools, for the "em associação com" note (the
-      // course is the degree's, shown under its primary school)
-      degreeSchools: degree
-        ? ((await getDegreeSchools([degree.id])).get(degree.id) ?? [])
-        : [],
+      // A joint degree's schools, for the "em associação com" mark in the
+      // eyebrow (the course is the degree's, shown under its primary school)
+      degreeSchools,
+      jointSchools: degreeSchools
+        .filter((s) => !s.faculty || s.faculty.id !== faculty?.id)
+        .map((s) => toJointSchool(s, lang)),
       university: faculty
         ? await loadCrumbUniversity(
             faculty.universityId,
