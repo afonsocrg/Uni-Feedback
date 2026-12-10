@@ -2,6 +2,7 @@ import type {
   CorrectionRequestField,
   CourseOffering
 } from '@uni-feedback/api-client'
+import type { DegreeSchool } from '@uni-feedback/db'
 import { Button, cn, StarRating, WorkloadRatingDisplay } from '@uni-feedback/ui'
 import { formatSchoolYearString } from '@uni-feedback/utils'
 import { Clock, ExternalLink, Flag, History, Star } from 'lucide-react'
@@ -14,6 +15,7 @@ import { analytics, getPageName } from '~/utils/analytics'
 import { getCourseFeedbackPath } from '~/utils/i18n-routes'
 import { CorrectionRequestDialog, FeedbackHistogram } from '.'
 import { PageHeading } from '../../common/PageHeading'
+import { JointDegreeNote } from '../../degree/JointDegreeNote'
 
 export interface CourseInfoCardProps {
   course: {
@@ -43,19 +45,26 @@ export interface CourseInfoCardProps {
     degree?: {
       id: number
       name: string
+      nameEn?: string | null
       acronym: string
+      slug?: string | null
     } | null
     faculty?: {
+      id?: number
       name: string
       shortName: string
+      slug?: string | null
       logo: string | null
     } | null
+    /** The degree's schools when it is a joint degree (else one or none) */
+    degreeSchools?: DegreeSchool[]
   }
 }
 
 export function CourseInfoCard({ course }: CourseInfoCardProps) {
   const { t } = useTranslation('course')
   const { t: tCommon } = useTranslation('common')
+  const { t: tBrowse } = useTranslation('browse')
   const lang = useLang()
   const averageWorkload = Number(course.averageWorkload) || 0
   const averageRating = Number(course.averageRating) || 0
@@ -194,6 +203,22 @@ export function CourseInfoCard({ course }: CourseInfoCardProps) {
             </button>
           </div>
         </PageHeading>
+
+        {/* A joint degree's course is shown under the degree's primary school
+            (its header and logo): say the degree is taught with the others,
+            so a student who came from a partner's page knows why */}
+        {course.degree && course.faculty?.id != null && (
+          <JointDegreeNote
+            schools={course.degreeSchools ?? []}
+            currentFacultyId={course.faculty.id}
+            degreeSlug={course.degree.slug ?? null}
+            facultySlug={course.faculty.slug ?? null}
+            lead={tBrowse('degree_page.joint.course_lead', {
+              degree:
+                (lang === 'en' && course.degree.nameEn) || course.degree.name
+            })}
+          />
+        )}
 
         {/* Said before any fact, so nobody reads the page as a course they
             can still take. The reviews and the feedback form stay: students

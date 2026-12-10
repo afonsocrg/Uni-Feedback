@@ -37,6 +37,7 @@
   },
   "degree_page": {
     "joint": {
+      "course_lead": "{{degree}}, em associação com",
       "with": "Curso em associação com",
       "and": "e",
       "external": "abre num novo separador"

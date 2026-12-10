@@ -37,6 +37,7 @@
   },
   "degree_page": {
     "joint": {
+      "course_lead": "{{degree}}, a joint degree with",
       "with": "Joint degree with",
       "and": "and",
       "external": "opens in a new tab"

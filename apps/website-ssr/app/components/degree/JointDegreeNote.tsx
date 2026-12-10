@@ -21,7 +21,8 @@ export function JointDegreeNote({
   schools,
   currentFacultyId,
   degreeSlug,
-  facultySlug
+  facultySlug,
+  lead
 }: {
   schools: DegreeSchool[]
   /** The faculty whose page this is (the URL's): not listed */
@@ -29,6 +30,8 @@ export function JointDegreeNote({
   degreeSlug: string | null
   /** The URL's faculty slug, for analytics */
   facultySlug: string | null
+  /** Replaces "Curso em associação com" (a course page names the degree) */
+  lead?: string
 }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
@@ -105,7 +108,7 @@ export function JointDegreeNote({
       data-testid="joint-degree-note"
     >
       <Handshake className="size-4 shrink-0" aria-hidden />
-      <span>{t('degree_page.joint.with')}</span>
+      <span>{lead ?? t('degree_page.joint.with')}</span>
       {items.map((item, i) => (
         <Fragment key={i}>
           {/* The comma stays on its school's line when the note wraps */}

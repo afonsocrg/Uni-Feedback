@@ -96,6 +96,12 @@ Rules:
   `size="xs" decorative`). Off the site: name and university, linking to its website (else its
   SIMGES page), no logo. Each comma sits in its school's span so a wrap never starts a line with it.
 - Old slugs under a partner redirect to the partner's URL (`findDegreeSlugRedirect`).
+- **The course page** (`/cadeiras/:id`) has no school in its URL, so it renders under the degree's
+  primary (header, logo, breadcrumbs), wherever the student came from. A joint degree's course
+  says so under the header with the same `JointDegreeNote`, led by the degree's name ("Mestrado em
+  Ciência Cognitiva, em associação com FLUL, FMUL e FPUL", `degree_page.joint.course_lead`), every
+  school except the primary. Its loader returns `degreeSchools` (`getDegreeSchools`). Carrying the
+  partner's context into the course page, or `courses.taught_by_faculty_id`, are possible later.
 - Analytics: `joint_degree_school_clicked`, `degree_page_viewed{isJointDegree, isPartnerView}`
   (skill `observability`).
 

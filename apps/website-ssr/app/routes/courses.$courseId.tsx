@@ -1,4 +1,4 @@
-import { database, queries, schema } from '@uni-feedback/db'
+import { database, getDegreeSchools, queries, schema } from '@uni-feedback/db'
 import { type AnyColumn, and, desc, eq, sql } from 'drizzle-orm'
 import { CourseDetailContent } from '~/components'
 import type { CourseTextLang } from '~/components/course/detail/CourseContentSection'
@@ -340,6 +340,11 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       ...aggregation,
       degree,
       faculty,
+      // A joint degree's schools, for the "em associação com" note (the
+      // course is the degree's, shown under its primary school)
+      degreeSchools: degree
+        ? ((await getDegreeSchools([degree.id])).get(degree.id) ?? [])
+        : [],
       university: faculty
         ? await loadCrumbUniversity(
             faculty.universityId,

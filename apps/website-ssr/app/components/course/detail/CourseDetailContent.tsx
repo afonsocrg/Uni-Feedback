@@ -1,4 +1,5 @@
 import type { CourseOffering } from '@uni-feedback/api-client'
+import type { DegreeSchool } from '@uni-feedback/db'
 import type { Course } from '@uni-feedback/db/schema'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -32,9 +33,12 @@ export interface CourseDetail extends Course {
   degree?: {
     id: number
     name: string
+    nameEn?: string | null
     acronym: string
     slug: string | null
   } | null
+  /** The degree's schools when it is a joint degree (else one or none) */
+  degreeSchools?: DegreeSchool[]
   faculty?: {
     id: number
     name: string
