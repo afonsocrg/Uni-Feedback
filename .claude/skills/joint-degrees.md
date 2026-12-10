@@ -64,11 +64,19 @@ Rules:
   for that partner then opens the other degree. Check 614 flags it. A joint degree's current slug
   also wins over a partner's own OLD slug (a redirect): `/<partner>/<old>` shows the joint degree
   instead of redirecting. Rare; rename one if it happens.
-- **Admissions, outcomes and fees belong to the primary.** A partner's pages list the joint degree
-  (hub, type page) but carry none of its figures: no grade, vagas, employability or fee, in tables,
-  summaries, FAQs or university cards. A partner's Candidaturas and propinas pages leave it out, and
-  a faculty gets no Candidaturas page from joint degrees alone. The degree's own Ingresso page,
-  under any faculty, links its shared routes to the primary's Candidaturas page.
+- **A joint degree's row shows its own figures under every school** (Afonso, 2026-12-10, reversing
+  2026-12-08: without them a partner's rows read as missing data). The type page's table (grade,
+  vagas, employability, fee) and the propinas page and the Candidaturas fee table list it with its
+  data. **Faculty-wide figures keep to the faculty's own degrees** (`isPrimary`): the hub's entry
+  summary, the type page's total vagas and its "nota mais alta" FAQ, and the university cards' grade
+  range. A partner's places are applied for through the primary, so adding them would misstate the
+  faculty's intake. A faculty gets no Candidaturas page from joint degrees alone, and the degree's
+  own Ingresso page, under any faculty, links its shared routes to the primary's Candidaturas page.
+- **Listings mark a joint degree** (`JointDegreeBadge`, next to the acronym): a handshake and the
+  logos of the other schools on the site (at most 3, then "+N"); tapped or clicked, a popover says
+  "Curso em associação com ..." naming every other school, those we don't cover included. On the
+  faculty hub and type pages and the university's degree and licenciatura lists, not the propinas
+  page. Data: `lib/jointSchools.server.ts` (`loadJointSchools`, the row's own faculty left out).
 - **University lists** show a joint degree once, linked to its primary, with its figures (one row
   for the degree, not a partner surface); the faculty filter matches every faculty that teaches it
   (`facultySlugs`), so filtering by a partner shows that same row, figures included.

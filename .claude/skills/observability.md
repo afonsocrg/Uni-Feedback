@@ -378,7 +378,10 @@ partner; its canonical is the primary's). The "Curso em associação com" note f
 `joint_degree_school_clicked{facultySlug, degreeSlug, targetFacultySlug, isPrimary, isExternal}`
 (`targetFacultySlug` null and `isExternal: true` for a school not on the site). Its rate is clicks
 over `degree_page_viewed{isJointDegree: true}`; `isPartnerView` splits how many arrive through a
-partner.
+partner. In listings, the joint-degree badge's popover fires
+`joint_degree_badge_opened{pageSlug, degreeSlug, surface}` (`faculty_hub`, `faculty_type_page`,
+`university_degrees`, `university_bachelors`; `pageSlug` the faculty's or university's): whether
+students wonder what the mark means (since 2026-12-10).
 
 **Degree page v2 sections** (since 2026-10-21). `degree_page_viewed` carries `sections`
 (the section ids that rendered: `sobre`, `plano`, `ingresso`, `depois`, `destaques`,

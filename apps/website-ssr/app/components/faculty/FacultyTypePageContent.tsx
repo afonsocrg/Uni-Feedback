@@ -87,14 +87,23 @@ export function FacultyTypePageContent({
     0,
     ...degrees.map((d) => d.admission?.year ?? 0)
   )
+  // Faculty-wide figures (total vagas, the highest grade in the FAQ) count
+  // its own degrees only: a joint degree's row shows its figures, but its
+  // places are applied for through its primary
   const graded = rows.filter(
-    (d) => d.admission?.year === admissionYear && d.admission.lastGrade !== null
+    (d) =>
+      d.isPrimary &&
+      d.admission?.year === admissionYear &&
+      d.admission.lastGrade !== null
   )
-  const totalVagas = degrees.reduce(
-    (s, d) =>
-      s + (d.admission?.year === admissionYear ? (d.admission.vagas ?? 0) : 0),
-    0
-  )
+  const totalVagas = degrees
+    .filter((d) => d.isPrimary)
+    .reduce(
+      (s, d) =>
+        s +
+        (d.admission?.year === admissionYear ? (d.admission.vagas ?? 0) : 0),
+      0
+    )
   const fees = degrees.map((d) => d.fee).filter((f) => f !== null)
   const uniformFee =
     fees.length === degrees.length &&
@@ -143,6 +152,7 @@ export function FacultyTypePageContent({
         degree={d}
         track={track}
         surface="compare_table"
+        badgeSurface="faculty_type_page"
       />
     ),
     campus: (d: TypePageDegree) =>

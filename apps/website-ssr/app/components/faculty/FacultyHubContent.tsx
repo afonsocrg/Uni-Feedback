@@ -415,6 +415,7 @@ export function FacultyHubContent({
                     degree={d}
                     track={track}
                     surface="courses_table"
+                    badgeSurface="faculty_hub"
                   />,
                   ...(multiCampus
                     ? [

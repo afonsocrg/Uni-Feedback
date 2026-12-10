@@ -15,6 +15,7 @@ import { userPreferences } from '~/utils/userPreferences'
 import { CampusMap, campusAddress } from '../common/campusMap'
 import { formatGrade, formatInt, formatNumber } from '../degree/content'
 import { SectionShell } from '../degree/DegreeSections'
+import { JointDegreeBadge, type JointSchool } from '../degree/JointDegreeBadge'
 import type { SortState } from '../university/tableSort'
 import {
   FACULTY_HIGHLIGHT_MIN_FEEDBACK,
@@ -50,13 +51,22 @@ export function DegreeCell({
   degree,
   track,
   surface,
-  note
+  note,
+  badgeSurface
 }: {
   facultySlug: string
-  degree: { acronym: string; name: string; slug: string | null }
+  degree: {
+    acronym: string
+    name: string
+    slug: string | null
+    /** A joint degree's other schools: a `JointDegreeBadge` by the acronym */
+    jointSchools?: JointSchool[]
+  }
   track: FacultyTrack
   surface: string
   note?: ReactNode
+  /** Shows the joint-degree badge (hub and type pages), named for analytics */
+  badgeSurface?: 'faculty_hub' | 'faculty_type_page'
 }) {
   const lang = useLang()
   return (
@@ -78,8 +88,16 @@ export function DegreeCell({
       ) : (
         <span className="font-semibold">{degree.name}</span>
       )}
-      <span className="block text-xs text-muted-foreground">
+      <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
         {degree.acronym}
+        {badgeSurface && (
+          <JointDegreeBadge
+            schools={degree.jointSchools ?? []}
+            degreeSlug={degree.slug}
+            pageSlug={facultySlug}
+            surface={badgeSurface}
+          />
+        )}
       </span>
       {note && (
         <span className="block text-xs text-muted-foreground">{note}</span>

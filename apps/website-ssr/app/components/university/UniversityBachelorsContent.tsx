@@ -8,6 +8,7 @@ import { Breadcrumb } from '../common/Breadcrumb'
 import { ContributeNote } from '../common/ContributeNote'
 import { ReportErrorNote } from '../common/ReportErrorNote'
 import { formatGrade, formatNumber } from '../degree/content'
+import { JointDegreeBadge } from '../degree/JointDegreeBadge'
 import { DegreeNameCell, SortableHeader, TrackedLink } from './shared'
 import { sortRows, useTableSort } from './tableSort'
 import type { UniversityBachelor, UniversityPageData } from './types'
@@ -206,10 +207,18 @@ export function UniversityBachelorsContent({
                         >
                           {b.name}
                         </TrackedLink>
-                        <span className="block text-xs text-muted-foreground">
-                          {b.facultyShortName} · {b.acronym}
-                          {b.type === 'integrated_master' &&
-                            ` · ${t('browse:degree_page.facts.type.integrated_master')}`}
+                        <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                          <span>
+                            {b.facultyShortName} · {b.acronym}
+                            {b.type === 'integrated_master' &&
+                              ` · ${t('browse:degree_page.facts.type.integrated_master')}`}
+                          </span>
+                          <JointDegreeBadge
+                            schools={b.jointSchools}
+                            degreeSlug={b.slug}
+                            pageSlug={slug}
+                            surface="university_bachelors"
+                          />
                         </span>
                       </DegreeNameCell>
                     </td>

@@ -1,5 +1,6 @@
 import type { DegreeType, EntityLinkKind } from '@uni-feedback/db/schema'
 import type { Localized } from '~/utils/localizedContent'
+import type { JointSchool } from '../degree/JointDegreeBadge'
 import type { FacultyApplyData } from './admissionsContent'
 
 /** Shapes of the faculty hub and type pages (loaded in lib/facultyPage.server.ts) */
@@ -22,12 +23,17 @@ export interface FacultyDegree {
   campuses: string[]
   /**
    * Set when this faculty teaches the degree as a partner (a joint degree):
-   * the primary's slug, for its canonical URL. Admission, outcome and fee
-   * figures are the primary's, so a partner's pages leave them out.
+   * the primary's slug, for its canonical URL. Its rows show the degree's own
+   * figures (admission, outcomes, fees) all the same.
    */
   primaryFacultySlug: string | null
-  /** This faculty is the degree's primary: its figures can be shown here */
+  /**
+   * This faculty is the degree's primary. Only the faculty-wide summaries (the
+   * hub's entry summary) keep to these: a partner's vagas aren't its own.
+   */
   isPrimary: boolean
+  /** A joint degree's other schools, for its row's `JointDegreeBadge` */
+  jointSchools: JointSchool[]
 }
 
 export interface FacultyCampus {

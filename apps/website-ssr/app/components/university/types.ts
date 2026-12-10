@@ -1,5 +1,6 @@
 import type { DegreeType, EntityLinkKind } from '@uni-feedback/db/schema'
 import type { Localized } from '~/utils/localizedContent'
+import type { JointSchool } from '../degree/JointDegreeBadge'
 import type { DegreeCampusInfo } from '../degree/pageTypes'
 
 /**
@@ -57,6 +58,8 @@ export interface UniversityBachelor {
   grade: number | null
   /** 1ª fase of the year before */
   previousGrade: number | null
+  /** A joint degree's schools other than the row's, for its `JointDegreeBadge` */
+  jointSchools: JointSchool[]
 }
 
 /** A degree taught today, for the degree list pages (`/cursos`, `/mestrados`) */
@@ -73,6 +76,8 @@ export interface UniversityDegree {
   ects: number | null
   durationSemesters: number | null
   feedbackCount: number
+  /** A joint degree's schools other than the row's, for its `JointDegreeBadge` */
+  jointSchools: JointSchool[]
 }
 
 export interface UniversityFaculty {

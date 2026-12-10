@@ -18,6 +18,7 @@ import {
 import { Breadcrumb } from '../common/Breadcrumb'
 import { ReportErrorNote } from '../common/ReportErrorNote'
 import { formatInt, formatNumber } from '../degree/content'
+import { JointDegreeBadge } from '../degree/JointDegreeBadge'
 import { TYPE_ORDER } from './helpers'
 import { DegreeNameCell, SortableHeader, TrackedLink } from './shared'
 import { sortRows, useTableSort } from './tableSort'
@@ -314,8 +315,16 @@ function DegreeTable({
                   >
                     {d.name}
                   </TrackedLink>
-                  <span className="block text-xs text-muted-foreground">
-                    {d.facultyShortName} · {d.acronym}
+                  <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    <span>
+                      {d.facultyShortName} · {d.acronym}
+                    </span>
+                    <JointDegreeBadge
+                      schools={d.jointSchools}
+                      degreeSlug={d.slug}
+                      pageSlug={universitySlug}
+                      surface="university_degrees"
+                    />
                   </span>
                 </DegreeNameCell>
               </td>

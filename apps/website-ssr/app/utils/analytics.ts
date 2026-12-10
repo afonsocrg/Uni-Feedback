@@ -938,6 +938,21 @@ export const analytics = {
     }) => trackEvent('joint_degree_school_clicked', props),
 
     /**
+     * Track the joint-degree mark in a degree listing opened (tapped or
+     * clicked): its handshake and partner logos, whose popover says "Curso em
+     * associação com ...". `pageSlug` is the listing's faculty or university.
+     */
+    jointDegreeBadgeOpened: (props: {
+      pageSlug: string
+      degreeSlug: string
+      surface:
+        | 'faculty_hub'
+        | 'faculty_type_page'
+        | 'university_degrees'
+        | 'university_bachelors'
+    }) => trackEvent('joint_degree_badge_opened', props),
+
+    /**
      * Track a degree page section scrolled into view, once per section per page
      * view. Over `degree_page_viewed{sections contains X}` it is the reach of
      * each section: whether anyone gets past the course plan.

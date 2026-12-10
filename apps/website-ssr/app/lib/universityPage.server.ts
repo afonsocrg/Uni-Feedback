@@ -19,6 +19,7 @@ import {
   type ContentLang
 } from '~/utils/localizedContent'
 import { loadOfficialLinks } from './entityLinks.server'
+import { loadJointSchools } from './jointSchools.server'
 
 /**
  * Loaders for the university pages (prds/content_rich_pages.md, "University").
@@ -246,6 +247,12 @@ export async function loadUniversityPage(
   const degrees = facultyDegreeRows.filter(
     (d) => !seen.has(d.id) && seen.add(d.id)
   )
+  // A joint degree's other schools, for the row's badge (the row's own faculty
+  // is its logo already)
+  const jointOf = await loadJointSchools(
+    degrees.map((d) => d.id),
+    lang
+  )
   const slugsByDegree = new Map<number, string[]>()
   for (const d of facultyDegreeRows)
     slugsByDegree.set(d.id, [...(slugsByDegree.get(d.id) ?? []), d.facultySlug])
@@ -267,7 +274,8 @@ export async function loadUniversityPage(
         durationSemesters: d.durationSemesters,
         vagas: a?.vagas ?? null,
         grade: a?.grade ?? null,
-        previousGrade: a?.previousGrade ?? null
+        previousGrade: a?.previousGrade ?? null,
+        jointSchools: jointOf(d.id, { slug: d.facultySlug })
       }
     })
     .sort(
@@ -363,7 +371,8 @@ export async function loadUniversityPage(
           type: d.type,
           ects: d.ects,
           durationSemesters: d.durationSemesters,
-          feedbackCount: d.feedbackCount
+          feedbackCount: d.feedbackCount,
+          jointSchools: jointOf(d.id, { slug: d.facultySlug })
         })
       )
       .sort((a, b) => a.name.localeCompare(b.name)),

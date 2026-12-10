@@ -44,6 +44,7 @@ import {
 } from '~/utils/localizedContent'
 import { lisbonToday, loadFacultyApply } from './admissionRoutes.server'
 import { loadOfficialLinks } from './entityLinks.server'
+import { loadJointSchools } from './jointSchools.server'
 
 /**
  * The faculty hub (`/:facultySlug`) and its type pages
@@ -178,8 +179,14 @@ async function loadDegrees(
     teachingLanguage: (r.teaching_language as string | null) ?? null,
     campuses: (r.campuses as string[]) ?? [],
     isPrimary: Boolean(r.is_primary),
-    primaryFacultySlug: (r.primary_faculty_slug as string | null) ?? null
+    primaryFacultySlug: (r.primary_faculty_slug as string | null) ?? null,
+    jointSchools: []
   }))
+  const others = await loadJointSchools(
+    degrees.map((d) => d.id),
+    lang
+  )
+  for (const d of degrees) d.jointSchools = others(d.id, { id: facultyId })
   // Licenciaturas first, then mestrados integrados, mestrados, ... (the
   // DEGREE_TYPES order), each type A to Z by the name shown. A list by
   // feedback count mixed the types and buried degrees with little feedback.
@@ -524,8 +531,9 @@ export async function loadFacultyHub(
     loadFacultyApply(db, faculty.id, lang, lisbonToday())
   ])
 
-  // Entry summary over the licenciaturas (CNA). Own degrees only: a joint
-  // degree's grades and fees are its primary's (skill joint-degrees)
+  // Entry summary over the licenciaturas (CNA). Own degrees only: it sums
+  // vagas and ranks grades for this faculty, and a joint degree's places are
+  // applied for through its primary (its own row still shows them)
   const bachelorIds = degrees
     .filter((d) => d.type === 'bachelor' && d.isPrimary)
     .map((d) => d.id)
@@ -607,14 +615,13 @@ export async function loadFacultyTypePage(
     ])
   const degrees = allDegrees.filter((d) => d.type === type)
   const ids = degrees.map((d) => d.id)
-  // Admission, outcome and fee figures for own degrees only: a joint degree's
-  // are its primary's (skill joint-degrees)
-  const ownIds = degrees.filter((d) => d.isPrimary).map((d) => d.id)
+  // Every row shows its degree's own figures, a joint degree's too (Afonso,
+  // 2026-12-10: under a partner they read as missing data)
   const [admissions, outcomes, fees, described, firstYear, pathways] =
     await Promise.all([
-      loadAdmissions(db, ownIds),
-      loadOutcomes(db, ownIds),
-      loadFees(db, ownIds),
+      loadAdmissions(db, ids),
+      loadOutcomes(db, ids),
+      loadFees(db, ids),
       loadDescribed(db, ids, lang),
       type === 'bachelor'
         ? loadSharedFirstYear(db, faculty.id)
@@ -671,12 +678,8 @@ export async function loadFacultyFeesPage(
   ])
   return {
     university,
-    // Own degrees only: a joint degree's fee is its primary's (skill joint-degrees)
-    ...(await loadFeesTable(
-      db,
-      allDegrees.filter((d) => d.isPrimary),
-      lang
-    )),
+    // Every degree taught here, a joint degree with its own fee
+    ...(await loadFeesTable(db, allDegrees, lang)),
     types: [...new Set(allDegrees.map((d) => d.type))],
     hasAdmissionsPage: hasAdmissionsPage(apply),
     // Each type's first section on the candidaturas page (sections are in
@@ -806,11 +809,7 @@ export async function loadFacultyAdmissionsPage(
     hasCurrentFees(db, faculty.id),
     loadFacultyApply(db, faculty.id, lang, lisbonToday())
   ])
-  const fees = await loadFeesTable(
-    db,
-    allDegrees.filter((d) => d.isPrimary),
-    lang
-  )
+  const fees = await loadFeesTable(db, allDegrees, lang)
   return {
     ...apply,
     university,
