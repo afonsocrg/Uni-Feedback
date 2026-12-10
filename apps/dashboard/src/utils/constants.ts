@@ -10,6 +10,7 @@ export const STORAGE_KEYS = {
   DEGREES_SEARCH: 'uni-feedback-dashboard-degrees-search',
   DEGREES_TYPE: 'uni-feedback-dashboard-degrees-type',
   DEGREES_PAGE_SIZE: 'uni-feedback-dashboard-degrees-page-size',
+  DEGREES_SORT: 'uni-feedback-dashboard-degrees-sort',
   COURSES_SEARCH: 'uni-feedback-dashboard-courses-search',
   COURSES_TERM: 'uni-feedback-dashboard-courses-term',
   COURSES_PAGE_SIZE: 'uni-feedback-dashboard-courses-page-size',

@@ -36,6 +36,11 @@
     "body": "Página: {{url}}\n\nO que está errado:\n"
   },
   "degree_page": {
+    "joint": {
+      "with": "Curso em associação com",
+      "and": "e",
+      "external": "abre num novo separador"
+    },
     "search_placeholder": "Pesquisar por nome ou sigla...",
     "sort_label": "Ordenar Por",
     "sort_default": "Melhor avaliadas",

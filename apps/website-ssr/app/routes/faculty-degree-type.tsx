@@ -5,7 +5,7 @@ import {
   facultyTypeFromSegment,
   getFacultyTypePath
 } from '~/utils/facultyTypePages'
-import { detectLang, getFacultyPath } from '~/utils/i18n-routes'
+import { detectLang, getDegreePath } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
 import { getRequestOrigin } from '~/utils/request'
 
@@ -65,7 +65,8 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       position: i + 1,
       name: d.name,
       ...(d.slug && {
-        url: `${origin}${getFacultyPath(lang, faculty.slug!)}/${d.slug}`
+        // A joint degree's canonical page is its primary's
+        url: `${origin}${getDegreePath(lang, d.primaryFacultySlug ?? faculty.slug!, d.slug)}`
       })
     }))
   }

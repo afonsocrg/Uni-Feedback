@@ -62,9 +62,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       : t('meta.degree_courses_description', params)
 
   const hasSlugs = Boolean(faculty.slug && degree.slug)
-  const pageUrl = hasSlugs
+  // The page as reached (a partner faculty's URL for a joint degree): the
+  // breadcrumb trail follows it. Canonical and og:url use the primary's.
+  const ownUrl = hasSlugs
     ? `${origin}${getDegreeCoursesPath(lang, faculty.slug!, degree.slug!)}`
     : undefined
+  const pageUrl = loaderData.canonicalPath
+    ? `${origin}${loaderData.canonicalPath}`
+    : ownUrl
 
   // What the degree offers today. Courses no longer taught keep their pages,
   // but are not part of the degree's list.
@@ -111,7 +116,7 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       current: t('courses_page.breadcrumb')
     }),
     origin,
-    pageUrl
+    ownUrl
   )
 
   return buildMeta({
@@ -124,7 +129,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, degree, university } = await findDegreeBySlugs(
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    canonicalPath,
+    schools
+  } = await findDegreeBySlugs(
     request,
     params.facultySlug,
     params.degreeSlug,
@@ -134,7 +146,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const lang = detectLang(new URL(request.url).pathname)
   const [courses, academicTerms, courseGroups, plan] = await Promise.all([
     loadDegreeCourses(degree.id, lang),
-    loadAcademicTerms(faculty.id),
+    loadAcademicTerms(primaryFaculty.id),
     loadCourseGroups(degree.id),
     loadDegreePlan(degree.id, lang)
   ])
@@ -154,6 +166,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
+    canonicalPath,
+    schools,
     courses,
     academicTerms,
     courseGroups,
@@ -182,6 +196,7 @@ export default function DegreeCoursesPage({
 
   return (
     <DegreeCoursesPageContent
+      schools={loaderData.schools}
       faculty={faculty}
       degree={degree}
       university={loaderData.university}

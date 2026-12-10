@@ -106,3 +106,21 @@ The tri-state semantics survive: a persisted `null` sort means natural order.
 Passing `storageKey: null` opts out and needs a comment saying why. The full
 rule, which also covers filters, search and page size, is in the
 dashboard-persisted-list-state skill.
+
+## Sticky header
+
+A long list should keep its header (and so its sort arrows) in view. The
+Degrees list is the reference: the rows scroll inside the table's own
+wrapper, under a sticky header.
+
+```tsx
+<Table containerClassName="max-h-[70vh]">
+  <TableHeader className="sticky top-0 z-10 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+```
+
+- `containerClassName` styles the `overflow-auto` wrapper `Table` renders.
+  That wrapper is the scroll container, so a sticky header only sticks when
+  the wrapper itself scrolls: it needs a max height.
+- The cells need a background, or rows show through.
+- The bottom border is an inset shadow: tables collapse borders, and a
+  collapsed border scrolls away with the rows.

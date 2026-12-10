@@ -1,5 +1,11 @@
-import { database, findFacultySlugRedirect, schema } from '@uni-feedback/db'
+import {
+  database,
+  degreeAliasTaughtAt,
+  findFacultySlugRedirect,
+  schema
+} from '@uni-feedback/db'
 import type { DegreeType, Faculty } from '@uni-feedback/db/schema'
+import { DEGREE_TYPES } from '@uni-feedback/db/schema'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { and, eq, isNotNull, sql } from 'drizzle-orm'
 import { redirect } from 'react-router'
@@ -142,19 +148,24 @@ async function loadDegrees(
   const rows = await db.execute<Record<string, unknown>>(sql`
     SELECT d.id, d.type, d.name, d.name_en, d.acronym, d.slug, d.ects,
       d.duration_semesters, d.teaching_language,
+      d.faculty_id = ${facultyId} AS is_primary,
+      CASE WHEN d.faculty_id <> ${facultyId} THEN pf.slug END AS primary_faculty_slug,
       coalesce(ds.course_count, 0) AS course_count,
       coalesce(ds.feedback_count, 0) AS feedback_count,
       coalesce((
         SELECT json_agg(c.name ORDER BY c.name)
         FROM mtm_degrees__campuses m JOIN campuses c ON c.id = m.campus_id
         WHERE m.degree_id = d.id
+          -- A joint degree's tile shows this faculty's campuses only, not its
+          -- primary's (the degree page lists them all)
+          AND (d.faculty_id = ${facultyId} OR c.faculty_id = ${facultyId})
       ), '[]'::json) AS campuses
     FROM degrees d
+    JOIN faculties pf ON pf.id = d.faculty_id
     LEFT JOIN degree_stats ds ON ds.degree_id = d.id
-    WHERE d.faculty_id = ${facultyId} AND coalesce(ds.course_count, 0) > 0
-    ORDER BY coalesce(ds.feedback_count, 0) DESC, d.acronym
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND coalesce(ds.course_count, 0) > 0
   `)
-  return rows.map((r) => ({
+  const degrees: FacultyDegree[] = rows.map((r) => ({
     id: Number(r.id),
     type: r.type as DegreeType,
     name: pickName(lang, String(r.name), r.name_en as string | null).value,
@@ -165,8 +176,19 @@ async function loadDegrees(
     ects: num(r.ects),
     durationSemesters: num(r.duration_semesters),
     teachingLanguage: (r.teaching_language as string | null) ?? null,
-    campuses: (r.campuses as string[]) ?? []
+    campuses: (r.campuses as string[]) ?? [],
+    isPrimary: Boolean(r.is_primary),
+    primaryFacultySlug: (r.primary_faculty_slug as string | null) ?? null
   }))
+  // Licenciaturas first, then mestrados integrados, mestrados, ... (the
+  // DEGREE_TYPES order), each type A to Z by the name shown. A list by
+  // feedback count mixed the types and buried degrees with little feedback.
+  const collator = new Intl.Collator(lang, { sensitivity: 'base' })
+  return degrees.sort(
+    (a, b) =>
+      DEGREE_TYPES.indexOf(a.type) - DEGREE_TYPES.indexOf(b.type) ||
+      collator.compare(a.name, b.name)
+  )
 }
 
 async function loadCampuses(
@@ -219,7 +241,7 @@ async function loadHighlights(
     FROM courses c
     JOIN degrees d ON d.id = c.degree_id
     JOIN course_stats cs ON cs.course_id = c.id
-    WHERE d.faculty_id = ${facultyId} ${typeFilter}
+    WHERE ${degreeAliasTaughtAt(facultyId)} ${typeFilter}
       AND c.last_taught_year IS NULL
       AND cs.total_feedback_count >= ${FACULTY_HIGHLIGHT_MIN_FEEDBACK}
       AND cs.average_rating IS NOT NULL AND cs.average_workload IS NOT NULL
@@ -256,7 +278,7 @@ async function countFeedback(db: Db, facultyId: number): Promise<number> {
     SELECT count(*)::int AS n FROM feedback f
     JOIN courses c ON c.id = f.course_id
     JOIN degrees d ON d.id = c.degree_id
-    WHERE d.faculty_id = ${facultyId} AND f.approved_at IS NOT NULL
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND f.approved_at IS NOT NULL
   `)
   return Number(row?.n ?? 0)
 }
@@ -430,7 +452,7 @@ async function loadSharedFirstYear(
     JOIN degree_stats ds ON ds.degree_id = d.id AND ds.course_count > 0
     JOIN course_offerings o ON o.course_id = c.id AND o.curriculum_year = 1
     LEFT JOIN course_stats cs ON cs.course_id = c.id
-    WHERE d.faculty_id = ${facultyId} AND c.last_taught_year IS NULL
+    WHERE ${degreeAliasTaughtAt(facultyId)} AND c.last_taught_year IS NULL
     GROUP BY lower(c.name)
     HAVING count(DISTINCT d.id) >= 3
     ORDER BY degree_count DESC, n DESC
@@ -502,9 +524,10 @@ export async function loadFacultyHub(
     loadFacultyApply(db, faculty.id, lang, lisbonToday())
   ])
 
-  // Entry summary over the licenciaturas (CNA)
+  // Entry summary over the licenciaturas (CNA). Own degrees only: a joint
+  // degree's grades and fees are its primary's (skill joint-degrees)
   const bachelorIds = degrees
-    .filter((d) => d.type === 'bachelor')
+    .filter((d) => d.type === 'bachelor' && d.isPrimary)
     .map((d) => d.id)
   const [admissions, fees] = await Promise.all([
     loadAdmissions(db, bachelorIds),
@@ -584,11 +607,14 @@ export async function loadFacultyTypePage(
     ])
   const degrees = allDegrees.filter((d) => d.type === type)
   const ids = degrees.map((d) => d.id)
+  // Admission, outcome and fee figures for own degrees only: a joint degree's
+  // are its primary's (skill joint-degrees)
+  const ownIds = degrees.filter((d) => d.isPrimary).map((d) => d.id)
   const [admissions, outcomes, fees, described, firstYear, pathways] =
     await Promise.all([
-      loadAdmissions(db, ids),
-      loadOutcomes(db, ids),
-      loadFees(db, ids),
+      loadAdmissions(db, ownIds),
+      loadOutcomes(db, ownIds),
+      loadFees(db, ownIds),
       loadDescribed(db, ids, lang),
       type === 'bachelor'
         ? loadSharedFirstYear(db, faculty.id)
@@ -645,7 +671,12 @@ export async function loadFacultyFeesPage(
   ])
   return {
     university,
-    ...(await loadFeesTable(db, allDegrees, lang)),
+    // Own degrees only: a joint degree's fee is its primary's (skill joint-degrees)
+    ...(await loadFeesTable(
+      db,
+      allDegrees.filter((d) => d.isPrimary),
+      lang
+    )),
     types: [...new Set(allDegrees.map((d) => d.type))],
     hasAdmissionsPage: hasAdmissionsPage(apply),
     // Each type's first section on the candidaturas page (sections are in
@@ -775,7 +806,11 @@ export async function loadFacultyAdmissionsPage(
     hasCurrentFees(db, faculty.id),
     loadFacultyApply(db, faculty.id, lang, lisbonToday())
   ])
-  const fees = await loadFeesTable(db, allDegrees, lang)
+  const fees = await loadFeesTable(
+    db,
+    allDegrees.filter((d) => d.isPrimary),
+    lang
+  )
   return {
     ...apply,
     university,

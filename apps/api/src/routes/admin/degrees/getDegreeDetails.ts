@@ -5,10 +5,13 @@ import {
   courseOfferings,
   courses,
   degrees,
-  faculties
+  degreesPartnerUnits,
+  faculties,
+  partnerFacultyId,
+  simgesUnits
 } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
-import { eq, sql } from 'drizzle-orm'
+import { asc, eq, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 const AdminDegreeDetailSchema = z.object({
@@ -21,6 +24,19 @@ const AdminDegreeDetailSchema = z.object({
   facultyName: z.string(),
   facultyShortName: z.string(),
   courseCount: z.number(),
+  /** Partner schools of a joint degree (migration 0070), read only */
+  partners: z.array(
+    z.object({
+      simgesUnitId: z.number(),
+      facultyId: z.number().nullable(),
+      name: z.string(),
+      shortName: z.string().nullable(),
+      universityName: z.string().nullable(),
+      externalUrl: z.string().nullable(),
+      simgesKey: z.string(),
+      source: z.enum(['simges', 'manual'])
+    })
+  ),
   reportOptions: z.object({
     curriculumYears: z.array(z.number()),
     terms: z.array(z.string())
@@ -121,8 +137,37 @@ export class GetDegreeDetails extends OpenAPIRoute {
       termSet.add(offering.termName)
     }
 
+    // Every partner row as stored, unlike the public note (getDegreeSchools),
+    // which merges a faculty's units and hides rows on the primary's own
+    // units: those are bad data, and this is where someone would spot them
+    const partnerRows = await database()
+      .select({
+        simgesUnitId: simgesUnits.id,
+        facultyId: partnerFacultyId,
+        name: simgesUnits.name,
+        shortName: faculties.shortName,
+        universityName: simgesUnits.universityName,
+        url: simgesUnits.url,
+        sourceUrl: simgesUnits.sourceUrl,
+        simgesKey: simgesUnits.simgesKey,
+        source: degreesPartnerUnits.source
+      })
+      .from(degreesPartnerUnits)
+      .innerJoin(
+        simgesUnits,
+        eq(simgesUnits.id, degreesPartnerUnits.simgesUnitId)
+      )
+      .leftJoin(faculties, eq(faculties.id, partnerFacultyId))
+      .where(eq(degreesPartnerUnits.degreeId, id))
+      .orderBy(asc(simgesUnits.name))
+    const partners = partnerRows.map(({ url, sourceUrl, ...row }) => ({
+      ...row,
+      externalUrl: row.facultyId === null ? (url ?? sourceUrl) : null
+    }))
+
     const response = {
       ...degree,
+      partners,
       courseCount: Number(degree.courseCount),
       reportOptions: {
         curriculumYears: Array.from(curriculumYearSet).sort((a, b) => a - b),

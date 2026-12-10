@@ -42,9 +42,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
   }
 
   const hasSlugs = Boolean(faculty.slug && degree.slug)
-  const pageUrl = hasSlugs
+  // The page as reached (a partner faculty's URL for a joint degree): the
+  // breadcrumb trail follows it. Canonical and og:url use the primary's.
+  const ownUrl = hasSlugs
     ? `${origin}${getDegreeCareersPath(lang, faculty.slug!, degree.slug!)}`
     : undefined
+  const pageUrl = loaderData.canonicalPath
+    ? `${origin}${loaderData.canonicalPath}`
+    : ownUrl
 
   const breadcrumbs = breadcrumbJsonLd(
     buildCrumbs(lang, metaT(location, 'common')('breadcrumb.universities'), {
@@ -54,7 +59,7 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
       current: t('degree_subpages.tabs.careers')
     }),
     origin,
-    pageUrl
+    ownUrl
   )
 
   const faq = buildCareersFaq(t, lang, degree.acronym, extras, data)
@@ -90,7 +95,14 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const { faculty, degree, university } = await findDegreeBySlugs(
+  const {
+    faculty,
+    primaryFaculty,
+    degree,
+    university,
+    canonicalPath,
+    schools
+  } = await findDegreeBySlugs(
     request,
     params.facultySlug,
     params.degreeSlug,
@@ -104,7 +116,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
   const [{ extras, outcomesPair }, [about]] = await Promise.all([
     loadDegreeExtrasWithSources(
       degree,
-      faculty.universityId,
+      primaryFaculty.universityId,
       detectLang(new URL(request.url).pathname)
     ),
     db
@@ -127,6 +139,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     faculty,
     degree,
     university,
+    canonicalPath,
+    schools,
     extras,
     data,
     hasAbout: Boolean(about),
@@ -140,6 +154,7 @@ export default function DegreeSaidasPage({ loaderData }: Route.ComponentProps) {
   const lang = useLang()
   return (
     <DegreeCareersPage
+      schools={loaderData.schools}
       faculty={faculty}
       degree={degree}
       university={loaderData.university}

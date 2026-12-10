@@ -1,6 +1,6 @@
 import { getAuthContext } from '@middleware'
 import { BadRequestError } from '@routes/utils/errorHandling'
-import { database } from '@uni-feedback/db'
+import { database, degreeTaughtAt } from '@uni-feedback/db'
 import {
   courseStats,
   courses,
@@ -127,7 +127,7 @@ export class SearchCourses extends OpenAPIRoute {
     }
 
     if (faculty_id) {
-      conditions.push(eq(degrees.facultyId, faculty_id))
+      conditions.push(degreeTaughtAt(faculty_id))
     }
 
     // Discontinued courses stay findable (their reviews are still useful)

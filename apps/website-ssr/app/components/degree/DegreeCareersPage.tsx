@@ -1,3 +1,4 @@
+import type { DegreeSchool } from '@uni-feedback/db'
 import type { Degree, Faculty } from '@uni-feedback/db/schema'
 import { isValidElement, useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -36,7 +37,8 @@ export function DegreeCareersPage({
   extras,
   data,
   hasAbout,
-  faq
+  faq,
+  schools = []
 }: {
   faculty: Faculty
   degree: Degree
@@ -46,6 +48,8 @@ export function DegreeCareersPage({
   /** The degree page has our reviewed description (it covers careers) */
   hasAbout: boolean
   faq: FaqItem[]
+  /** Every school teaching the degree: the joint note under the H1 */
+  schools?: DegreeSchool[]
 }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
@@ -131,6 +135,7 @@ export function DegreeCareersPage({
       title={t('degree_subpages.careers.h1', { name: degree.name })}
       sections={sections}
       reportSurface="degree_careers_page"
+      schools={schools}
     >
       <SectionShell
         id="empregabilidade"

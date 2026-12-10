@@ -91,6 +91,7 @@ export class GetFacultyDetails extends OpenAPIRoute {
         courses,
         and(eq(degrees.id, courses.degreeId), isNull(courses.lastTaughtYear))
       )
+      // Admin lists stay by primary: a joint degree is edited where it belongs
       .where(eq(degrees.facultyId, facultyId))
       .groupBy(degrees.id)
 

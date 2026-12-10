@@ -1,8 +1,32 @@
 import { database } from '@uni-feedback/db'
 import { DEGREE_TYPES, degrees, faculties } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
-import { and, count, eq, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
+
+// Allow-list of sortable columns. Each value maps to an expression explicitly
+// so nothing from the query string is ever interpolated into SQL.
+const DegreeSortBySchema = z.enum([
+  'faculty',
+  'type',
+  'acronym',
+  'name',
+  'course_count'
+])
+
+const courseCountSql = sql<number>`(
+  SELECT COUNT(*)
+  FROM courses
+  WHERE courses.degree_id = ${degrees.id}
+)`
+
+const SORT_COLUMNS = {
+  faculty: faculties.shortName,
+  type: degrees.type,
+  acronym: degrees.acronym,
+  name: degrees.name,
+  course_count: courseCountSql
+} as const
 
 const DegreesQuerySchema = z.object({
   page: z
@@ -18,7 +42,9 @@ const DegreesQuerySchema = z.object({
     .string()
     .optional()
     .transform((val) => (val ? parseInt(val, 10) : undefined)),
-  type: z.enum(DEGREE_TYPES).optional()
+  type: z.enum(DEGREE_TYPES).optional(),
+  sort_by: DegreeSortBySchema.optional(),
+  sort_dir: z.enum(['asc', 'desc']).optional()
 })
 
 const AdminDegreeSchema = z.object({
@@ -74,7 +100,15 @@ export class GetDegrees extends OpenAPIRoute {
 
   async handle() {
     const { query } = await this.getValidatedData<typeof this.schema>()
-    const { page, limit, search, faculty_id, type } = query
+    const {
+      page,
+      limit,
+      search,
+      faculty_id,
+      type,
+      sort_by,
+      sort_dir = 'asc'
+    } = query
 
     // Build where conditions
     const conditions = []
@@ -98,6 +132,19 @@ export class GetDegrees extends OpenAPIRoute {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined
 
+    // Alphabetical by default. With a sort column, ties keep the alphabetical
+    // order (and then id) so pagination stays stable.
+    const orderBy: SQL[] = []
+    if (sort_by) {
+      const column = SORT_COLUMNS[sort_by]
+      orderBy.push(
+        sort_dir === 'asc'
+          ? sql`${column} ASC NULLS LAST`
+          : sql`${column} DESC NULLS LAST`
+      )
+    }
+    orderBy.push(asc(degrees.name), asc(degrees.id))
+
     // Get total count
     const totalResult = await database()
       .select({ count: count() })
@@ -120,16 +167,12 @@ export class GetDegrees extends OpenAPIRoute {
         facultyName: faculties.name,
         facultyShortName: faculties.shortName,
         createdAt: degrees.createdAt,
-        courseCount: sql<number>`(
-            SELECT COUNT(*) 
-            FROM courses 
-            WHERE courses.degree_id = ${degrees.id}
-          )`
+        courseCount: courseCountSql
       })
       .from(degrees)
       .leftJoin(faculties, eq(degrees.facultyId, faculties.id))
       .where(whereClause)
-      .orderBy(degrees.name)
+      .orderBy(...orderBy)
       .limit(limit)
       .offset(offset)
 

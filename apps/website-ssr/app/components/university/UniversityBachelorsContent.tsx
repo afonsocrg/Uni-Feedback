@@ -57,7 +57,7 @@ export function UniversityBachelorsContent({
   }, [slug])
 
   const facultiesWithBachelors = data.faculties.filter((f) =>
-    data.bachelors.some((b) => b.facultySlug === f.slug)
+    data.bachelors.some((b) => b.facultySlugs.includes(f.slug))
   )
   const { sort, toggle } = useTableSort<BachelorSortKey>(
     year
@@ -75,7 +75,7 @@ export function UniversityBachelorsContent({
   )
   const rows = sortRows(
     facultySlug
-      ? data.bachelors.filter((b) => b.facultySlug === facultySlug)
+      ? data.bachelors.filter((b) => b.facultySlugs.includes(facultySlug))
       : data.bachelors,
     BACHELOR_SORT_VALUE[sort.key],
     sort.direction,

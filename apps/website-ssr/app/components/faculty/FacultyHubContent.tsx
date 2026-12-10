@@ -27,6 +27,7 @@ import {
   formatSchoolYear
 } from '../degree/content'
 import { FaqSection, SectionShell } from '../degree/DegreeSections'
+import { sortRows, useTableSort } from '../university/tableSort'
 import {
   applySectionLabel,
   applyStatus,
@@ -58,8 +59,8 @@ type TypeChoice = DegreeType | typeof ALL_TYPES
 /**
  * The faculty hub (`/ist`), prds/content_rich_pages.md "Faculty": what the
  * faculty is, then the degree table (what students come for): every degree,
- * most reviewed first, in a box that scrolls, narrowed by a type chip ("Todos"
- * by default) and a search on name or acronym (in the browser, over the rows
+ * A to Z (sortable by name, duration or feedback), in a box that scrolls,
+ * narrowed by a type chip ("Todos" by default) and a search on name or acronym (in the browser, over the rows
  * the loader sent); then the courses students talk about, campuses, FAQ and
  * related links. Every section renders only with data.
  */
@@ -118,6 +119,25 @@ export function FacultyHubContent({
           insensitiveMatch(`${d.name} ${d.acronym}`, query.trim())
       ),
     [degrees, activeType, query]
+  )
+
+  // Name by default. Names start with the type ("Licenciatura em ..."), so
+  // A to Z already keeps the types together.
+  const { sort, toggle } = useTableSort<DegreeSortKey>(
+    { key: 'name', direction: 'asc' },
+    ['name'],
+    ({ key, direction }) =>
+      analytics.faculty.degreeTableSorted({
+        facultySlug,
+        type: activeType,
+        column: key,
+        direction
+      })
+  )
+  const sortedDegrees = useMemo(
+    () =>
+      sortRows(shownDegrees, DEGREE_SORT_VALUE[sort.key], sort.direction, lang),
+    [shownDegrees, sort, lang]
   )
 
   // Fire once the query settles. Resetting on an empty query lets the same
@@ -370,13 +390,23 @@ export function FacultyHubContent({
             <CompareTable
               minWidth="min-w-[28rem]"
               maxHeight="max-h-[30rem]"
+              sort={{
+                columns: [
+                  'name',
+                  ...(multiCampus ? [null] : []),
+                  'duration',
+                  'feedback'
+                ],
+                state: sort,
+                onSort: toggle
+              }}
               head={[
                 t('faculty_page.column_degree'),
                 ...(multiCampus ? [t('faculty_hub.table.campus')] : []),
                 t('faculty_hub.table.duration'),
                 t('faculty_hub.table.feedback')
               ]}
-              rows={shownDegrees.map((d) => ({
+              rows={sortedDegrees.map((d) => ({
                 key: d.id,
                 cells: [
                   <DegreeCell
@@ -479,6 +509,21 @@ export function FacultyHubContent({
 }
 
 /** "3 anos" (or "1 semestre" when it isn't whole years), ECTS underneath */
+type DegreeSortKey = 'name' | 'duration' | 'feedback'
+
+const DEGREE_SORT_VALUE: Record<
+  DegreeSortKey,
+  (d: FacultyDegree) => string | number | null
+> = {
+  name: (d) => d.name,
+  // Years first, ECTS to break ties
+  duration: (d) =>
+    d.durationSemesters === null
+      ? null
+      : d.durationSemesters * 1000 + (d.ects ?? 0),
+  feedback: (d) => d.feedbackCount
+}
+
 function DurationCell({ degree }: { degree: FacultyDegree }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
