@@ -6,8 +6,6 @@ import {
   text,
   timestamp
 } from 'drizzle-orm/pg-core'
-import { degrees } from './degree'
-import { faculties } from './faculty'
 
 export const studentClubs = pgTable('student_clubs', {
   id: serial('id').primaryKey(),
@@ -33,11 +31,8 @@ export const studentClubs = pgTable('student_clubs', {
   email: text('email'),
   discord: text('discord'),
 
-  // Relationships (degreeId nullable for faculty-wide clubs; facultyId null while the faculty
-  // is not on the site, with the school in `institution`)
-  degreeId: integer('degree_id').references(() => degrees.id),
-  facultyId: integer('faculty_id').references(() => faculties.id),
-  institution: text('institution'),
+  // Schools and degrees: `mtm_student_clubs__simges_units` and `mtm_student_clubs__degrees`
+  // (studentClubLink.ts). The old faculty_id, degree_id and institution columns go in 0072.
   notes: text('notes'), // contact caveats, for outreach
 
   // Metadata

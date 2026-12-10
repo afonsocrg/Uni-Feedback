@@ -20,6 +20,8 @@ import { helpfulVotes } from './helpfulVote'
 import { pointRegistry } from './pointRegistry'
 import { reports } from './report'
 import { simgesUnits } from './simgesUnit'
+import { studentClubs } from './studentClub'
+import { studentClubsDegrees, studentClubsSimgesUnits } from './studentClubLink'
 import { universities } from './university'
 import { users } from './user'
 
@@ -90,7 +92,8 @@ export const degreeRelations = relations(degrees, ({ one, many }) => ({
   }),
   courses: many(courses),
   // Partner schools only; the primary is `faculty`
-  partnerUnits: many(degreesPartnerUnits)
+  partnerUnits: many(degreesPartnerUnits),
+  studentClubs: many(studentClubsDegrees)
 }))
 
 // Faculty relations
@@ -111,7 +114,8 @@ export const simgesUnitRelations = relations(simgesUnits, ({ one, many }) => ({
     fields: [simgesUnits.facultyId],
     references: [faculties.id]
   }),
-  partnerDegrees: many(degreesPartnerUnits)
+  partnerDegrees: many(degreesPartnerUnits),
+  studentClubs: many(studentClubsSimgesUnits)
 }))
 
 // A degree's partner school
@@ -125,6 +129,44 @@ export const degreePartnerUnitRelations = relations(
     simgesUnit: one(simgesUnits, {
       fields: [degreesPartnerUnits.simgesUnitId],
       references: [simgesUnits.id]
+    })
+  })
+)
+
+// Student clubs: their schools and degrees (migration 0071)
+export const studentClubRelations = relations(studentClubs, ({ many }) => ({
+  schools: many(studentClubsSimgesUnits),
+  degrees: many(studentClubsDegrees)
+}))
+
+export const studentClubSimgesUnitRelations = relations(
+  studentClubsSimgesUnits,
+  ({ one }) => ({
+    studentClub: one(studentClubs, {
+      fields: [studentClubsSimgesUnits.studentClubId],
+      references: [studentClubs.id]
+    }),
+    simgesUnit: one(simgesUnits, {
+      fields: [studentClubsSimgesUnits.simgesUnitId],
+      references: [simgesUnits.id]
+    }),
+    faculty: one(faculties, {
+      fields: [studentClubsSimgesUnits.facultyId],
+      references: [faculties.id]
+    })
+  })
+)
+
+export const studentClubDegreeRelations = relations(
+  studentClubsDegrees,
+  ({ one }) => ({
+    studentClub: one(studentClubs, {
+      fields: [studentClubsDegrees.studentClubId],
+      references: [studentClubs.id]
+    }),
+    degree: one(degrees, {
+      fields: [studentClubsDegrees.degreeId],
+      references: [degrees.id]
     })
   })
 )
