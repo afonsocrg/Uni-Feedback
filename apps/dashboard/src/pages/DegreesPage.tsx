@@ -1,11 +1,17 @@
-import { PaginationControls } from '@components'
-import { useAdminFilters, useDebouncedSearch, usePersistentState } from '@hooks'
+import { PaginationControls, SortableTableHead } from '@components'
+import {
+  useAdminFilters,
+  useDebouncedSearch,
+  usePersistentState,
+  useTableSort
+} from '@hooks'
 import { useQuery } from '@tanstack/react-query'
 import {
   getAdminDegrees,
   getAdminDegreeTypes,
   getFaculties,
-  type AdminDegreesQuery
+  type AdminDegreesQuery,
+  type AdminDegreesSortBy
 } from '@uni-feedback/api-client'
 import {
   Badge,
@@ -25,7 +31,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
   TableHeader,
   TableRow
 } from '@uni-feedback/ui'
@@ -51,6 +56,13 @@ export function DegreesPage() {
 
   const selectedFacultyId = facultyId?.toString() ?? 'all'
 
+  // The list is paginated, so the API does the ordering. Most columns are
+  // text, so a first click sorts A to Z; the course count starts biggest first.
+  const { sort, directionOf, toggle } = useTableSort<AdminDegreesSortBy>({
+    storageKey: STORAGE_KEYS.DEGREES_SORT,
+    firstDirection: 'asc'
+  })
+
   // Debounced search functionality
   const { searchTerm, setSearchTerm, debouncedSearchTerm } = useDebouncedSearch(
     STORAGE_KEYS.DEGREES_SEARCH
@@ -64,7 +76,8 @@ export function DegreesPage() {
     ...(facultyId !== null && {
       faculty_id: facultyId
     }),
-    ...(selectedType !== 'all' && { type: selectedType })
+    ...(selectedType !== 'all' && { type: selectedType }),
+    ...(sort && { sort_by: sort.key, sort_dir: sort.direction })
   }
 
   // Fetch data
@@ -103,6 +116,11 @@ export function DegreesPage() {
   const handleTypeChange = (newType: string) => {
     setSelectedType(newType)
     setPage(1) // Reset to first page when changing filters
+  }
+
+  const handleSortToggle = (key: AdminDegreesSortBy) => {
+    toggle(key, key === 'course_count' ? 'desc' : 'asc')
+    setPage(1) // Reset to first page when changing the sort
   }
 
   // Handle pagination
@@ -245,14 +263,49 @@ export function DegreesPage() {
             /* Degrees Table */
             <div className="space-y-4">
               <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Faculty</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Acronym</TableHead>
-                      <TableHead>Name</TableHead>
-                      <TableHead className="text-right">Courses</TableHead>
+                {/* Rows scroll under a sticky header, so the column names
+                    and sort arrows stay in view. The header's bottom border
+                    is a shadow: with collapsed borders, a real border
+                    would scroll away with the rows. */}
+                <Table containerClassName="max-h-[70vh]">
+                  <TableHeader className="sticky top-0 z-10 [&_th]:bg-card [&_th]:shadow-[inset_0_-1px_0_var(--color-border)] [&_tr]:border-b-0">
+                    <TableRow className="hover:bg-transparent">
+                      <SortableTableHead
+                        sortKey="faculty"
+                        direction={directionOf('faculty')}
+                        onToggle={handleSortToggle}
+                      >
+                        Faculty
+                      </SortableTableHead>
+                      <SortableTableHead
+                        sortKey="type"
+                        direction={directionOf('type')}
+                        onToggle={handleSortToggle}
+                      >
+                        Type
+                      </SortableTableHead>
+                      <SortableTableHead
+                        sortKey="acronym"
+                        direction={directionOf('acronym')}
+                        onToggle={handleSortToggle}
+                      >
+                        Acronym
+                      </SortableTableHead>
+                      <SortableTableHead
+                        sortKey="name"
+                        direction={directionOf('name')}
+                        onToggle={handleSortToggle}
+                      >
+                        Name
+                      </SortableTableHead>
+                      <SortableTableHead
+                        sortKey="course_count"
+                        direction={directionOf('course_count')}
+                        onToggle={handleSortToggle}
+                        align="right"
+                      >
+                        Courses
+                      </SortableTableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

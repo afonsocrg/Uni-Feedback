@@ -251,7 +251,17 @@ export interface AdminDegreesQuery {
   search?: string
   faculty_id?: number
   type?: string
+  /** Column to order by; omitted means alphabetical */
+  sort_by?: AdminDegreesSortBy
+  sort_dir?: 'asc' | 'desc'
 }
+
+export type AdminDegreesSortBy =
+  | 'faculty'
+  | 'type'
+  | 'acronym'
+  | 'name'
+  | 'course_count'
 
 // Admin Course Groups Types
 export interface AdminCourseGroup {
@@ -681,6 +691,8 @@ export async function getAdminDegrees(
   if (query?.search) params.set('search', query.search)
   if (query?.faculty_id) params.set('faculty_id', query.faculty_id.toString())
   if (query?.type) params.set('type', query.type)
+  if (query?.sort_by) params.set('sort_by', query.sort_by)
+  if (query?.sort_dir) params.set('sort_dir', query.sort_dir)
 
   const url = params.toString() ? `/admin/degrees?${params}` : '/admin/degrees'
   return apiGet<PaginatedResponse<AdminDegree>>(url)

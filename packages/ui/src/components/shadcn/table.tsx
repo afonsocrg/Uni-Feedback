@@ -4,9 +4,16 @@ import { cn } from '../../utils/cn'
 
 const Table = React.forwardRef<
   HTMLTableElement,
-  React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
+  React.HTMLAttributes<HTMLTableElement> & {
+    /**
+     * Classes for the scrolling wrapper. Give it a max height to scroll rows
+     * under a `sticky top-0` header: the wrapper is the scroll container, so
+     * a sticky header only sticks when the wrapper itself scrolls.
+     */
+    containerClassName?: string
+  }
+>(({ className, containerClassName, ...props }, ref) => (
+  <div className={cn('relative w-full overflow-auto', containerClassName)}>
     <table
       ref={ref}
       className={cn('w-full caption-bottom text-sm', className)}
