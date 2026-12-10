@@ -17,14 +17,16 @@ export interface JointSchool {
   logo: string | null
 }
 
-/** Logos shown before "+N" */
+/** Logos shown before "+X" */
 const MAX_LOGOS = 3
 
 /**
  * A joint degree's mark in a degree listing (faculty hub and type pages, the
- * university's degree lists): a handshake and the logos of the other schools
- * on the site (at most three, then "+N"). Tapped or clicked, it says "Curso em
- * associação com ..." with every other school, those we don't cover included.
+ * university's degree lists): a handshake, the logos of the other schools on
+ * the site that have one (at most three), then "+X" counting every other
+ * school: past the third, on the site with no logo, or not on the site (no
+ * logo, initials or name for those: Afonso, 2026-12-10). Tapped or clicked, it
+ * says "Curso em associação com ..." naming every other school.
  * Renders nothing for a degree taught by one school.
  */
 export function JointDegreeBadge({
@@ -46,9 +48,8 @@ export function JointDegreeBadge({
 }) {
   const { t } = useTranslation('browse')
   if (schools.length === 0) return null
-  const onSite = schools.filter((s) => s.slug)
-  const shown = onSite.slice(0, MAX_LOGOS)
-  const more = onSite.length - shown.length
+  const shown = schools.filter((s) => s.slug && s.logo).slice(0, MAX_LOGOS)
+  const more = schools.length - shown.length
   const labels = schools.map((s) => s.label)
   const sentence =
     labels.length === 1
@@ -71,22 +72,16 @@ export function JointDegreeBadge({
         aria-label={`${t('degree_page.joint.with')} ${sentence}`}
       >
         <Handshake className="size-3.5 shrink-0" aria-hidden />
-        {shown.map((s) =>
-          s.logo ? (
-            <SchoolLogo
-              key={s.slug}
-              logo={s.logo}
-              name={s.name}
-              shortName={s.label}
-              size="xs"
-              decorative
-            />
-          ) : (
-            <span key={s.slug} className="text-xs">
-              {s.label}
-            </span>
-          )
-        )}
+        {shown.map((s) => (
+          <SchoolLogo
+            key={s.slug}
+            logo={s.logo!}
+            name={s.name}
+            shortName={s.label}
+            size="xs"
+            decorative
+          />
+        ))}
         {more > 0 && <span className="text-xs">+{more}</span>}
       </PopoverTrigger>
       <PopoverContent className="w-72 text-sm text-muted-foreground">

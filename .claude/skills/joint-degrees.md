@@ -72,8 +72,10 @@ Rules:
   range. A partner's places are applied for through the primary, so adding them would misstate the
   faculty's intake. A faculty gets no Candidaturas page from joint degrees alone, and the degree's
   own Ingresso page, under any faculty, links its shared routes to the primary's Candidaturas page.
-- **Listings mark a joint degree** (`JointDegreeBadge`, next to the acronym): a handshake and the
-  logos of the other schools on the site (at most 3, then "+N"); tapped or clicked, a popover says
+- **Listings mark a joint degree** (`JointDegreeBadge`, next to the acronym): a handshake, the logos
+  of the other schools on the site that have one (at most 3), then "+X" counting every other school
+  (past the third, on the site without a logo, or not on the site: never initials or names there;
+  Afonso, 2026-12-10); tapped or clicked, a popover says
   "Curso em associação com ..." naming every other school, those we don't cover included. On the
   faculty hub and type pages and the university's degree and licenciatura lists, not the propinas
   page. Data: `lib/jointSchools.server.ts` (`loadJointSchools`, the row's own faculty left out).
