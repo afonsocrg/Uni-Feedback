@@ -62,7 +62,7 @@ export async function createDegree(
 
 /**
  * Create a SIMGES teaching unit for testing; pass `facultyId`
- * when the unit is one of our faculties (migration 0069)
+ * when the unit is one of our faculties (migration 0070)
  */
 export async function createSimgesUnit(
   data: Partial<typeof simgesUnits.$inferInsert> & { simgesKey: string }

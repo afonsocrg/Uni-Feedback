@@ -33,7 +33,7 @@ import { DegreeService } from '../../services/degreeService'
 import { app } from '../router'
 
 /**
- * Joint degrees (migration 0069, skill `joint-degrees`): a degree has one
+ * Joint degrees (migration 0070, skill `joint-degrees`): a degree has one
  * primary faculty (`degrees.faculty_id`) and partner schools in
  * `mtm_degrees__partner_units`. A partner that is one of our faculties
  * (`simges_units.faculty_id`) lists the degree as its own.
@@ -530,7 +530,7 @@ describe('Joint degrees', () => {
     })
   })
 
-  describe('migration 0069 constraints', () => {
+  describe('migration 0070 constraints', () => {
     it('SIMGES units only take http(s) links', async () => {
       await withTestDb(async () => {
         await expect(

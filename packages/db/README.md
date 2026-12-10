@@ -3,7 +3,7 @@
 ## Joint degrees (a degree taught by several schools)
 
 Many degrees are registered "em associação": one degree, one set of courses, taught by several schools
-(Ciências da Nutrição: FMUL, FFUL and FMH). Migration 0069 models it like this:
+(Ciências da Nutrição: FMUL, FFUL and FMH). Migration 0070 models it like this:
 
 - **One row in `degrees`.** Its identity is the SIMGES registration (`sources.degree_external_ids`, source
   `simges`), not its name or DGES course code. Two rows with the same registration are the same degree loaded

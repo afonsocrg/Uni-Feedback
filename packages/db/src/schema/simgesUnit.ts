@@ -14,7 +14,7 @@ import { faculties } from './faculty'
 /**
  * The national registry of teaching units (DGES SIMGES organic units, and the
  * simgesUnits with no unit split), loaded from the registry, never by hand
- * (migration 0069). A school we don't cover is a row here and nothing else: no
+ * (migration 0070). A school we don't cover is a row here and nothing else: no
  * faculty, slug, logo or page. `facultyId` says which of our faculties a unit is;
  * several units can be one faculty (IST is Alameda and Taguspark in the
  * registry). Used to list a joint degree's partner schools.

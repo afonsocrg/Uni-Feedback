@@ -6,7 +6,7 @@ user-invocable: false
 
 # Joint Degrees
 
-Migration 0069. A plain overview for people: `packages/db/README.md`, "Joint degrees". Spec and the
+Migration 0070. A plain overview for people: `packages/db/README.md`, "Joint degrees". Spec and the
 longer explainer live in the private workspace (`prds/joint_degrees.md`, `docs/data-model/joint_degrees.md`).
 
 ## The model

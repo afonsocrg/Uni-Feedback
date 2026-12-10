@@ -11,7 +11,7 @@ import {
 } from '../schema'
 
 /**
- * Joint degrees (migration 0069, skill `joint-degrees`): a degree is taught at
+ * Joint degrees (migration 0070, skill `joint-degrees`): a degree is taught at
  * its primary faculty (`degrees.faculty_id`) and at every PARTNER school in
  * `mtm_degrees__partner_units`. A partner is on the site when its unit is
  * one of our faculties (`simges_units.faculty_id`, or the row's own `faculty_id`

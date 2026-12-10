@@ -24,7 +24,7 @@ const AdminDegreeDetailSchema = z.object({
   facultyName: z.string(),
   facultyShortName: z.string(),
   courseCount: z.number(),
-  /** Partner schools of a joint degree (migration 0069), read only */
+  /** Partner schools of a joint degree (migration 0070), read only */
   partners: z.array(
     z.object({
       simgesUnitId: z.number(),

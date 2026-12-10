@@ -16,7 +16,7 @@ import { simgesUnits } from './simgesUnit'
 
 /**
  * A degree's PARTNER schools: the other units its SIMGES registration names as
- * teaching it (migration 0069). The primary school is `degrees.facultyId` and is
+ * teaching it (migration 0070). The primary school is `degrees.facultyId` and is
  * never a row here. A partner with a faculty on the site (`simges_units.facultyId`)
  * shows the degree under that faculty too; one with none is shown by name.
  * See the `joint-degrees` skill.
@@ -70,7 +70,7 @@ export const partnerFacultyId = sql<
 
 /**
  * Every (faculty, degree) pair where the faculty teaches the degree: the
- * primary (`is_primary`) and each partner on the site, once (migration 0069).
+ * primary (`is_primary`) and each partner on the site, once (migration 0070).
  * Join through it to list or count a faculty's degrees.
  */
 export const facultyDegreesView = pgView('faculty_degrees', {
