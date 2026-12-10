@@ -204,3 +204,58 @@ export async function findDegreeTaughtAt(
     .limit(1)
   return row ?? null
 }
+
+/** Who may review a degree's courses: the faculties that teach it and their email domains. */
+export interface DegreeReviewerDomains {
+  /** Every faculty on the site that teaches the degree, the primary first. */
+  faculties: { id: number; shortName: string; emailSuffixes: string[] }[]
+  /**
+   * The email domains accepted for a review (lowercased, deduped), from every
+   * faculty above. Empty: no restriction (the primary has no domains set).
+   */
+  emailSuffixes: string[]
+}
+
+/**
+ * The email domains that may review a course of `degreeId`. A student of any
+ * school that teaches the degree may review it, so a joint degree accepts its
+ * partners' domains too (an FFUL student reviews FMUL's LCN). A degree whose
+ * primary has no domains set stays open to any email, as before joint degrees.
+ * Returns null when the degree has no primary faculty.
+ */
+export async function getDegreeReviewerDomains(
+  degreeId: number
+): Promise<DegreeReviewerDomains | null> {
+  const rows = await database()
+    .select({
+      id: faculties.id,
+      shortName: faculties.shortName,
+      emailSuffixes: faculties.emailSuffixes,
+      isPrimary: facultyDegreesView.isPrimary
+    })
+    .from(facultyDegreesView)
+    .innerJoin(faculties, eq(faculties.id, facultyDegreesView.facultyId))
+    .where(eq(facultyDegreesView.degreeId, degreeId))
+    .orderBy(sql`${facultyDegreesView.isPrimary} DESC`, asc(faculties.id))
+
+  const primary = rows.find((r) => r.isPrimary)
+  if (!primary) return null
+
+  const toSuffixes = (value: unknown): string[] =>
+    Array.isArray(value)
+      ? value.filter((s): s is string => typeof s === 'string' && s !== '')
+      : []
+  const list = rows.map((r) => ({
+    id: r.id,
+    shortName: r.shortName,
+    emailSuffixes: toSuffixes(r.emailSuffixes)
+  }))
+
+  if (list[0].emailSuffixes.length === 0) {
+    return { faculties: list, emailSuffixes: [] }
+  }
+  const emailSuffixes = [
+    ...new Set(list.flatMap((f) => f.emailSuffixes.map((s) => s.toLowerCase())))
+  ]
+  return { faculties: list, emailSuffixes }
+}

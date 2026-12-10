@@ -48,6 +48,8 @@ interface CourseWithDetails {
       shortName: string
       emailSuffixes?: string[]
     }
+    /** Emails accepted for a review: every school that teaches the degree (a joint degree's partners too) */
+    allowedEmailSuffixes?: string[]
   }
 }
 
@@ -486,6 +488,7 @@ export function CourseSpecificFeedbackForm({
                 }}
                 authModalProps={{
                   allowedEmailSuffixes:
+                    currentCourse.degree.allowedEmailSuffixes ??
                     currentCourse.degree.faculty.emailSuffixes,
                   universityName: currentCourse.degree.faculty.shortName,
                   title: t('form.auth_title'),

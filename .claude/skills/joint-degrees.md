@@ -90,6 +90,13 @@ Rules:
   `gen_sql.py` adds a missing scheme and drops anything else.
 - **Campuses:** a faculty hub tile shows only that faculty's campuses for a joint degree (the tile
   is about the faculty); the degree page itself, under any faculty, lists every campus.
+- **Any school that teaches a degree may review its courses** (Afonso, 2026-12-10). The login
+  email is the proof of school, so a course of a joint degree accepts the email domains of the
+  primary and of every partner on the site (an FFUL student reviews FMUL's LCN). Read them with
+  `getDegreeReviewerDomains(degreeId)`: `POST /courses/:id/feedback` checks it and the feedback
+  page passes it to the sign-in modal (`degree.allowedEmailSuffixes`). A primary with no domains
+  stays open to any email; a partner with none adds nothing. Tests:
+  `apps/api/src/routes/__tests__/jointDegreeReviewers.test.ts`.
 - **Admin lists stay by primary.** The admin degree page shows partners read only; editing
   them is SQL.
 

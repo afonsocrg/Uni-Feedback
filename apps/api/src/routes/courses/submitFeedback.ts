@@ -1,7 +1,7 @@
 import { requireAuth } from '@middleware'
 import { AIService, PointService, StatsService } from '@services'
 import { sendCourseReviewReceived } from '@services/telegram'
-import { database } from '@uni-feedback/db'
+import { database, getDegreeReviewerDomains } from '@uni-feedback/db'
 import {
   courses,
   degrees,
@@ -111,7 +111,7 @@ export class SubmitFeedback extends OpenAPIRoute {
     }
     const degree = degreeResult[0]
 
-    // Fetch faculty to validate email suffix
+    // The primary faculty: the notification below names it
     if (!degree.facultyId) {
       throw new NotFoundError('Degree has no associated faculty')
     }
@@ -127,20 +127,18 @@ export class SubmitFeedback extends OpenAPIRoute {
     }
     const faculty = facultyResult[0]
 
-    // Validate email suffix if faculty has restrictions
-    if (
-      faculty.emailSuffixes &&
-      Array.isArray(faculty.emailSuffixes) &&
-      faculty.emailSuffixes.length > 0
-    ) {
+    // The email proves which school the student is at. Any school that
+    // teaches the degree counts: a joint degree accepts its partners' domains
+    // (skill `joint-degrees`)
+    const reviewers = await getDegreeReviewerDomains(degree.id)
+    const allowedSuffixes = reviewers?.emailSuffixes ?? []
+    if (allowedSuffixes.length > 0) {
       const emailDomain = email.split('@')[1]?.toLowerCase()
-      const emailSuffixes = faculty.emailSuffixes as string[]
-      const isValidDomain = emailSuffixes.some(
-        (suffix: string) => emailDomain === suffix.toLowerCase()
-      )
+      const isValidDomain =
+        !!emailDomain && allowedSuffixes.includes(emailDomain)
 
       if (env.NODE_ENV !== 'development' && !isValidDomain) {
-        const suffixesWithAt = emailSuffixes.map((suffix) => `@${suffix}`)
+        const suffixesWithAt = allowedSuffixes.map((suffix) => `@${suffix}`)
         const errorMessage =
           suffixesWithAt.length === 1
             ? `Email must end with ${suffixesWithAt[0]}`

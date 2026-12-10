@@ -6,7 +6,7 @@ import {
   type DuplicateFeedbackDetail,
   type FeedbackRecommendation
 } from '@uni-feedback/api-client'
-import { database } from '@uni-feedback/db'
+import { database, getDegreeReviewerDomains } from '@uni-feedback/db'
 import { courses, feedback } from '@uni-feedback/db/schema'
 import { and, eq } from 'drizzle-orm'
 import type { TFunction } from 'i18next'
@@ -130,7 +130,17 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     }
   }
 
-  return { course: narrowedCourse }
+  // A joint degree also takes its partner schools' emails (skill `joint-degrees`)
+  const reviewers = await getDegreeReviewerDomains(narrowedCourse.degree.id)
+  return {
+    course: {
+      ...narrowedCourse,
+      degree: {
+        ...narrowedCourse.degree,
+        allowedEmailSuffixes: reviewers?.emailSuffixes ?? []
+      }
+    }
+  }
 }
 
 export default function CourseSpecificFeedbackPage({
