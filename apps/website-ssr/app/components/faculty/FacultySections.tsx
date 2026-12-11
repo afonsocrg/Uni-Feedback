@@ -465,7 +465,14 @@ export function CampusesSection({
             campus: item.title
           })
         }
-        onDirections={() => trackFacultyLink(track, 'campus_map', 'campuses')}
+        onDirections={(item) => {
+          trackFacultyLink(track, 'campus_map', 'campuses')
+          analytics.discovery.campusDirectionsClicked({
+            page: 'faculty',
+            facultySlug: track.facultySlug,
+            campus: item.title
+          })
+        }}
         onWebsite={() => trackFacultyLink(track, 'campus_website', 'campuses')}
       />
     </SectionShell>

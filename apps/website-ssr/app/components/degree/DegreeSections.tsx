@@ -1151,7 +1151,16 @@ export function CampusSection({
               campus: item.title
             })
           }}
-          onDirections={() => trackSource(track, 'campus_map')}
+          onDirections={(item) => {
+            trackSource(track, 'campus_map')
+            if (!track.facultySlug || !track.degreeSlug) return
+            analytics.discovery.campusDirectionsClicked({
+              page: 'degree',
+              facultySlug: track.facultySlug,
+              degreeSlug: track.degreeSlug,
+              campus: item.title
+            })
+          }}
           onWebsite={() => trackSource(track, 'campus_website')}
         />
       ) : null}

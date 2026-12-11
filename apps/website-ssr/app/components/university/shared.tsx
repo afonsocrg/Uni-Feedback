@@ -1,7 +1,12 @@
 import { cn } from '@uni-feedback/ui'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { useTranslation } from 'react-i18next'
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type UIEvent
+} from 'react'
 import { Link } from 'react-router'
 import { useLang } from '~/hooks'
 import {
@@ -11,8 +16,6 @@ import {
 } from '~/utils/analytics'
 import { getFacultyPath } from '~/utils/i18n-routes'
 import { SchoolLogo } from '../common/SchoolLogo'
-import { formatInt } from '../degree/content'
-import { TYPE_ORDER, useTypeCountLabel } from './helpers'
 import type { SortState } from './tableSort'
 import type { UniversityFaculty } from './types'
 
@@ -134,7 +137,23 @@ export function TrackedLink({
   )
 }
 
-/** Cards linking to each faculty: degrees per type, feedback */
+/**
+ * Links to each faculty: its logo, short name and full name (up to two
+ * lines). One column on phones, two from `sm`, three from `lg`. Chosen on
+ * 2026-12-11 over wide cards that also listed degrees per type and feedback
+ * (a dozen of them at ULisboa pushed the campus map screens down) and over
+ * big centred logos: the short name is what students look for, and the logo
+ * keeps its frame so every logo shows at the same size. No feedback count:
+ * students browsing faculties look for theirs, not for a ranking.
+ *
+ * Most feedback first (not shown, but it puts the faculties most of our
+ * students come from on the first screen; alphabetical put IST last, tried
+ * 2026-12-11), then by short name. In a box of fixed height that scrolls
+ * (about three and a half rows, so a cut-off card says there is more, with
+ * a fade at the bottom until the end), so the campus map below stays close. Every faculty is in the page: no "Ver
+ * todas" button (tried 2026-12-11), and no search, since a university has
+ * at most about 20 and the logos are easy to spot.
+ */
 export function FacultyCards({
   faculties,
   universitySlug,
@@ -144,44 +163,84 @@ export function FacultyCards({
   universitySlug: string
   page: UniversityPageKind
 }) {
-  const { t } = useTranslation(['university', 'browse'])
   const lang = useLang()
-  const typeCount = useTypeCountLabel()
+  // Most feedback first, a proxy for where our students are; then by short
+  // name, so the many with little or none keep a stable order
+  const sorted = [...faculties].sort(
+    (a, b) =>
+      b.feedbackCount - a.feedbackCount ||
+      a.shortName.localeCompare(b.shortName, 'pt', { sensitivity: 'base' })
+  )
+  const boxRef = useRef<HTMLDivElement>(null)
+  const scrolled = useRef(false)
+  // More cards below the box's bottom edge: shows the fade
+  const [moreBelow, setMoreBelow] = useState(false)
+
+  const measure = (box: HTMLElement) =>
+    setMoreBelow(box.scrollTop + box.clientHeight < box.scrollHeight - 4)
+
+  useEffect(() => {
+    const box = boxRef.current
+    if (!box) return
+    measure(box)
+    const observer = new ResizeObserver(() => measure(box))
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [faculties])
+
+  const onScroll = (event: UIEvent<HTMLDivElement>) => {
+    measure(event.currentTarget)
+    if (scrolled.current) return
+    scrolled.current = true
+    analytics.university.facultiesScrolled({
+      universitySlug,
+      page,
+      facultyCount: faculties.length
+    })
+  }
+
   return (
-    <div className="grid gap-2.5 sm:grid-cols-2">
-      {faculties.map((faculty) => (
-        <TrackedLink
-          key={faculty.id}
-          to={getFacultyPath(lang, faculty.slug)}
-          universitySlug={universitySlug}
-          page={page}
-          target="faculty"
-          surface="faculty_cards"
-          className="flex gap-3 rounded-lg border border-border p-4 text-foreground transition-colors hover:border-primaryBlue"
-        >
-          <SchoolLogo
-            logo={faculty.logo}
-            name={faculty.name}
-            shortName={faculty.shortName}
-          />
-          <span className="min-w-0">
-            <span className="block font-semibold">{faculty.name}</span>
-            <span className="mt-1 block text-sm text-muted-foreground">
-              {TYPE_ORDER.filter((type) => faculty.degreeCounts[type])
-                .map((type) => typeCount(type, faculty.degreeCounts[type]!))
-                .join(' · ')}
+    <div className="relative">
+      <div
+        ref={boxRef}
+        onScroll={onScroll}
+        // The padding keeps hover borders and focus rings from being clipped
+        className="-m-1 grid max-h-[26rem] gap-2.5 overflow-y-auto p-1 sm:max-h-[20.5rem] sm:grid-cols-2 lg:grid-cols-3"
+      >
+        {sorted.map((faculty) => (
+          <TrackedLink
+            key={faculty.id}
+            to={getFacultyPath(lang, faculty.slug)}
+            universitySlug={universitySlug}
+            page={page}
+            target="faculty"
+            surface="faculty_cards"
+            className="flex min-w-0 items-center gap-3 rounded-lg border border-border p-3 text-foreground transition-colors hover:border-primaryBlue"
+          >
+            <SchoolLogo
+              logo={faculty.logo}
+              name={faculty.name}
+              shortName={faculty.shortName}
+              decorative
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold leading-tight">
+                {faculty.shortName}
+              </span>
+              <span className="mt-0.5 line-clamp-2 text-sm leading-snug text-muted-foreground">
+                {faculty.name}
+              </span>
             </span>
-            <span className="block text-sm text-muted-foreground">
-              {faculty.feedbackCount > 0
-                ? t('university:page.faculty_card.feedback', {
-                    count: faculty.feedbackCount,
-                    n: formatInt(faculty.feedbackCount, lang)
-                  })
-                : t('university:page.faculty_card.no_feedback')}
-            </span>
-          </span>
-        </TrackedLink>
-      ))}
+          </TrackedLink>
+        ))}
+      </div>
+      <div
+        aria-hidden="true"
+        className={cn(
+          'pointer-events-none absolute inset-x-0 -bottom-1 h-12 bg-gradient-to-t from-background to-transparent transition-opacity',
+          moreBelow ? 'opacity-100' : 'opacity-0'
+        )}
+      />
     </div>
   )
 }

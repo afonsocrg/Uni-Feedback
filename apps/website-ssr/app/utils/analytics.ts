@@ -1282,6 +1282,30 @@ export const analytics = {
       campus: string
     }) => trackEvent('campus_address_copied', props),
 
+    /**
+     * "Como chegar" in a campus popup: Google Maps directions opened (since
+     * 2026-12-11, a quiet link, kept to see whether anyone uses it). Same
+     * props as `campus_address_copied`. Each page also reports it as its own
+     * link click (`target`/`source: campus_map`).
+     */
+    campusDirectionsClicked: (props: {
+      page: 'university' | 'faculty' | 'degree'
+      universitySlug?: string
+      facultySlug: string
+      degreeSlug?: string
+      campus: string
+    }) => trackEvent('campus_directions_clicked', props),
+
+    /**
+     * The campus list folded under a map ("Ver as moradas dos 13 campi")
+     * opened or closed. Only the university page folds it.
+     */
+    campusListToggled: (props: {
+      page: 'university'
+      universitySlug: string
+      open: boolean
+    }) => trackEvent('campus_list_toggled', props),
+
     degreeSourceLinkClicked: (props: {
       facultySlug: string
       degreeSlug: string
@@ -1415,6 +1439,17 @@ export const analytics = {
       section: string
       surface: 'sidebar' | 'mobile_sheet'
     }) => trackEvent('university_toc_clicked', props),
+
+    /**
+     * The faculty cards' box scrolled, when it holds more than fits (it has
+     * a max height, so the campus map stays close). Fires once per page view,
+     * on the first scroll: did anyone look past the first faculties?
+     */
+    facultiesScrolled: (props: {
+      universitySlug: string
+      page: UniversityPageKind
+      facultyCount: number
+    }) => trackEvent('university_faculties_scrolled', props),
 
     /**
      * A link out of a university page: into a faculty, a degree, a sub-page or

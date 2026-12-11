@@ -1,9 +1,19 @@
-import { cn } from '@uni-feedback/ui'
-import { Check, Copy, ExternalLink, MapPin, X } from 'lucide-react'
+import { Button, cn } from '@uni-feedback/ui'
+import {
+  ArrowRight,
+  Check,
+  ChevronDown,
+  Copy,
+  ExternalLink,
+  MapPin,
+  Navigation,
+  X
+} from 'lucide-react'
 import type { Map as MapLibreMap, Marker, Popup } from 'maplibre-gl'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { useLang } from '~/hooks'
 import { getAssetUrl } from '~/utils/assets'
@@ -11,13 +21,13 @@ import { SchoolLogo } from '../SchoolLogo'
 import { applyPalette, readPalette } from './campusMapStyle'
 
 /**
- * Campuses as a list beside a map (under it on phones), wherever a page shows
+ * Campuses as a list beside a map (the map first on phones), wherever a page shows
  * where something is taught: the university page (every faculty's campuses),
  * the faculty hub and the degree page.
  *
  * With several pins, nothing is selected at first and the map shows them all;
  * picking a campus in the list, or its pin, zooms in and opens a popup on its
- * pin (address with a copy button, "Abrir no Google Maps", its official site).
+ * pin (address with a copy button, "Como chegar" to Google Maps directions, its official site).
  * Closing the popup (its X, a click on the map, Escape) or picking the same
  * row again lets go of the campus but leaves the map where it is; "Ver todos"
  * zooms back out. With one spot on the map, it is selected, popup open, from
@@ -29,6 +39,14 @@ import { applyPalette, readPalette } from './campusMapStyle'
  * (busy, ugly in dark mode) and Google's keyless embed (one place at a time).
  * MapLibre is imported only once the map nears the viewport; the list and
  * addresses are server-rendered either way.
+ *
+ * An item with a `page` links to it from its popup ("Ver página da FCUL"):
+ * the university page passes its faculty's, so someone exploring the map can
+ * go straight to the faculty instead of scrolling back up to its card.
+ *
+ * `listCollapsed` folds the list away under the map ("Ver moradas dos 13
+ * campi"), for the university page, where the faculties are already listed
+ * above it. The list stays in the page (search engines, keyboard users).
  *
  * Items at the same spot (ISCTE's three schools) share one pin. An item
  * without coordinates is listed with its address and no pin.
@@ -58,6 +76,8 @@ export interface CampusMapItem {
   details?: ReactNode
   /** Its official site */
   website?: string | null
+  /** Its page on Uni Feedback, linked first in its popup */
+  page?: { to: string; label: string }
   /** The school's square logo (a CDN path), shown instead of the dot */
   logo?: string | null
   /** Who the logo belongs to, for its initials when it has no image */
@@ -70,26 +90,35 @@ const hasPin = (item: CampusMapItem) =>
 const positionKey = (item: CampusMapItem) =>
   `${item.latitude!.toFixed(4)},${item.longitude!.toFixed(4)}`
 
-const directionsUrl = (item: CampusMapItem) =>
-  `https://www.google.com/maps/search/?api=1&query=${item.latitude},${item.longitude}`
+/** Google Maps' route there, from wherever the student is */
+const routeUrl = (item: CampusMapItem) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${item.latitude},${item.longitude}`
 
 interface CampusCallbacks {
-  /** "Abrir no Google Maps" clicked, for analytics */
+  /** "Como chegar" (Google Maps directions) clicked, for analytics */
   onDirections?: (item: CampusMapItem) => void
   /** Its official site clicked, for analytics */
   onWebsite?: (item: CampusMapItem) => void
   /** Its address copied to the clipboard, for analytics */
   onCopyAddress?: (item: CampusMapItem) => void
+  /** Its `page` link clicked, for analytics */
+  onPage?: (item: CampusMapItem) => void
 }
 
 export function CampusMap({
   items,
   onSelect,
+  listCollapsed = false,
+  onListToggle,
   ...callbacks
 }: {
   items: CampusMapItem[]
   /** A campus picked in the list or on the map, for analytics */
   onSelect?: (item: CampusMapItem, surface: 'list' | 'pin') => void
+  /** Fold the list away under the map (only when there is a map) */
+  listCollapsed?: boolean
+  /** The folded list opened or closed, for analytics */
+  onListToggle?: (open: boolean) => void
 } & CampusCallbacks) {
   const { t } = useTranslation()
   const pinned = items.filter(hasPin)
@@ -125,7 +154,138 @@ export function CampusMap({
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [activeKey])
 
+  // Folding only makes sense with a map to look at instead
+  const folded = listCollapsed && pinned.length > 0
+
   if (items.length === 0) return null
+
+  const list = (
+    // Capped and scrolling beside the map; folded, it can run long
+    <ul
+      className={cn(
+        'space-y-1',
+        !folded && 'md:max-h-[26rem] md:overflow-y-auto'
+      )}
+    >
+      {items.map((item) => {
+        const hasItemPin = hasPin(item)
+        const selected = activeKey === item.key
+        return (
+          <li key={item.key}>
+            <button
+              type="button"
+              onClick={() => (selected ? deselect() : select(item, 'list'))}
+              disabled={!hasItemPin}
+              aria-pressed={selected}
+              className={cn(
+                'flex w-full items-start gap-2 rounded-md px-2 py-2 text-left transition-colors',
+                hasItemPin && 'hover:bg-muted',
+                selected && 'bg-muted'
+              )}
+            >
+              {item.logoOwner ? (
+                <SchoolLogo
+                  logo={item.logo ?? null}
+                  name={item.logoOwner.name}
+                  shortName={item.logoOwner.shortName}
+                  size="sm"
+                  className="size-7 rounded-md text-[10px]"
+                />
+              ) : (
+                <MapPin
+                  aria-hidden="true"
+                  className={cn(
+                    'mt-0.5 size-4 shrink-0',
+                    hasItemPin ? 'text-primaryBlue' : 'text-muted-foreground'
+                  )}
+                />
+              )}
+              <span className="min-w-0">
+                <span className="block font-semibold text-foreground">
+                  {item.title}
+                </span>
+                {item.address && (
+                  <span className="block text-sm text-muted-foreground">
+                    {item.address}
+                  </span>
+                )}
+                {item.details && (
+                  <span className="block text-sm text-muted-foreground">
+                    {item.details}
+                  </span>
+                )}
+                {!hasItemPin && (
+                  <span className="block text-xs text-muted-foreground">
+                    {t('campus_map.no_pin')}
+                  </span>
+                )}
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+  const map = pinned.length > 0 && (
+    <div className="order-first min-w-0 md:order-none">
+      <CampusMapCanvas
+        items={items}
+        active={active}
+        overview={overview}
+        onPinClick={(item) => select(item, 'pin')}
+        onPopupClose={deselect}
+        popup={
+          active && (
+            <CampusCard item={active} onClose={deselect} {...callbacks} />
+          )
+        }
+        onFailed={() => setMapFailed(true)}
+      />
+      {mapFailed && active && (
+        <div className="mt-2 rounded-xl border border-border bg-card p-3">
+          <CampusCard item={active} {...callbacks} />
+        </div>
+      )}
+      <p className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        {!single && !overview ? (
+          <button
+            type="button"
+            onClick={showAll}
+            className="font-semibold text-primaryBlue hover:underline"
+          >
+            {t('campus_map.show_all')}
+          </button>
+        ) : (
+          !active && (
+            <span className="text-muted-foreground">
+              {t('campus_map.hint')}
+            </span>
+          )
+        )}
+      </p>
+    </div>
+  )
+
+  if (folded) {
+    return (
+      <div>
+        {map}
+        <details
+          className="group mt-3"
+          onToggle={(event) => onListToggle?.(event.currentTarget.open)}
+        >
+          <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primaryBlue hover:underline [&::-webkit-details-marker]:hidden">
+            {t('campus_map.list_toggle', { count: items.length })}
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 transition-transform group-open:rotate-180"
+            />
+          </summary>
+          <div className="mt-2">{list}</div>
+        </details>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -134,105 +294,9 @@ export function CampusMap({
         pinned.length > 0 && 'md:grid-cols-[16rem_minmax(0,1fr)]'
       )}
     >
-      <ul className="space-y-1 md:max-h-[26rem] md:overflow-y-auto">
-        {items.map((item) => {
-          const hasItemPin = hasPin(item)
-          const selected = activeKey === item.key
-          return (
-            <li key={item.key}>
-              <button
-                type="button"
-                onClick={() => (selected ? deselect() : select(item, 'list'))}
-                disabled={!hasItemPin}
-                aria-pressed={selected}
-                className={cn(
-                  'flex w-full items-start gap-2 rounded-md px-2 py-2 text-left transition-colors',
-                  hasItemPin && 'hover:bg-muted',
-                  selected && 'bg-muted'
-                )}
-              >
-                {item.logoOwner ? (
-                  <SchoolLogo
-                    logo={item.logo ?? null}
-                    name={item.logoOwner.name}
-                    shortName={item.logoOwner.shortName}
-                    size="sm"
-                    className="size-7 rounded-md text-[10px]"
-                  />
-                ) : (
-                  <MapPin
-                    aria-hidden="true"
-                    className={cn(
-                      'mt-0.5 size-4 shrink-0',
-                      hasItemPin ? 'text-primaryBlue' : 'text-muted-foreground'
-                    )}
-                  />
-                )}
-                <span className="min-w-0">
-                  <span className="block font-semibold text-foreground">
-                    {item.title}
-                  </span>
-                  {item.address && (
-                    <span className="block text-sm text-muted-foreground">
-                      {item.address}
-                    </span>
-                  )}
-                  {item.details && (
-                    <span className="block text-sm text-muted-foreground">
-                      {item.details}
-                    </span>
-                  )}
-                  {!hasItemPin && (
-                    <span className="block text-xs text-muted-foreground">
-                      {t('campus_map.no_pin')}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          )
-        })}
-      </ul>
-
-      {pinned.length > 0 && (
-        <div className="min-w-0">
-          <CampusMapCanvas
-            items={items}
-            active={active}
-            overview={overview}
-            onPinClick={(item) => select(item, 'pin')}
-            onPopupClose={deselect}
-            popup={
-              active && (
-                <CampusCard item={active} onClose={deselect} {...callbacks} />
-              )
-            }
-            onFailed={() => setMapFailed(true)}
-          />
-          {mapFailed && active && (
-            <div className="mt-2 rounded-xl border border-border bg-card p-3">
-              <CampusCard item={active} {...callbacks} />
-            </div>
-          )}
-          <p className="mt-2 flex min-h-5 flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-            {!single && !overview ? (
-              <button
-                type="button"
-                onClick={showAll}
-                className="font-semibold text-primaryBlue hover:underline"
-              >
-                {t('campus_map.show_all')}
-              </button>
-            ) : (
-              !active && (
-                <span className="text-muted-foreground">
-                  {t('campus_map.hint')}
-                </span>
-              )
-            )}
-          </p>
-        </div>
-      )}
+      {list}
+      {/* Map first on phones: a long list above it hid it screens down */}
+      {map}
     </div>
   )
 }
@@ -243,7 +307,8 @@ function CampusCard({
   onClose,
   onDirections,
   onWebsite,
-  onCopyAddress
+  onCopyAddress,
+  onPage
 }: {
   item: CampusMapItem
   /** Shows a close button (in the popup) */
@@ -300,27 +365,41 @@ function CampusCard({
           </button>
         </div>
       )}
-      {(hasPin(item) || item.website) && (
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+      {item.page && (
+        // Its page here is the one action that matters (2026-12-11). No
+        // official site beside it: a bare "Site oficial" read as "what's
+        // this one for?", and the faculty page links it anyway.
+        <Button asChild size="sm" className="mt-3 w-full">
+          <Link to={item.page.to} onClick={() => onPage?.(item)}>
+            {item.page.label}
+            <ArrowRight aria-hidden="true" />
+          </Link>
+        </Button>
+      )}
+      {(hasPin(item) || (item.website && !item.page)) && (
+        // Quiet on purpose: few will want directions, and `onDirections`
+        // tells us how few (`campus_directions_clicked`)
+        <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {hasPin(item) && (
             <a
-              href={directionsUrl(item)}
+              href={routeUrl(item)}
               target="_blank"
               rel="noopener noreferrer"
+              title={t('campus_map.open_in_maps')}
               onClick={() => onDirections?.(item)}
-              className="inline-flex items-center gap-1 font-semibold text-primaryBlue hover:underline"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:underline"
             >
-              {t('campus_map.open_in_maps')}
-              <ExternalLink aria-hidden="true" className="size-3.5" />
+              <Navigation aria-hidden="true" className="size-3.5" />
+              {t('campus_map.directions')}
             </a>
           )}
-          {item.website && (
+          {item.website && !item.page && (
             <a
               href={item.website}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => onWebsite?.(item)}
-              className="inline-flex items-center gap-1 text-primaryBlue hover:underline"
+              className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground hover:underline"
             >
               {t('campus_map.website')}
               <ExternalLink aria-hidden="true" className="size-3.5" />
@@ -410,9 +489,11 @@ function CampusMapCanvas({
           pitchWithRotate: false
         })
         map.touchZoomRotate.disableRotation()
+        // Bottom, on every screen: at the top they covered the popup's
+        // close button on phones (2026-12-11)
         map.addControl(
           new maplibre.NavigationControl({ showCompass: false }),
-          'top-right'
+          'bottom-right'
         )
         mapRef.current = map
         fitAllRef.current = () =>

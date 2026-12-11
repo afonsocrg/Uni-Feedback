@@ -1,5 +1,5 @@
 import { ArrowRight } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLang } from '~/hooks'
 import { analytics } from '~/utils/analytics'
@@ -52,11 +52,13 @@ type SectionId =
  * links to the degree list pages. The faculties and the map were one block
  * until 2026-10-25: a faculty name read as "show it on the map" but opened
  * the faculty page.
+ * The map's popups link to each faculty's page, and its campus list is
+ * folded away: the faculties are already listed above it (2026-12-11).
  * Admission grades and fees live on those pages and on each degree's, not
  * here. There is no banner yet.
  */
 export function UniversityPageContent({ data }: { data: UniversityPageData }) {
-  const { t } = useTranslation(['university', 'browse'])
+  const { t } = useTranslation(['university', 'browse', 'common'])
   const lang = useLang()
   const joinList = useJoinList()
   const { university, faculties } = data
@@ -73,6 +75,10 @@ export function UniversityPageContent({ data }: { data: UniversityPageData }) {
       latitude: campus.latitude,
       longitude: campus.longitude,
       website: campus.url,
+      page: {
+        to: getFacultyPath(lang, faculty.slug),
+        label: t('common:campus_map.faculty_page')
+      },
       logo: faculty.logo,
       logoOwner: { name: faculty.name, shortName: faculty.shortName }
     }))
@@ -172,6 +178,59 @@ export function UniversityPageContent({ data }: { data: UniversityPageData }) {
         surface
       })
 
+  const campusMapProps: ComponentProps<typeof CampusMap> = {
+    items: campusItems,
+    onSelect: (item, surface) =>
+      analytics.discovery.campusSelected({
+        page: 'university',
+        universitySlug: slug,
+        facultySlug: item.key.split('/')[0],
+        campus: item.title,
+        surface
+      }),
+    onCopyAddress: (item) =>
+      analytics.discovery.campusAddressCopied({
+        page: 'university',
+        universitySlug: slug,
+        facultySlug: item.key.split('/')[0],
+        campus: item.title
+      }),
+    onDirections: (item) => {
+      analytics.university.linkClicked({
+        universitySlug: slug,
+        page: 'main',
+        target: 'campus_map',
+        surface: 'campuses_section'
+      })
+      analytics.discovery.campusDirectionsClicked({
+        page: 'university',
+        universitySlug: slug,
+        facultySlug: item.key.split('/')[0],
+        campus: item.title
+      })
+    },
+    onWebsite: () =>
+      analytics.university.linkClicked({
+        universitySlug: slug,
+        page: 'main',
+        target: 'campus_website',
+        surface: 'campuses_section'
+      }),
+    onPage: () =>
+      analytics.university.linkClicked({
+        universitySlug: slug,
+        page: 'main',
+        target: 'faculty',
+        surface: 'campuses_section_popup'
+      }),
+    onListToggle: (open: boolean) =>
+      analytics.discovery.campusListToggled({
+        page: 'university',
+        universitySlug: slug,
+        open
+      })
+  }
+
   const degreesPath = getUniversitySubpagePath(lang, slug, 'degrees')
   const bachelorsPath = getUniversitySubpagePath(lang, slug, 'bachelors')
   const pageName = university.shortName
@@ -247,42 +306,7 @@ export function UniversityPageContent({ data }: { data: UniversityPageData }) {
 
             {campusItems.length > 0 && (
               <SectionShell id="campi" title={t('page.sections.campuses')}>
-                <CampusMap
-                  items={campusItems}
-                  onSelect={(item, surface) =>
-                    analytics.discovery.campusSelected({
-                      page: 'university',
-                      universitySlug: slug,
-                      facultySlug: item.key.split('/')[0],
-                      campus: item.title,
-                      surface
-                    })
-                  }
-                  onCopyAddress={(item) =>
-                    analytics.discovery.campusAddressCopied({
-                      page: 'university',
-                      universitySlug: slug,
-                      facultySlug: item.key.split('/')[0],
-                      campus: item.title
-                    })
-                  }
-                  onDirections={() =>
-                    analytics.university.linkClicked({
-                      universitySlug: slug,
-                      page: 'main',
-                      target: 'campus_map',
-                      surface: 'campuses_section'
-                    })
-                  }
-                  onWebsite={() =>
-                    analytics.university.linkClicked({
-                      universitySlug: slug,
-                      page: 'main',
-                      target: 'campus_website',
-                      surface: 'campuses_section'
-                    })
-                  }
-                />
+                <CampusMap listCollapsed {...campusMapProps} />
               </SectionShell>
             )}
 

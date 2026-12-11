@@ -87,6 +87,10 @@
     "address_copied": "Address copied",
     "copy_failed": "Couldn't copy the address",
     "close": "Close",
+    "list_toggle_one": "Show the campus address",
+    "list_toggle_other": "Show the addresses of all {{count}} campuses",
+    "faculty_page": "View faculty",
+    "directions": "Directions",
     "show_all": "Show all",
     "hint": "Pick a campus to see where it is.",
     "map_failed": "The map couldn't load."

@@ -87,6 +87,10 @@
     "address_copied": "Morada copiada",
     "copy_failed": "Não foi possível copiar a morada",
     "close": "Fechar",
+    "list_toggle_one": "Ver a morada do campus",
+    "list_toggle_other": "Ver as moradas dos {{count}} campi",
+    "faculty_page": "Ver faculdade",
+    "directions": "Como chegar",
     "show_all": "Ver todos",
     "hint": "Escolhe um campus para ver onde fica.",
     "map_failed": "Não foi possível carregar o mapa."

@@ -477,6 +477,20 @@ kind: `linkedin | instagram | tiktok | x | facebook | youtube`. The website keep
 target (`official_site`): a button on the university page, the row's first icon (a globe) on
 the faculty hub. A campus whose URL repeats the faculty's shows no website link on the map.
 
+**University page campus map** (since 2026-12-11): each pin's popup links to its faculty
+("Ver página da faculdade"), reported as `university_link_clicked{target: faculty, surface:
+campuses_section_popup}` (the faculty cards above stay `surface: faculty_cards`). The campus
+list under the map is folded there ("Ver as moradas dos 13 campi"):
+`campus_list_toggled{page: university, universitySlug, open}`. The faculty cards sit in a
+box of fixed height that scrolls; its first scroll per page view:
+`university_faculties_scrolled{universitySlug, page, facultyCount}`.
+
+**Campus directions** (since 2026-12-11): every campus popup (university, faculty and degree
+pages) has a quiet "Como chegar" link to Google Maps directions, which replaced "Abrir no
+Google Maps" (a map search). It fires `campus_directions_clicked{page, universitySlug?,
+facultySlug, degreeSlug?, campus}`, one event to answer "does anyone use it?", on top of
+each page's own link event (`target`/`source: campus_map`).
+
 **Where a chat arrival came from** (since 2026-10-24): `chat_opened` carries
 `referrerPath` (the previous in-app pathname, e.g. `/ist/leic-a/ingresso`) and
 `referrerPage` (its `getPageName` bucket), next to `source` (the entry point).

@@ -45,11 +45,6 @@
       "more_schools": "This university may have other schools that are not on Uni Feedback yet.",
       "more_schools_link": "Study at one? Tell us"
     },
-    "faculty_card": {
-      "feedback_one": "{{n}} review",
-      "feedback_other": "{{n}} reviews",
-      "no_feedback": "No feedback yet"
-    },
     "fees": {
       "per": {
         "year": "per year",

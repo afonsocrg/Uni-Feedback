@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useLang } from '~/hooks'
 import type { Lang } from '~/i18n/config'
 import { getFacultyTypePath, isFacultyTypePage } from '~/utils/facultyTypePages'
-import { formatEur, formatInt } from '../degree/content'
+import { formatEur } from '../degree/content'
 import type { FeeRange } from './types'
 
 /** Type order on every list */
@@ -54,15 +54,4 @@ export function useJoinList() {
     items.length <= 1
       ? (items[0] ?? '')
       : `${items.slice(0, -1).join(', ')}${t('page.and')}${items.at(-1)}`
-}
-
-/** "19 licenciaturas", "1 mestrado integrado" */
-export function useTypeCountLabel() {
-  const { t } = useTranslation('browse')
-  const lang = useLang()
-  return (type: DegreeType, count: number) =>
-    `${formatInt(count, lang)} ${(count === 1
-      ? t(`degree_page.facts.type.${type}`)
-      : t(`degree_types.${type}`)
-    ).toLowerCase()}`
 }
