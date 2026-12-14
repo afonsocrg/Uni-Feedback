@@ -111,7 +111,8 @@ function inScope(x: ScopedRow, degree: ApplyDegree, inCna: boolean): boolean {
 /**
  * How to apply (prds/content_rich_pages.md, "Ingresso v2"): per (route,
  * audience), the most specific reviewed guide, and the rounds of the latest
- * intake from a scope at least as specific as that guide. So a degree with its
+ * intake from a scope at least as specific as that guide (the newest intake
+ * first, then the most specific scope that has it). So a degree with its
  * own guide (an IST master's applied for at another faculty) doesn't inherit
  * its faculty's calendar, for any audience when that guide is for 'all'.
  * `facultySectionId` is left null: the caller sets it when the faculty's
@@ -159,13 +160,16 @@ function resolveApplyRoutes(
       (x) =>
         x.route === route && x.audience === audience && scopeRank(x) >= minRank
     )
-    const bestRank = Math.max(-1, ...candidates.map(scopeRank))
-    const scoped = candidates.filter((x) => scopeRank(x) === bestRank)
-    const schoolYear = scoped.length
-      ? Math.max(...scoped.map((x) => x.schoolYear))
+    // The newest intake wins over the most specific scope: a degree's own
+    // 2026/27 calendar gives way to its faculty's 2027/28 one. Within the
+    // newest intake, the most specific scope wins
+    const schoolYear = candidates.length
+      ? Math.max(...candidates.map((x) => x.schoolYear))
       : null
-    const intake = scoped
-      .filter((x) => x.schoolYear === schoolYear)
+    const newest = candidates.filter((x) => x.schoolYear === schoolYear)
+    const bestRank = Math.max(-1, ...newest.map(scopeRank))
+    const intake = newest
+      .filter((x) => scopeRank(x) === bestRank)
       .sort((a, b) => a.position - b.position)
     if (!guide && intake.length === 0) continue
     // The more specific of the guide and the rounds says whose route it is
