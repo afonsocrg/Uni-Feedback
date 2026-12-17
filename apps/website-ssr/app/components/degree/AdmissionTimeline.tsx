@@ -1,4 +1,5 @@
 import { cn } from '@uni-feedback/ui'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLang } from '~/hooks'
 import {
@@ -37,20 +38,29 @@ const DAY = 86_400_000
 const TODAY_REACH = 90 * DAY
 // Room (percent of the track) left free at each end of the bar
 const TRACK_PAD = 2
-// Vertical layout (px): the bar runs from 40 to 52; a results circle's bottom;
-// where the today line starts (just above the bar); each label row's top
-const RESULTS_DOT_BOTTOM = 50
-const TODAY_LINE_TOP = 34
-const ROW_TOPS = [62, 96]
-// Labels are placed by an estimate of their width: the track is about this wide
-// in the page column on desktop (its min-width is 30rem), and an xs semibold
-// character about this wide. Slots are wide enough that this rarely matters; a
-// label that would still run into its neighbour moves to the second row.
+// Vertical layout (px), below the round names: the bar runs from 16 to 28; a
+// results circle's bottom; where the today line starts (just above the bar);
+// each label row's top
+const RESULTS_DOT_BOTTOM = 26
+const TODAY_LINE_TOP = 10
+const ROW_TOPS = [38, 72]
+// Labels are placed by their width. Until the browser has measured the track
+// and the round names (and on the server), an estimate: the track is about this
+// wide in the page column on desktop (its min-width is 30rem), and an xs
+// semibold character about this wide.
 const TRACK_PX = 720
 const CHAR_PX = 6.2
-const LABEL_GAP = 0.8
-const labelWidth = (text: string) =>
-  ((text.length * CHAR_PX + 8) / TRACK_PX) * 100
+const estimateWidth = (text: string) => text.length * CHAR_PX + 8
+// Gap (px) kept between two labels on the same row
+const LABEL_GAP = 6
+// Round names: each row's height, and where a name's line lands on its
+// segment (px in from the segment's left edge, past its divider)
+const NAME_ROW_PX = 18
+const NAME_INSET_PX = 4
+
+// Measured client-side, so it runs before paint without warning during SSR
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect
 
 const toMs = (iso: string) => Date.parse(`${iso}T00:00:00Z`)
 
@@ -77,6 +87,29 @@ function HorizontalTrack({
 }) {
   const { t } = useTranslation('browse')
   const lang = useLang()
+  const trackRef = useRef<HTMLDivElement>(null)
+  const nameRefs = useRef<(HTMLSpanElement | null)[]>([])
+  const [measured, setMeasured] = useState<{
+    track: number
+    names: number[]
+  } | null>(null)
+  useIsomorphicLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const measure = () => {
+      // Hidden on phones: nothing to measure
+      if (track.offsetWidth === 0) return
+      setMeasured({
+        track: track.offsetWidth,
+        names: nameRefs.current.map((el) => el?.offsetWidth ?? 0)
+      })
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(track)
+    return () => observer.disconnect()
+  }, [])
+  const trackPx = measured?.track ?? TRACK_PX
 
   const steps: Step[] = []
   for (const round of rounds) {
@@ -165,10 +198,9 @@ function HorizontalTrack({
   const labels = candidates
     .sort((a, b) => a.pos - b.pos)
     .map((label) => {
-      const half = labelWidth(label.text) / 2
-      const free = rowEnds.findIndex(
-        (end) => label.pos - half >= end + LABEL_GAP
-      )
+      const half = ((estimateWidth(label.text) / trackPx) * 100) / 2
+      const gap = (LABEL_GAP / trackPx) * 100
+      const free = rowEnds.findIndex((end) => label.pos - half >= end + gap)
       const row = free === -1 ? 1 : free
       rowEnds[row] = label.pos + half
       return { ...label, row }
@@ -176,99 +208,151 @@ function HorizontalTrack({
   const twoRows = labels.some((label) => label.row === 1)
   const todayRow = labels.find((label) => label.kind === 'today')?.row ?? 0
 
+  // Round names above the bar, on one line each, hung from their segment by a
+  // line like a flag: the name starts at the line and runs right. Placed right
+  // to left, each name sits one row above every name it would run into, so a
+  // line never crosses a name below it. A name that would run off the right end
+  // is pulled back in (its line then passes behind it).
+  const names: {
+    i: number
+    round: AdmissionRoundView
+    left: number
+    row: number
+  }[] = []
+  steps.forEach((step, i) => {
+    if (step.kind === 'round')
+      names.push({ i, round: step.round, left: 0, row: 0 })
+  })
+  const anchorPx = (i: number) => (slotStart(i) / 100) * trackPx + NAME_INSET_PX
+  const placed: { left: number; right: number; row: number }[] = []
+  for (let k = names.length - 1; k >= 0; k--) {
+    const name = names[k]
+    const width = measured?.names[k] || estimateWidth(name.round.label)
+    const left = Math.max(0, Math.min(anchorPx(name.i) + 1, trackPx - width))
+    const right = left + width
+    const below = placed.filter((p) => p.left < right + LABEL_GAP)
+    name.row = below.length ? Math.max(...below.map((p) => p.row)) + 1 : 0
+    name.left = left
+    placed.push({ left, right, row: name.row })
+  }
+  const nameRows = names.length ? Math.max(...names.map((n) => n.row)) + 1 : 0
+  const namesPx = nameRows * NAME_ROW_PX
+  // The bar's top, in the track below the names
+  const BAR_TOP = 16
+
   return (
     <div className="hidden overflow-x-auto sm:block" aria-hidden="true">
-      <div
-        className={cn(
-          'relative mx-1 min-w-[30rem]',
-          twoRows ? 'h-[134px]' : 'h-[100px]'
-        )}
-      >
-        <div className="absolute inset-x-0 top-10 h-3 rounded-full bg-muted" />
-        {steps.map((step, i) => {
-          if (step.kind === 'round') {
-            const closed = step.round.status === 'closed'
+      <div ref={trackRef} className="mx-1 min-w-[30rem]">
+        <div className="relative" style={{ height: namesPx }}>
+          {names.map(({ i, round, left, row }, k) => {
+            const closed = round.status === 'closed'
+            const top = namesPx - (row + 1) * NAME_ROW_PX
             return (
               <div key={i}>
-                <div
-                  className={cn(
-                    'absolute top-10 h-3 rounded-[3px] border-l-2 border-background',
-                    closed ? 'bg-muted-foreground/30' : 'bg-brand-solid'
-                  )}
-                  style={{ left: `${slotStart(i)}%`, width: `${slot}%` }}
-                />
                 <span
                   className={cn(
-                    'absolute top-4 -translate-x-1/2 whitespace-nowrap text-xs',
+                    'absolute w-px',
+                    closed ? 'bg-muted-foreground/40' : 'bg-brand-solid'
+                  )}
+                  style={{
+                    left: `calc(${slotStart(i)}% + ${NAME_INSET_PX}px)`,
+                    top: top + 3,
+                    height: namesPx - top - 3 + BAR_TOP
+                  }}
+                />
+                <span
+                  ref={(el) => {
+                    nameRefs.current[k] = el
+                  }}
+                  className={cn(
+                    'absolute whitespace-nowrap bg-background pl-1.5 pr-1 text-xs leading-4',
                     closed
                       ? 'font-medium text-muted-foreground'
                       : 'font-semibold text-foreground'
                   )}
-                  style={{ left: `${slotCenter(i)}%` }}
+                  style={{ left, top }}
                 >
-                  {step.round.label}
+                  {round.label}
                 </span>
               </div>
             )
-          }
-          if (step.kind === 'results') {
+          })}
+        </div>
+        <div className={cn('relative', twoRows ? 'h-[110px]' : 'h-[76px]')}>
+          <div className="absolute inset-x-0 top-4 h-3 rounded-full bg-muted" />
+          {steps.map((step, i) => {
+            if (step.kind === 'round') {
+              const closed = step.round.status === 'closed'
+              return (
+                <div
+                  key={i}
+                  className={cn(
+                    'absolute top-4 h-3 rounded-[3px] border-l-2 border-background',
+                    closed ? 'bg-muted-foreground/30' : 'bg-brand-solid'
+                  )}
+                  style={{ left: `${slotStart(i)}%`, width: `${slot}%` }}
+                />
+              )
+            }
+            if (step.kind === 'results') {
+              return (
+                <span
+                  key={i}
+                  className="absolute top-[18px] size-2 -translate-x-1/2 rounded-full border-2 border-muted-foreground bg-background"
+                  style={{ left: `${slotCenter(i)}%` }}
+                />
+              )
+            }
+            return null
+          })}
+          {labels.map((label) =>
+            // A results date hangs from its circle by a dotted line
+            label.kind === 'results' ? (
+              <span
+                key={`${label.key}-line`}
+                className="absolute w-0 -translate-x-1/2 border-l-2 border-dotted border-muted-foreground/60"
+                style={{
+                  left: `${label.pos}%`,
+                  top: RESULTS_DOT_BOTTOM,
+                  height: ROW_TOPS[label.row] - RESULTS_DOT_BOTTOM - 1
+                }}
+              />
+            ) : null
+          )}
+          {labels.map((label) => {
+            const isToday = label.kind === 'today'
             return (
               <span
-                key={i}
-                className="absolute top-[42px] size-2 -translate-x-1/2 rounded-full border-2 border-muted-foreground bg-background"
-                style={{ left: `${slotCenter(i)}%` }}
-              />
+                key={label.key}
+                className={cn(
+                  'absolute -translate-x-1/2 whitespace-nowrap text-center text-[11px] leading-tight',
+                  isToday ? 'text-today' : 'text-muted-foreground'
+                )}
+                style={{ left: `${label.pos}%`, top: ROW_TOPS[label.row] }}
+              >
+                <b
+                  className={cn(
+                    'block text-xs',
+                    isToday ? 'font-bold' : 'font-semibold text-foreground'
+                  )}
+                >
+                  {label.text}
+                </b>
+                {label.sub}
+              </span>
             )
-          }
-          return null
-        })}
-        {labels.map((label) =>
-          // A results date hangs from its circle by a dotted line
-          label.kind === 'results' ? (
-            <span
-              key={`${label.key}-line`}
-              className="absolute w-0 -translate-x-1/2 border-l-2 border-dotted border-muted-foreground/60"
+          })}
+          {todayPos !== null && (
+            <div
+              className="absolute w-0.5 -translate-x-1/2 bg-today"
               style={{
-                left: `${label.pos}%`,
-                top: RESULTS_DOT_BOTTOM,
-                height: ROW_TOPS[label.row] - RESULTS_DOT_BOTTOM - 1
+                left: `${todayPos}%`,
+                top: TODAY_LINE_TOP,
+                height: ROW_TOPS[todayRow] - TODAY_LINE_TOP - 5
               }}
             />
-          ) : null
-        )}
-        {labels.map((label) => {
-          const isToday = label.kind === 'today'
-          return (
-            <span
-              key={label.key}
-              className={cn(
-                'absolute -translate-x-1/2 whitespace-nowrap text-center text-[11px] leading-tight',
-                isToday ? 'text-today' : 'text-muted-foreground'
-              )}
-              style={{ left: `${label.pos}%`, top: ROW_TOPS[label.row] }}
-            >
-              <b
-                className={cn(
-                  'block text-xs',
-                  isToday ? 'font-bold' : 'font-semibold text-foreground'
-                )}
-              >
-                {label.text}
-              </b>
-              {label.sub}
-            </span>
-          )
-        })}
-        {todayPos !== null && (
-          <div
-            className="absolute w-0.5 -translate-x-1/2 bg-today"
-            style={{
-              left: `${todayPos}%`,
-              top: TODAY_LINE_TOP,
-              height: ROW_TOPS[todayRow] - TODAY_LINE_TOP - 5
-            }}
-          />
-        )}
+          )}
+        </div>
       </div>
     </div>
   )
