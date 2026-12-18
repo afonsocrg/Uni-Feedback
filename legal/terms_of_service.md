@@ -1,6 +1,6 @@
 # Terms of Service
 
-* **Last Updated:** December 18, 2026
+- **Last Updated:** December 18, 2026
 
 ## 1. Introduction and Acceptance
 
@@ -44,15 +44,15 @@ Our Platform provides a service for university students in Portugal to submit, r
 
 ### 4.2 Content Ownership and License
 
-By submitting a review or any content to our Platform, you grant us:
+By submitting a review, you grant us a worldwide, royalty-free, non-exclusive, perpetual license to:
 
-- A perpetual, worldwide, royalty-free, non-exclusive license to use, reproduce, modify, adapt, publish, translate, distribute, and display your content
-- The right to use your content for analytics, insights, reports, and other business purposes including potential partnerships with universities
-- The right to sublicense these rights to third parties
-- The right to use aggregated and anonymized data derived from your content for commercial purposes
-- The right to export your content in various formats (CSV, PDF, summaries) for business purposes, excluding personally identifiable information
+- **Publish it on the Platform exactly as you wrote it**, without your name. We never edit or translate your review
+- Quote or summarise it on the Platform, including in the Chat's answers
+- Use it, without any information that identifies you, to produce statistics and reports (for example, a course's average rating or a summary of what students say about it), which we may share with third parties such as universities
 
-You understand that by submitting content, you are contributing to a public educational resource, and your content may be used to generate valuable insights about Portuguese higher education.
+**This license never covers your identity or personal data.** Partnerships, discounts or other services we offer students do not involve sharing your reviews or your personal data with the partner.
+
+You understand that by submitting a review, you are contributing to a public educational resource that helps other students.
 
 ### 4.3 Content Modification and Moderation
 
@@ -99,7 +99,7 @@ They are **linked to your account**, in the same way the reviews you write are, 
 
 Because of this, **do not enter personal or sensitive information** into the Chat, whether about yourself or anyone else. That includes contact details, identification numbers, health or financial information, and information that identifies other people.
 
-To answer your questions, your messages are sent to a third-party AI provider acting on our behalf. See the Privacy Policy for who that is and what it means.
+**The Chat is optional.** To answer your questions, your messages are sent to a third-party AI provider acting on our behalf, **outside the European Union** (mainly in the United States). Deleting a chat in the app hides it but keeps the record; to delete it for good, write to privacy@uni-feedback.com. See the Privacy Policy (Section 3.4) for the details.
 
 ### 4A.4 Acceptable Use of the Chat
 
@@ -160,7 +160,7 @@ The Platform, including its design, functionality, and original content, is owne
 
 ### 7.2 User-Generated Content
 
-While you retain certain rights to your original content, you grant us the extensive license described in Section 4.2 above. This ensures we can fulfill our mission of improving Portuguese higher education through data-driven insights.
+You keep the rights to your reviews. You grant us only the license described in Section 4.2 above.
 
 ## 8. Platform Legal Protections
 
@@ -270,7 +270,7 @@ We may update these Terms periodically. Continued use after updates constitutes 
 
 ### 16.4 Language
 
-These Terms are provided in English. In case of conflicts between translations, the English version prevails.
+These Terms are provided in Portuguese and in English. In case of conflict between the two versions, the Portuguese version prevails.
 
 ## 17. Contact Information
 
@@ -278,7 +278,7 @@ For questions about these Terms, contact us at:
 
 - **General Inquiries:** contact@uni-feedback.com
 - **Disputes:** disputes@uni-feedback.com
-- **Address:** Available upon request
+- **Tax number (NIF) and postal address:** Available upon request (privacy@uni-feedback.com)
 
-- **Business Operator:** Afonso Gonçalves (Individual Proprietorship)
+- **Operator:** Afonso Gonçalves (private individual)
 - **Location:** Portugal

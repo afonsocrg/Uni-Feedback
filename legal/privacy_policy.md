@@ -1,17 +1,20 @@
 # Privacy Policy
 
-* **Last Updated:** December 18, 2026
+- **Last Updated:** December 18, 2026
 
 ## 1. Introduction
 
 This Privacy Policy describes how Uni Feedback ("we," "us," "our," or the "Platform") collects, uses, and shares information when you use our university course review platform. This policy applies to all users, including students who submit reviews and administrators who manage the platform.
 
+This Privacy Policy is provided in Portuguese and in English. In case of conflict between the two versions, the Portuguese version prevails.
+
 **Controller Information:**
 
 - **Platform:** Uni Feedback
-- **Operator:** Afonso (Individual Proprietorship)
+- **Operator:** Afonso (private individual)
 - **Location:** Portugal
 - **Contact:** contact@uni-feedback.com
+- **Tax number (NIF) and postal address:** available on request (privacy@uni-feedback.com)
 
 ## 2. Information We Collect
 
@@ -48,7 +51,7 @@ We use Cloudflare for hosting services, which may collect additional technical d
 We may receive information from:
 
 - University email verification systems
-- Mailgun (our email service provider) for authentication flows
+- Resend (our email service provider) for authentication flows
 - Legal authorities when required by law
 
 ## 3. How We Use Your Information
@@ -103,7 +106,14 @@ We may contact you via email for:
 
 ### 3.4 The AI Assistant (Chat)
 
-This section describes what happens to your conversations with the Chat, because it is the part of the Platform where the answer is least obvious.
+**The Chat in short**
+
+- **It is optional.** The rest of Uni Feedback works without it.
+- To answer you, your messages are sent to an AI provider **outside the European Union** (mainly in the United States), under the GDPR's safeguards for international transfers (Section 8).
+- Your conversations are linked to your account. **The Uni Feedback team can read them; other users cannot.**
+- **Deleting a chat in the app hides it but keeps the record.** To delete it for good, write to privacy@uni-feedback.com and we will do it within 30 days.
+
+The rest of this section describes what happens to your conversations with the Chat, because it is the part of the Platform where the answer is least obvious.
 
 **Who can see your conversations**
 
@@ -226,7 +236,7 @@ However, no system is completely secure, and we cannot guarantee absolute securi
 **Chat conversations:**
 
 - Retained while your account exists, and after it, as described below
-- **Deleting a chat removes it from your view and from any further use, but the record is kept.** We say this plainly rather than implying erasure. If you want a conversation permanently removed, contact us and we will delete it
+- **Deleting a chat removes it from your view and from any further use, but the record is kept.** We say this plainly rather than implying erasure. If you want a conversation permanently removed, write to privacy@uni-feedback.com and we will delete it within 30 days
 - Ratings and comments you leave on answers are kept alongside the conversation. Removing a rating deletes it outright
 
 **Chat access requests:** Kept until we have contacted you about the Chat becoming available, or until you ask us to delete the request. See Section 3.5
@@ -326,11 +336,11 @@ For privacy-related questions, concerns, or requests:
 
 - **Email:** privacy@uni-feedback.com
 - **Subject Line:** Privacy Request
-- **Address:** Available upon request
+- **Tax number (NIF) and postal address:** Available upon request (privacy@uni-feedback.com)
 
 **Data Protection Contact:**
 
-- **Data Controller:** Afonso Gonçalves (Individual Proprietorship)
+- **Data Controller:** Afonso Gonçalves (private individual)
 - **Location:** Portugal
 - **Response Time:** We aim to respond to privacy inquiries within 30 days as required by GDPR
 
