@@ -1,6 +1,6 @@
 # Terms of Service
 
-* **Last Updated:** August 27, 2026
+* **Last Updated:** December 18, 2026
 
 ## 1. Introduction and Acceptance
 
@@ -57,7 +57,7 @@ You understand that by submitting content, you are contributing to a public educ
 ### 4.3 Content Modification and Moderation
 
 - All submitted reviews are subject to administrator approval before publication
-- We reserve the right to modify submissions to fix grammatical errors, improve clarity, or enhance writing quality while preserving the original message and intent
+- We will never edit a submission. Reviews are published exactly as written, or not at all
 - We may remove or reject content that violates these Terms, is inappropriate, or appears to be fake or fraudulent
 - We are not obligated to publish any submitted content
 - Fake reviews will be permanently removed from the Platform

@@ -1,6 +1,6 @@
 # Privacy Policy
 
-* **Last Updated:** August 27, 2026
+* **Last Updated:** December 18, 2026
 
 ## 1. Introduction
 
@@ -214,7 +214,7 @@ However, no system is completely secure, and we cannot guarantee absolute securi
 
 ### 6.1 Account Data
 
-- Student user emails: Retained as long as necessary for Platform operations and legal compliance under Portuguese law
+- Student user emails: Retained while your account exists. When you delete your account, your email address is removed (see Section 7.3)
 - Administrator account data: Retained for the duration of the account plus 7 days after deletion request
 
 ### 6.2 Content Data
@@ -251,7 +251,7 @@ Upon request, we can provide you with a copy of your personal information in a c
 
 **Administrator Users:** You may request account deletion by emailing help@uni-feedback.com. We will process deletion requests within 7 days.
 
-**Student Users:** Contact us for information about data deletion options. Note that published reviews may remain on the Platform as they become part of our educational content database, but your identity will never be disclosed.
+**Student Users:** You can delete your account at any time from your profile page. Deletion is immediate and cannot be undone. Published reviews remain on the Platform as part of our educational content, but they are no longer linked to you, and your identity will never be disclosed.
 
 **What happens to your data when your account is deleted:** we anonymise the account rather than erasing everything attached to it. Your email address, username, and referral code are removed, and your reviews and Chat conversations are transferred to an anonymised account so that the Platform's content and statistics remain intact.
 
