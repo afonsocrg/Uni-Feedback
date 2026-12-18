@@ -1,6 +1,8 @@
 import { Markdown } from '@uni-feedback/ui'
+import { useLang } from '~/hooks'
 import { buildMeta, metaT } from '~/utils/meta'
-import { markdown } from '../../../../legal/guidelines.md'
+import { markdown as markdownEn } from '../../../../legal/guidelines.md'
+import { markdown as markdownPt } from '../../../../legal/guidelines.pt.md'
 import type { Route } from './+types/guidelines.full'
 
 export function meta({ location, matches }: Route.MetaArgs) {
@@ -13,10 +15,12 @@ export function meta({ location, matches }: Route.MetaArgs) {
 }
 
 export default function GuidelinesFull() {
+  // Portuguese prevails, as for the Terms (Section 16.4).
+  const markdown = useLang() === 'pt' ? markdownPt : markdownEn
   return (
     <div className="min-h-full">
       <div className="mx-auto px-4 py-8 max-w-2xl">
-        <Markdown className="prose-lg" headingOffset={0}>
+        <Markdown className="prose-lg" headingOffset={0} headingIds>
           {markdown}
         </Markdown>
       </div>

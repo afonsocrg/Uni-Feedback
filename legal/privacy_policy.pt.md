@@ -4,7 +4,7 @@
 
 ## 1. Introdução
 
-Esta Política de Privacidade descreve como o Uni Feedback ("nós" ou a "Plataforma") recolhe, usa e partilha informação quando usas a nossa plataforma de feedback sobre cadeiras universitárias. Esta política aplica-se a todos os utilizadores, incluindo os alunos que dão feedback e os administradores que gerem a plataforma.
+Esta Política de Privacidade faz parte dos nossos [Termos de Utilização](/termos). Descreve como o Uni Feedback ("nós" ou a "Plataforma") recolhe, usa e partilha informação quando usas a nossa plataforma de feedback sobre cadeiras universitárias. Esta política aplica-se a todos os utilizadores, incluindo os alunos que dão feedback e os administradores que gerem a plataforma.
 
 Esta Política de Privacidade está disponível em português e em inglês. Em caso de conflito entre as duas versões, prevalece a versão portuguesa.
 
@@ -70,7 +70,7 @@ Podemos receber informação de:
 **Para alunos, em particular:**
 
 - Verificar que estás inscrito numa universidade, através do domínio do email
-- Contactar-te para esclarecimentos ou informação adicional sobre um feedback que submeteste (só quando for necessário para o aprovar)
+- Contactar-te sobre feedback que submeteste, por exemplo para explicar porque foi removido
 - Agradecer-te pelas tuas contribuições para a Plataforma
 - Processar e moderar o conteúdo que submetes
 
@@ -99,7 +99,7 @@ Podemos contactar-te por email para:
 - Verificação e segurança da conta (só administradores)
 - Responder às tuas perguntas ou pedidos de apoio
 - Atualizações e anúncios importantes da Plataforma
-- Perguntas sobre um feedback que submeteste (só alunos)
+- Perguntas sobre feedback que submeteste, ou para te dizer porque foi removido (só alunos)
 - Agradecer as tuas contribuições (só alunos)
 
 **Não enviamos emails de marketing nem comunicações promocionais.**
@@ -109,7 +109,7 @@ Podemos contactar-te por email para:
 **O Chat, em resumo**
 
 - **É opcional.** O resto do Uni Feedback funciona sem ele.
-- Para te responder, as tuas mensagens são enviadas a um fornecedor de IA **fora da União Europeia** (sobretudo nos Estados Unidos), com as garantias que o RGPD exige para transferências internacionais (Secção 8).
+- Para te responder, as tuas mensagens são enviadas a um fornecedor de IA **fora da União Europeia** (sobretudo nos Estados Unidos), com as garantias que o RGPD exige para transferências internacionais ([Secção 8](#section-8)).
 - As tuas conversas ficam associadas à tua conta. **A equipa do Uni Feedback pode lê-las; os outros utilizadores não.**
 - **Apagar uma conversa na aplicação esconde-a, mas o registo fica guardado.** Para a apagares em definitivo, escreve para privacy@uni-feedback.com e fazemo-lo no prazo de 30 dias.
 
@@ -134,12 +134,12 @@ O feedback no Uni Feedback é anónimo no sentido em que é **publicado sem o te
 
 **Envio das tuas mensagens a um fornecedor de IA**
 
-Para produzir uma resposta, a tua mensagem, a conversa recente e a informação relevante das cadeiras da nossa base de dados são enviadas a um fornecedor de IA, que as trata em nosso nome, ao abrigo de um contrato. Vê a Secção 4.3.
+Para produzir uma resposta, a tua mensagem, a conversa recente e a informação relevante das cadeiras da nossa base de dados são enviadas a um fornecedor de IA, que as trata em nosso nome, ao abrigo de um contrato. Vê a [Secção 4.3](#section-4-3).
 
 **O que não fazemos com as tuas conversas**
 
 - Não as vendemos
-- Não as partilhamos com universidades nem com outros terceiros, exceto com o fornecedor de IA descrito acima e nos casos limitados da Secção 4.3
+- Não as partilhamos com universidades nem com outros terceiros, exceto com o fornecedor de IA descrito acima e nos casos limitados da [Secção 4.3](#section-4-3)
 - Não as usamos para te enviar marketing. Se algum dia quisermos contactar-te sobre um tema que levantaste numa conversa, pedimos primeiro o teu consentimento, à parte
 
 **Por favor, não escrevas dados pessoais ou sensíveis.** O Chat não precisa deles, e tudo o que escreves fica guardado. Isto inclui informação sobre outras pessoas.
@@ -173,7 +173,7 @@ Não precisas de conta para fazer este pedido, e fazê-lo não cria uma conta.
 
 ### 4.1 Informação pública
 
-- O feedback aprovado é publicado na Plataforma sem qualquer informação que te identifique
+- O feedback publicado é mostrado na Plataforma sem qualquer informação que te identifique
 - Dados agregados e anonimizados podem ser partilhados publicamente ou com universidades parceiras
 - **Os emails dos alunos só são visíveis para os administradores da Plataforma**, para verificação
 
@@ -189,7 +189,7 @@ Só podemos partilhar a tua informação nestas situações:
 
 - **Cloudflare:** alojamento, distribuição de conteúdo e armazenamento de ficheiros
 - **Resend:** envio de emails de autenticação e comunicações da Plataforma
-- **OpenRouter:** encaminha as mensagens do Chat para os fornecedores de modelos de IA, em nosso nome. As tuas mensagens, a conversa recente e os dados relevantes das cadeiras são enviados à OpenRouter e ao fornecedor do modelo para onde ela os encaminha, apenas para gerar a resposta. Estes fornecedores podem tratar estes dados fora da União Europeia (vê a Secção 8)
+- **OpenRouter:** encaminha as mensagens do Chat para os fornecedores de modelos de IA, em nosso nome. As tuas mensagens, a conversa recente e os dados relevantes das cadeiras são enviados à OpenRouter e ao fornecedor do modelo para onde ela os encaminha, apenas para gerar a resposta. Estes fornecedores podem tratar estes dados fora da União Europeia (vê a [Secção 8](#section-8))
 - **PostHog:** analítica do produto, alojada na União Europeia
 - Estes prestadores estão vinculados por contrato e só podem usar a tua informação para nos prestar os seus serviços
 
@@ -197,7 +197,7 @@ Só podemos partilhar a tua informação nestas situações:
 
 - Quando exigido pela lei portuguesa, por regulamentos da UE ou por um processo judicial
 - Para proteger os nossos direitos, a segurança ou a propriedade
-- Para investigar possíveis violações dos nossos Termos de Utilização
+- Para investigar possíveis violações dos nossos [Termos de Utilização](/termos) ou das nossas [Guidelines de Feedback](/guidelines/completas)
 
 **Transmissão do projeto:**
 
@@ -224,13 +224,13 @@ Ainda assim, nenhum sistema é totalmente seguro, e não podemos garantir a segu
 
 ### 6.1 Dados da conta
 
-- Email dos alunos: guardado enquanto a tua conta existir. Quando apagas a conta, o teu email é removido (vê a Secção 7.3)
+- Email dos alunos: guardado enquanto a tua conta existir. Quando apagas a conta, o teu email é removido (vê a [Secção 7.3](#section-7-3))
 - Dados das contas de administrador: guardados enquanto a conta existir, mais 7 dias após o pedido de eliminação
 
 ### 6.2 Conteúdo
 
-- Feedback aprovado: guardado por tempo indeterminado, como parte do conteúdo da Plataforma, para fins educativos
-- Feedback rejeitado ou pendente: guardado para fins de moderação e pode ser apagado após um período razoável
+- Feedback publicado: guardado por tempo indeterminado, como parte do conteúdo da Plataforma, para fins educativos
+- Feedback removido: guardado para fins de moderação e pode ser apagado após um período razoável
 - **A identidade de quem escreveu fica sempre confidencial**
 
 **Conversas do Chat:**
@@ -239,7 +239,7 @@ Ainda assim, nenhum sistema é totalmente seguro, e não podemos garantir a segu
 - **Apagar uma conversa retira-a da tua vista e de qualquer uso futuro, mas o registo fica guardado.** Dizemos isto com clareza em vez de dar a entender que foi apagada. Se quiseres que uma conversa seja removida em definitivo, escreve para privacy@uni-feedback.com e apagamo-la no prazo de 30 dias
 - As avaliações e comentários que deixas sobre as respostas ficam guardados com a conversa. Remover uma avaliação apaga-a de imediato
 
-**Pedidos de acesso ao Chat:** guardados até te contactarmos sobre a disponibilidade do Chat, ou até nos pedires para apagar o pedido. Vê a Secção 3.5
+**Pedidos de acesso ao Chat:** guardados até te contactarmos sobre a disponibilidade do Chat, ou até nos pedires para apagar o pedido. Vê a [Secção 3.5](#section-3-5)
 
 ### 6.3 Dados de analítica
 
@@ -265,7 +265,7 @@ A pedido, podemos dar-te uma cópia da tua informação pessoal num formato de u
 
 **O que acontece aos teus dados quando a conta é apagada:** anonimizamos a conta em vez de apagar tudo o que lhe está associado. O teu email, nome de utilizador e código de referência são removidos, e o teu feedback e as tuas conversas do Chat são transferidos para uma conta anonimizada, para que o conteúdo e as estatísticas da Plataforma se mantenham.
 
-Queremos ser rigorosos sobre os limites disto. O **conteúdo** de uma conversa pode ainda descrever quem a escreveu, por exemplo se mencionaste o teu curso e ano. Por isso chamamos a isto desidentificação, e não anonimização, e esses dados continuam abrangidos pelos teus direitos da Secção 7. Se quiseres que as tuas conversas sejam apagadas por completo, em vez de desidentificadas, diz-nos e fazemo-lo.
+Queremos ser rigorosos sobre os limites disto. O **conteúdo** de uma conversa pode ainda descrever quem a escreveu, por exemplo se mencionaste o teu curso e ano. Por isso chamamos a isto desidentificação, e não anonimização, e esses dados continuam abrangidos pelos teus direitos da [Secção 7](#section-7). Se quiseres que as tuas conversas sejam apagadas por completo, em vez de desidentificadas, diz-nos e fazemo-lo.
 
 ### 7.4 Oposição e limitação
 
@@ -297,10 +297,10 @@ Como plataforma a operar em Portugal, cumprimos o Regulamento Geral sobre a Prot
 
 - **Contrato:** prestar os serviços da Plataforma em que te registas, incluindo responder às tuas perguntas no Chat
 - **Interesse legítimo:** melhorar a Plataforma, perceber que informação falta aos alunos, manter o serviço seguro e controlar os seus custos. É com este fundamento que lemos as conversas do Chat, e consideramo-lo proporcional porque as conversas são sobre cadeiras e não sobre ti, pedimos-te que não escrevas dados pessoais e dizemos-te isto com clareza no próprio produto
-- **Consentimento:** quando expressamente previsto para certas atividades, incluindo qualquer uso futuro do teu histórico do Chat para te enviar comunicações. Pedir-nos que te avisemos quando o Chat abrir (Secção 3.5) é um consentimento deste tipo: dás-nos um endereço para uma mensagem específica, e podes retirá-lo a qualquer momento
+- **Consentimento:** quando expressamente previsto para certas atividades, incluindo qualquer uso futuro do teu histórico do Chat para te enviar comunicações. Pedir-nos que te avisemos quando o Chat abrir ([Secção 3.5](#section-3-5)) é um consentimento deste tipo: dás-nos um endereço para uma mensagem específica, e podes retirá-lo a qualquer momento
 - **Obrigação legal:** cumprir os requisitos legais portugueses e da UE
 
-Podes opor-te a qualquer momento ao tratamento baseado em interesse legítimo (Secção 7.4). Na prática, não usar o Chat é a forma mais simples de manter as tuas perguntas fora dele.
+Podes opor-te a qualquer momento ao tratamento baseado em interesse legítimo ([Secção 7.4](#section-7-4)). Na prática, não usar o Chat é a forma mais simples de manter as tuas perguntas fora dele.
 
 ### 10.2 Os teus direitos ao abrigo do RGPD
 

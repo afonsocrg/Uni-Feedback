@@ -4,7 +4,7 @@
 
 ## 1. Introduction and Acceptance
 
-Welcome to Uni Feedback ("we," "us," "our," or the "Platform"). These Terms of Service ("Terms") govern your use of our university course review platform and related services. By accessing or using our Platform, you agree to be bound by these Terms.
+Welcome to Uni Feedback ("we," "us," "our," or the "Platform"). These Terms of Service ("Terms") govern your use of our university course review platform and related services. Our [Privacy Policy](/en/privacy) and our [Feedback Guidelines](/en/guidelines/full) are part of these Terms. By accessing or using our Platform, you agree to be bound by these Terms.
 
 If you do not agree to these Terms, please do not use our Platform.
 
@@ -23,7 +23,6 @@ Our Platform provides a service for university students in Portugal to submit, r
 ### 3.1 Student Users
 
 - You must be a current or former university student in Portugal to submit reviews
-- You may only submit reviews for courses you have actually taken
 - You must provide a valid university email address for verification purposes
 - You are responsible for maintaining the confidentiality of your account information
 
@@ -37,10 +36,7 @@ Our Platform provides a service for university students in Portugal to submit, r
 
 ### 4.1 Review Requirements
 
-- Reviews must be for courses you have personally taken at a Portuguese university
-- Reviews must be honest, accurate, and based on your genuine experience
-- Reviews must not contain offensive, discriminatory, or inappropriate content
-- Reviews must not include personal information about instructors or other students beyond what is academically relevant
+Your reviews must follow our [Feedback Guidelines](/en/guidelines/full), which set out who can give feedback, what it may contain and what is removed.
 
 ### 4.2 Content Ownership and License
 
@@ -54,19 +50,15 @@ By submitting a review, you grant us a worldwide, royalty-free, non-exclusive, p
 
 You understand that by submitting a review, you are contributing to a public educational resource that helps other students.
 
-### 4.3 Content Modification and Moderation
+### 4.3 Moderation
 
-- All submitted reviews are subject to administrator approval before publication
-- We will never edit a submission. Reviews are published exactly as written, or not at all
-- We may remove or reject content that violates these Terms, is inappropriate, or appears to be fake or fraudulent
-- We are not obligated to publish any submitted content
-- Fake reviews will be permanently removed from the Platform
+Every submission goes through manual moderation. Reviews that do not follow our [Feedback Guidelines](/en/guidelines/full) are removed. We never edit a submission. How moderation works is described in [Section 3 of the Guidelines](/en/guidelines/full#section-3).
 
 ### 4.4 Review Authenticity and Verification
 
 - We verify course enrollment through university email domain checking and other methods
 - If review authenticity is disputed, we may contact you for additional verification
-- Reviews may remain unpublished until authenticity is confirmed
+- We may hide a review until its authenticity is confirmed
 - Submitting fake reviews may result in permanent account suspension
 
 ## 4A. The AI Assistant (Chat)
@@ -87,19 +79,13 @@ The Chat produces answers automatically and **may be inaccurate, incomplete, or 
 - Answers summarise student opinions, which are subjective by nature
 - The Chat may misunderstand a question, or answer about a different course than you intended
 
-**Do not rely on the Chat for academic, financial, or enrolment decisions without checking the source.** Always confirm anything that matters against your university's official information. Nothing the Chat says is advice of any kind, and the disclaimers and limitations in Sections 11 and 12 apply to it in full.
+**Do not rely on the Chat for academic, financial, or enrolment decisions without checking the source.** Always confirm anything that matters against your university's official information. Nothing the Chat says is advice of any kind, and the disclaimers and limitations in [Sections 11](#section-11) and [12](#section-12) apply to it in full.
 
 ### 4A.3 Your Conversations
 
-Conversations you have with the Chat are **private from other users**: no other student can read them.
+Conversations with the Chat are **not shown to other users**, but they are **linked to your account** and **the Uni Feedback team can read them**. Because of this, **do not enter personal or sensitive information** into the Chat, whether about yourself or anyone else. That includes contact details, identification numbers, health or financial information, and information that identifies other people.
 
-They are **linked to your account**, in the same way the reviews you write are, and they are **stored on our servers**.
-
-**The Uni Feedback team can read them.** We do this to understand what students are looking for, to find gaps in the information we hold, and to improve the Platform and the Chat itself. Our Privacy Policy explains this in more detail.
-
-Because of this, **do not enter personal or sensitive information** into the Chat, whether about yourself or anyone else. That includes contact details, identification numbers, health or financial information, and information that identifies other people.
-
-**The Chat is optional.** To answer your questions, your messages are sent to a third-party AI provider acting on our behalf, **outside the European Union** (mainly in the United States). Deleting a chat in the app hides it but keeps the record; to delete it for good, write to privacy@uni-feedback.com. See the Privacy Policy (Section 3.4) for the details.
+How your conversations are stored, who can read them, where they are processed and how to delete them is described in [Section 3.4 of the Privacy Policy](/en/privacy#section-3-4).
 
 ### 4A.4 Acceptable Use of the Chat
 
@@ -121,14 +107,12 @@ Where you rate an answer or leave a comment about it, you agree that we may use 
 
 You agree not to:
 
-- Submit false, misleading, or fraudulent reviews
-- Review courses you have not taken
+- Submit reviews that do not follow our [Feedback Guidelines](/en/guidelines/full)
+- Submit fake reviews, or otherwise attempt to manipulate or game the review system
 - Use the Platform for commercial solicitation or spam
-- Attempt to manipulate or game the review system
 - Violate any applicable laws, university policies, or Portuguese regulations
 - Interfere with the Platform's operation or security
 - Create multiple accounts to circumvent our policies
-- Submit content that is defamatory, harassing, or violates others' rights
 
 ## 6. Content Disputes and Takedown Process
 
@@ -143,9 +127,7 @@ Universities or individuals may dispute reviews by:
 ### 6.2 Our Response Process
 
 - We will review all disputes within 7-14 business days
-- We assess whether content violates our Terms or guidelines
-- We may remove content that clearly violates our policies
-- We will not remove reviews simply because they are negative or critical
+- We assess whether the review follows our [Feedback Guidelines](/en/guidelines/full). Reviews that do not are removed, and no review is removed simply because it is negative or critical
 - Our decisions prioritize honest student experiences while preventing defamation
 
 ### 6.3 Academic Freedom Protection
@@ -160,7 +142,7 @@ The Platform, including its design, functionality, and original content, is owne
 
 ### 7.2 User-Generated Content
 
-You keep the rights to your reviews. You grant us only the license described in Section 4.2 above.
+You keep the rights to your reviews. You grant us only the license described in [Section 4.2](#section-4-2) above.
 
 ## 8. Platform Legal Protections
 
@@ -174,16 +156,7 @@ We will vigorously defend against attempts to silence legitimate student speech 
 
 ## 9. Privacy and Data Use
 
-Your privacy is important to us. Please review our Privacy Policy, which is incorporated into these Terms by reference, for information about how we collect, use, and share your data.
-
-Key points:
-
-- Student emails are only visible to administrators for verification
-- We use email only for verification, follow-up questions, and appreciation
-- Author identities remain confidential in all published content
-- **Chat conversations are private from other users, but are stored, linked to your account, and can be read by the Uni Feedback team** (see Section 4A.3)
-- To answer your questions, Chat messages are sent to a third-party AI provider acting on our behalf
-- We do not sell your personal information, and we do not share it with third parties except as described in the Privacy Policy or as legally required
+Your privacy is important to us. How we collect, use, and share your data, including your Chat conversations, is described in our [Privacy Policy](/en/privacy), which is part of these Terms.
 
 ## 10. Platform Modifications
 
@@ -238,7 +211,7 @@ We may terminate or suspend your access immediately for violations of these Term
 
 ### 14.3 Effect of Termination
 
-Upon termination, your right to use the Platform ceases, but our license to your content survives as outlined in Section 4.2.
+Upon termination, your right to use the Platform ceases, but our license to your content survives as outlined in [Section 4.2](#section-4-2).
 
 ## 15. Dispute Resolution
 
@@ -258,7 +231,7 @@ Any legal proceedings shall be subject to the exclusive jurisdiction of Portugue
 
 ### 16.1 Entire Agreement
 
-These Terms, together with our Privacy Policy, constitute the entire agreement between you and us.
+These Terms, together with our [Privacy Policy](/en/privacy) and our [Feedback Guidelines](/en/guidelines/full), constitute the entire agreement between you and us.
 
 ### 16.2 Severability
 

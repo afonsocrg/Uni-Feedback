@@ -21,6 +21,15 @@ interface MarkdownProps {
    * markdown's `#` IS the page title (the legal pages).
    */
   headingOffset?: number
+  /**
+   * Give headings an `id`, so a link can point at a section. Off by default:
+   * most markdown here is text we don't vouch for (reviews, chat answers), and
+   * ids from it could shadow the page's own anchors. Only for trusted
+   * documents (the legal pages). A numbered heading ("4.3 Moderation",
+   * "4A.3 ...") gets `section-4-3`, the same in every language; any other
+   * heading gets a slug of its text.
+   */
+  headingIds?: boolean
 }
 
 const HEADING_TAGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'] as const
@@ -43,14 +52,57 @@ function rehypeDemoteHeadings(offset: number) {
   }
 }
 
+type HastNode = {
+  type?: string
+  tagName?: string
+  value?: string
+  properties?: Record<string, unknown>
+  children?: HastNode[]
+}
+
+const textOf = (node: HastNode): string =>
+  node.type === 'text'
+    ? (node.value ?? '')
+    : (node.children ?? []).map(textOf).join('')
+
+/** The anchor for a heading: its section number if it has one, else a slug. */
+export function headingAnchor(text: string): string {
+  const numbered = text.trim().match(/^(\d+[a-z]?(?:\.\d+)*)\.?\s/i)
+  if (numbered) {
+    return `section-${numbered[1].toLowerCase().replace(/\./g, '-')}`
+  }
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+/** Adds an `id` to every heading. Runs after sanitising, so ids aren't prefixed. */
+function rehypeHeadingIds() {
+  return () => (tree: unknown) => {
+    const visit = (node: HastNode) => {
+      if (node.tagName && HEADING_TAGS.includes(node.tagName as 'h1')) {
+        node.properties = {
+          ...node.properties,
+          id: headingAnchor(textOf(node))
+        }
+      }
+      node.children?.forEach(visit)
+    }
+    visit(tree as HastNode)
+  }
+}
+
 /**
  * Heading styles by SOURCE level (`#` = index 0), so demoting a heading
  * changes its tag but not how it looks.
  */
 const HEADING_STYLES = [
-  'text-2xl font-bold text-foreground mt-4 mb-4',
-  'text-xl font-bold text-foreground mt-3 mb-3',
-  'text-lg font-bold text-foreground mt-2 mb-2'
+  'text-2xl font-bold text-foreground mt-4 mb-4 scroll-mt-24',
+  'text-xl font-bold text-foreground mt-3 mb-3 scroll-mt-24',
+  'text-lg font-bold text-foreground mt-2 mb-2 scroll-mt-24'
 ]
 
 function headingComponents(offset: number): Partial<Components> {
@@ -163,7 +215,8 @@ export function Markdown({
   children,
   className = '',
   components = {},
-  headingOffset = 1
+  headingOffset = 1,
+  headingIds = false
 }: MarkdownProps) {
   const mergedComponents = {
     ...defaultComponents,
@@ -180,7 +233,8 @@ export function Markdown({
         rehypePlugins={[
           rehypeRaw,
           [rehypeSanitize, sanitizeSchema],
-          rehypeDemoteHeadings(headingOffset)
+          rehypeDemoteHeadings(headingOffset),
+          ...(headingIds ? [rehypeHeadingIds()] : [])
         ]}
         components={mergedComponents}
       >

@@ -4,7 +4,7 @@
 
 ## 1. Introduction
 
-This Privacy Policy describes how Uni Feedback ("we," "us," "our," or the "Platform") collects, uses, and shares information when you use our university course review platform. This policy applies to all users, including students who submit reviews and administrators who manage the platform.
+This Privacy Policy is part of our [Terms of Service](/en/terms). It describes how Uni Feedback ("we," "us," "our," or the "Platform") collects, uses, and shares information when you use our university course review platform. This policy applies to all users, including students who submit reviews and administrators who manage the platform.
 
 This Privacy Policy is provided in Portuguese and in English. In case of conflict between the two versions, the Portuguese version prevails.
 
@@ -70,7 +70,7 @@ We may receive information from:
 **For Student Users Specifically:**
 
 - Verify university enrollment through email domain checking
-- Contact you for clarification or additional information about review submissions (only when necessary for approval)
+- Contact you about reviews you submitted, for example to explain why one was removed
 - Thank you for your contributions to the Platform
 - Process and moderate your content submissions
 
@@ -99,7 +99,7 @@ We may contact you via email for:
 - Account verification and security purposes (admin only)
 - Responses to your inquiries or support requests
 - Platform updates and important announcements
-- Follow-up questions about your review submissions (student users only)
+- Questions about reviews you submitted, or to tell you why one was removed (student users only)
 - Appreciation messages for your contributions (student users only)
 
 **We do not send marketing emails or promotional communications.**
@@ -109,7 +109,7 @@ We may contact you via email for:
 **The Chat in short**
 
 - **It is optional.** The rest of Uni Feedback works without it.
-- To answer you, your messages are sent to an AI provider **outside the European Union** (mainly in the United States), under the GDPR's safeguards for international transfers (Section 8).
+- To answer you, your messages are sent to an AI provider **outside the European Union** (mainly in the United States), under the GDPR's safeguards for international transfers ([Section 8](#section-8)).
 - Your conversations are linked to your account. **The Uni Feedback team can read them; other users cannot.**
 - **Deleting a chat in the app hides it but keeps the record.** To delete it for good, write to privacy@uni-feedback.com and we will do it within 30 days.
 
@@ -134,12 +134,12 @@ Reviews on Uni Feedback are anonymous in the sense that they are **published wit
 
 **Sending your messages to an AI provider**
 
-To produce an answer, your message, the recent conversation, and the relevant course information from our database are sent to a third-party AI provider that processes them on our behalf under contract. See Section 4.3.
+To produce an answer, your message, the recent conversation, and the relevant course information from our database are sent to a third-party AI provider that processes them on our behalf under contract. See [Section 4.3](#section-4-3).
 
 **What we do not do with your conversations**
 
 - We do not sell them
-- We do not share them with universities or any other third party, other than the AI provider described above and the limited scenarios in Section 4.3
+- We do not share them with universities or any other third party, other than the AI provider described above and the limited scenarios in [Section 4.3](#section-4-3)
 - We do not use them to send you marketing. If we ever want to contact you about a topic you raised in a Chat, we will ask for your consent separately first
 
 **Please do not enter personal or sensitive data.** The Chat has no need for it, and anything you type is stored. This includes information about other people.
@@ -173,7 +173,7 @@ You do not need an account to make this request, and making one does not create 
 
 ### 4.1 Public Information
 
-- Approved course reviews are published on the Platform without any personally identifiable information
+- Published course reviews are shown on the Platform without any personally identifiable information
 - Aggregated and anonymized data may be shared publicly or with university partners
 - **Student emails are only visible to Platform administrators** for verification purposes
 
@@ -189,7 +189,7 @@ We may share your information only in these specific circumstances:
 
 - **Cloudflare:** Hosting, content delivery, and file storage
 - **Resend:** Email delivery for authentication and Platform communications
-- **OpenRouter:** Routes Chat messages to AI model providers on our behalf. Your messages, the recent conversation, and the relevant course data are sent to OpenRouter and to the model provider it routes to, solely to generate the answer. These providers may process this data outside the European Union (see Section 8)
+- **OpenRouter:** Routes Chat messages to AI model providers on our behalf. Your messages, the recent conversation, and the relevant course data are sent to OpenRouter and to the model provider it routes to, solely to generate the answer. These providers may process this data outside the European Union (see [Section 8](#section-8))
 - **PostHog:** Product analytics, hosted in the European Union
 - These providers are bound by contractual terms and may only use your information to provide services to us
 
@@ -197,7 +197,7 @@ We may share your information only in these specific circumstances:
 
 - When required by Portuguese law, EU regulation, or legal process
 - To protect our rights, safety, or property
-- To investigate potential violations of our Terms of Service
+- To investigate potential violations of our [Terms of Service](/en/terms) or [Feedback Guidelines](/en/guidelines/full)
 
 **Business Transfers:**
 
@@ -224,13 +224,13 @@ However, no system is completely secure, and we cannot guarantee absolute securi
 
 ### 6.1 Account Data
 
-- Student user emails: Retained while your account exists. When you delete your account, your email address is removed (see Section 7.3)
+- Student user emails: Retained while your account exists. When you delete your account, your email address is removed (see [Section 7.3](#section-7-3))
 - Administrator account data: Retained for the duration of the account plus 7 days after deletion request
 
 ### 6.2 Content Data
 
-- Approved reviews: Retained indefinitely as part of our Platform content to serve educational purposes
-- Rejected or pending reviews: Retained for moderation purposes and may be deleted after reasonable period
+- Published reviews: Retained indefinitely as part of our Platform content to serve educational purposes
+- Removed reviews: Retained for moderation purposes and may be deleted after a reasonable period
 - **Author identities remain permanently confidential**
 
 **Chat conversations:**
@@ -239,7 +239,7 @@ However, no system is completely secure, and we cannot guarantee absolute securi
 - **Deleting a chat removes it from your view and from any further use, but the record is kept.** We say this plainly rather than implying erasure. If you want a conversation permanently removed, write to privacy@uni-feedback.com and we will delete it within 30 days
 - Ratings and comments you leave on answers are kept alongside the conversation. Removing a rating deletes it outright
 
-**Chat access requests:** Kept until we have contacted you about the Chat becoming available, or until you ask us to delete the request. See Section 3.5
+**Chat access requests:** Kept until we have contacted you about the Chat becoming available, or until you ask us to delete the request. See [Section 3.5](#section-3-5)
 
 ### 6.3 Analytics Data
 
@@ -265,7 +265,7 @@ Upon request, we can provide you with a copy of your personal information in a c
 
 **What happens to your data when your account is deleted:** we anonymise the account rather than erasing everything attached to it. Your email address, username, and referral code are removed, and your reviews and Chat conversations are transferred to an anonymised account so that the Platform's content and statistics remain intact.
 
-We want to be accurate about the limits of this. The **content** of a conversation can still describe the person who wrote it, for example if you mentioned your degree and year. So we describe this as de-identification, not anonymisation, and that data remains within scope of your rights under Section 7. If you want your conversations deleted outright rather than de-identified, tell us and we will do that.
+We want to be accurate about the limits of this. The **content** of a conversation can still describe the person who wrote it, for example if you mentioned your degree and year. So we describe this as de-identification, not anonymisation, and that data remains within scope of your rights under [Section 7](#section-7). If you want your conversations deleted outright rather than de-identified, tell us and we will do that.
 
 ### 7.4 Objection and Restriction
 
@@ -297,10 +297,10 @@ As a platform operating in Portugal, we comply with the General Data Protection 
 
 - **Contract:** Providing the Platform services you sign up for, including answering your questions in the Chat
 - **Legitimate interest:** Improving the Platform, understanding what information students are missing, keeping the service secure, and controlling its running costs. This is the basis on which we read Chat conversations, and we consider it proportionate because the conversations are about courses rather than about you, we ask you not to enter personal data, and we tell you plainly in the product itself
-- **Consent:** Where explicitly provided for certain activities, including any future use of your Chat history to send you communications. Asking us to tell you when the Chat opens up (Section 3.5) is consent of this kind: you give us an address for one specific message, and you can withdraw it at any time
+- **Consent:** Where explicitly provided for certain activities, including any future use of your Chat history to send you communications. Asking us to tell you when the Chat opens up ([Section 3.5](#section-3-5)) is consent of this kind: you give us an address for one specific message, and you can withdraw it at any time
 - **Legal compliance:** Meeting Portuguese and EU legal requirements
 
-You can object to processing based on legitimate interest at any time (Section 7.4). In practice, not using the Chat is the simplest way to keep your questions out of it entirely.
+You can object to processing based on legitimate interest at any time ([Section 7.4](#section-7-4)). In practice, not using the Chat is the simplest way to keep your questions out of it entirely.
 
 ### 10.2 Your GDPR Rights
 

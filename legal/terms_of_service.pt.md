@@ -4,7 +4,7 @@
 
 ## 1. Introdução e aceitação
 
-Bem-vindo ao Uni Feedback ("nós" ou a "Plataforma"). Estes Termos de Utilização ("Termos") regulam o uso da nossa plataforma de feedback sobre cadeiras universitárias e dos serviços relacionados. Ao aceder ou usar a Plataforma, aceitas ficar vinculado a estes Termos.
+Bem-vindo ao Uni Feedback ("nós" ou a "Plataforma"). Estes Termos de Utilização ("Termos") regulam o uso da nossa plataforma de feedback sobre cadeiras universitárias e dos serviços relacionados. A nossa [Política de Privacidade](/privacidade) e as nossas [Guidelines de Feedback](/guidelines/completas) fazem parte destes Termos. Ao aceder ou usar a Plataforma, aceitas ficar vinculado a estes Termos.
 
 Se não concordares com estes Termos, por favor não uses a Plataforma.
 
@@ -23,7 +23,6 @@ A Plataforma permite aos alunos universitários em Portugal dar, ler e partilhar
 ### 3.1 Alunos
 
 - Para dar feedback, tens de ser ou ter sido aluno de uma universidade em Portugal
-- Só podes dar feedback sobre cadeiras que fizeste
 - Tens de usar um email universitário válido, para verificação
 - És responsável por manter a confidencialidade dos dados da tua conta
 
@@ -37,10 +36,7 @@ A Plataforma permite aos alunos universitários em Portugal dar, ler e partilhar
 
 ### 4.1 Requisitos do feedback
 
-- O feedback tem de ser sobre cadeiras que fizeste numa universidade portuguesa
-- O feedback tem de ser honesto, rigoroso e baseado na tua experiência real
-- O feedback não pode ter conteúdo ofensivo, discriminatório ou inapropriado
-- O feedback não pode incluir informação pessoal sobre professores ou outros alunos para além do que é academicamente relevante
+O teu feedback tem de cumprir as nossas [Guidelines de Feedback](/guidelines/completas), que definem quem pode dar feedback, o que pode conter e o que é removido.
 
 ### 4.2 Titularidade do conteúdo e licença
 
@@ -54,19 +50,15 @@ Ao dar feedback, concedes-nos uma licença mundial, gratuita, não exclusiva e p
 
 Ao dar feedback, compreendes que estás a contribuir para um recurso educativo público que ajuda outros alunos.
 
-### 4.3 Alterações ao conteúdo e moderação
+### 4.3 Moderação
 
-- Todo o feedback submetido precisa de aprovação de um administrador antes de ser publicado
-- Nunca editamos uma submissão. O feedback é publicado exatamente como foi escrito, ou não é publicado
-- Podemos remover ou rejeitar conteúdo que viole estes Termos, seja inapropriado ou pareça falso ou fraudulento
-- Não somos obrigados a publicar nenhum conteúdo submetido
-- O feedback falso é removido da Plataforma em definitivo
+Todas as submissões passam por moderação manual. O feedback que não cumpre as nossas [Guidelines de Feedback](/guidelines/completas) é removido. Nunca editamos uma submissão. A forma como funciona a moderação está descrita na [Secção 3 das Guidelines](/guidelines/completas#section-3).
 
 ### 4.4 Autenticidade e verificação do feedback
 
 - Verificamos a inscrição através do domínio do email universitário e de outros métodos
 - Se a autenticidade de um feedback for contestada, podemos contactar-te para uma verificação adicional
-- Um feedback pode ficar por publicar até a sua autenticidade ser confirmada
+- Podemos esconder um feedback até a sua autenticidade ser confirmada
 - Dar feedback falso pode levar à suspensão definitiva da conta
 
 ## 4A. O assistente de IA (Chat)
@@ -87,19 +79,13 @@ O Chat produz respostas automaticamente e **estas podem estar erradas, incomplet
 - As respostas resumem opiniões de alunos, que são subjetivas por natureza
 - O Chat pode perceber mal uma pergunta, ou responder sobre outra cadeira que não a que querias
 
-**Não tomes decisões académicas, financeiras ou de inscrição com base no Chat sem confirmares a fonte.** Confirma sempre o que for importante na informação oficial da tua universidade. Nada do que o Chat diz é aconselhamento de qualquer tipo, e as exclusões e limitações das Secções 11 e 12 aplicam-se-lhe por inteiro.
+**Não tomes decisões académicas, financeiras ou de inscrição com base no Chat sem confirmares a fonte.** Confirma sempre o que for importante na informação oficial da tua universidade. Nada do que o Chat diz é aconselhamento de qualquer tipo, e as exclusões e limitações das [Secções 11](#section-11) e [12](#section-12) aplicam-se-lhe por inteiro.
 
 ### 4A.3 As tuas conversas
 
-As conversas que tens com o Chat são **privadas para os outros utilizadores**: nenhum outro aluno as pode ler.
+As conversas com o Chat **não são mostradas a outros utilizadores**, mas ficam **associadas à tua conta** e **a equipa do Uni Feedback pode lê-las**. Por isso, **não escrevas informação pessoal ou sensível** no Chat, sobre ti ou sobre outras pessoas. Isso inclui contactos, números de identificação, informação de saúde ou financeira, e informação que identifique outras pessoas.
 
-Ficam **associadas à tua conta**, tal como o feedback que escreves, e ficam **guardadas nos nossos servidores**.
-
-**A equipa do Uni Feedback pode lê-las.** Fazemo-lo para perceber o que os alunos procuram, encontrar falhas na informação que temos e melhorar a Plataforma e o próprio Chat. A nossa Política de Privacidade explica isto em mais detalhe.
-
-Por isso, **não escrevas informação pessoal ou sensível** no Chat, sobre ti ou sobre outras pessoas. Isso inclui contactos, números de identificação, informação de saúde ou financeira, e informação que identifique outras pessoas.
-
-**O Chat é opcional.** Para responder às tuas perguntas, as tuas mensagens são enviadas a um fornecedor de IA que atua em nosso nome, **fora da União Europeia** (sobretudo nos Estados Unidos). Apagar uma conversa na aplicação esconde-a, mas o registo fica guardado; para a apagares em definitivo, escreve para privacy@uni-feedback.com. Vê a Política de Privacidade (Secção 3.4) para os detalhes.
+A forma como as tuas conversas são guardadas, quem as pode ler, onde são tratadas e como as apagar está descrita na [Secção 3.4 da Política de Privacidade](/privacidade#section-3-4).
 
 ### 4A.4 Uso aceitável do Chat
 
@@ -121,14 +107,12 @@ Quando avalias uma resposta ou deixas um comentário sobre ela, aceitas que usem
 
 Comprometes-te a não:
 
-- Dar feedback falso, enganador ou fraudulento
-- Dar feedback sobre cadeiras que não fizeste
+- Submeter feedback que não cumpra as nossas [Guidelines de Feedback](/guidelines/completas)
+- Dar feedback falso, ou tentar de outra forma manipular o sistema de feedback
 - Usar a Plataforma para angariação comercial ou spam
-- Tentar manipular o sistema de feedback
 - Violar a lei, os regulamentos das universidades ou a regulamentação portuguesa
 - Interferir com o funcionamento ou a segurança da Plataforma
 - Criar várias contas para contornar as nossas regras
-- Submeter conteúdo difamatório, de assédio ou que viole direitos de terceiros
 
 ## 6. Contestação de conteúdo e remoção
 
@@ -143,9 +127,7 @@ As universidades ou qualquer pessoa podem contestar um feedback:
 ### 6.2 Como respondemos
 
 - Analisamos todas as contestações no prazo de 7 a 14 dias úteis
-- Avaliamos se o conteúdo viola os nossos Termos ou regras
-- Podemos remover conteúdo que viole claramente as nossas regras
-- Não removemos feedback só por ser negativo ou crítico
+- Avaliamos se o feedback cumpre as nossas [Guidelines de Feedback](/guidelines/completas). O feedback que não as cumpre é removido, e nenhum feedback é removido só por ser negativo ou crítico
 - As nossas decisões dão prioridade às experiências honestas dos alunos, prevenindo ao mesmo tempo a difamação
 
 ### 6.3 Liberdade académica
@@ -160,7 +142,7 @@ A Plataforma, incluindo o seu design, funcionalidades e conteúdo original, é n
 
 ### 7.2 Conteúdo dos utilizadores
 
-Os direitos sobre o teu feedback continuam a ser teus. Concedes-nos apenas a licença descrita na Secção 4.2.
+Os direitos sobre o teu feedback continuam a ser teus. Concedes-nos apenas a licença descrita na [Secção 4.2](#section-4-2).
 
 ## 8. Proteções legais da Plataforma
 
@@ -174,16 +156,7 @@ Defendemo-nos com firmeza contra tentativas de silenciar a opinião legítima do
 
 ## 9. Privacidade e dados
 
-A tua privacidade é importante para nós. Lê a nossa Política de Privacidade, que faz parte destes Termos, para saberes como recolhemos, usamos e partilhamos os teus dados.
-
-Pontos principais:
-
-- O email dos alunos só é visível para os administradores, para verificação
-- Usamos o email apenas para verificação, perguntas sobre o teu feedback e agradecimentos
-- A identidade de quem escreve fica confidencial em todo o conteúdo publicado
-- **As conversas do Chat são privadas para os outros utilizadores, mas ficam guardadas, associadas à tua conta, e podem ser lidas pela equipa do Uni Feedback** (vê a Secção 4A.3)
-- Para responder às tuas perguntas, as mensagens do Chat são enviadas a um fornecedor de IA que atua em nosso nome
-- Não vendemos a tua informação pessoal, e não a partilhamos com terceiros, exceto como descrito na Política de Privacidade ou quando a lei o exige
+A tua privacidade é importante para nós. A forma como recolhemos, usamos e partilhamos os teus dados, incluindo as tuas conversas com o Chat, está descrita na nossa [Política de Privacidade](/privacidade), que faz parte destes Termos.
 
 ## 10. Alterações à Plataforma
 
@@ -238,7 +211,7 @@ Podemos cessar ou suspender o teu acesso de imediato por violação destes Termo
 
 ### 14.3 Efeitos da cessação
 
-Com a cessação, deixas de poder usar a Plataforma, mas a nossa licença sobre o teu conteúdo mantém-se, nos termos da Secção 4.2.
+Com a cessação, deixas de poder usar a Plataforma, mas a nossa licença sobre o teu conteúdo mantém-se, nos termos da [Secção 4.2](#section-4-2).
 
 ## 15. Resolução de litígios
 
@@ -258,7 +231,7 @@ Qualquer processo judicial fica sujeito à jurisdição exclusiva dos tribunais 
 
 ### 16.1 Acordo integral
 
-Estes Termos, juntamente com a nossa Política de Privacidade, constituem o acordo integral entre ti e nós.
+Estes Termos, juntamente com a nossa [Política de Privacidade](/privacidade) e as nossas [Guidelines de Feedback](/guidelines/completas), constituem o acordo integral entre ti e nós.
 
 ### 16.2 Invalidade parcial
 

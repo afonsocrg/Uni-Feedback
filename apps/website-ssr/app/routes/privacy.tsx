@@ -20,7 +20,7 @@ export default function Privacy() {
   return (
     <div className="min-h-full">
       <div className="mx-auto px-4 py-8 max-w-2xl">
-        <Markdown className="prose-lg" headingOffset={0}>
+        <Markdown className="prose-lg" headingOffset={0} headingIds>
           {markdown}
         </Markdown>
       </div>
