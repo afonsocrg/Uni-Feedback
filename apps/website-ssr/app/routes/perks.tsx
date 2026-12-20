@@ -1,4 +1,4 @@
-import { useTranslation } from 'react-i18next'
+import { PerksListPage } from '~/components/perks/PerksListPage'
 import { loadPerksList } from '~/lib/perks.server'
 import { detectLang } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
@@ -15,18 +15,23 @@ export function meta({ location, matches }: Route.MetaArgs) {
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
-  return loadPerksList(request, detectLang(new URL(request.url).pathname))
+  const data = await loadPerksList(
+    request,
+    detectLang(new URL(request.url).pathname)
+  )
+  // One "now" for the server render and hydration, so "Acaba em 3 dias" and
+  // the "A acabar" filter agree on both sides.
+  return { ...data, now: new Date() }
 }
 
-/** `/vantagens`: placeholder until step 14 (list, map, filters). */
 export default function PerksPage({ loaderData }: Route.ComponentProps) {
-  const { t } = useTranslation('perks')
   return (
-    <div className="container mx-auto px-4 py-16 md:py-18">
-      <p>{t('placeholder')}</p>
-      <p className="text-muted-foreground text-sm">
-        {loaderData.promotions.length}
-      </p>
-    </div>
+    <PerksListPage
+      promotions={loaderData.promotions}
+      categories={loaderData.categories}
+      firstMinPoints={loaderData.levels[0]?.minPoints ?? null}
+      student={loaderData.student}
+      now={loaderData.now}
+    />
   )
 }

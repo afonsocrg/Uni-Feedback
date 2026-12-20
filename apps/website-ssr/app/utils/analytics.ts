@@ -110,7 +110,8 @@ export const FEEDBACK_LINK_SOURCES = [
   'giveaway',
   'giveaway_results',
   'recommendations',
-  'chat_gap'
+  'chat_gap',
+  'perks'
 ] as const
 
 export type FeedbackLinkSource = (typeof FEEDBACK_LINK_SOURCES)[number]

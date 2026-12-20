@@ -105,14 +105,29 @@ interface CampusCallbacks {
   onPage?: (item: CampusMapItem) => void
 }
 
+/**
+ * Wording for a map of something other than campuses (the perks page's
+ * partner locations). Each one replaces the campus default.
+ */
+export interface CampusMapLabels {
+  /** The map's accessible name ("Mapa dos campi") */
+  mapLabel?: string
+  /** Under the map, before anything is picked ("Escolhe um campus...") */
+  hint?: string
+  /** The folded list's toggle ("Ver as moradas dos 13 campi") */
+  listToggle?: (count: number) => string
+}
+
 export function CampusMap({
   items,
   onSelect,
   listCollapsed = false,
   onListToggle,
+  labels,
   ...callbacks
 }: {
   items: CampusMapItem[]
+  labels?: CampusMapLabels
   /** A campus picked in the list or on the map, for analytics */
   onSelect?: (item: CampusMapItem, surface: 'list' | 'pin') => void
   /** Fold the list away under the map (only when there is a map) */
@@ -240,6 +255,7 @@ export function CampusMap({
           )
         }
         onFailed={() => setMapFailed(true)}
+        mapLabel={labels?.mapLabel}
       />
       {mapFailed && active && (
         <div className="mt-2 rounded-xl border border-border bg-card p-3">
@@ -258,7 +274,7 @@ export function CampusMap({
         ) : (
           !active && (
             <span className="text-muted-foreground">
-              {t('campus_map.hint')}
+              {labels?.hint ?? t('campus_map.hint')}
             </span>
           )
         )}
@@ -275,7 +291,8 @@ export function CampusMap({
           onToggle={(event) => onListToggle?.(event.currentTarget.open)}
         >
           <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-sm font-semibold text-primaryBlue hover:underline [&::-webkit-details-marker]:hidden">
-            {t('campus_map.list_toggle', { count: items.length })}
+            {labels?.listToggle?.(items.length) ??
+              t('campus_map.list_toggle', { count: items.length })}
             <ChevronDown
               aria-hidden="true"
               className="size-4 transition-transform group-open:rotate-180"
@@ -418,9 +435,12 @@ function CampusMapCanvas({
   onPinClick,
   onPopupClose,
   popup,
-  onFailed
+  onFailed,
+  mapLabel
 }: {
   items: CampusMapItem[]
+  /** Replaces "Mapa dos campi" */
+  mapLabel?: string
   active: CampusMapItem | null
   /** Zoom out to every pin when nothing is selected */
   overview: boolean
@@ -664,7 +684,7 @@ function CampusMapCanvas({
       <div
         ref={containerRef}
         role="region"
-        aria-label={t('campus_map.map_label')}
+        aria-label={mapLabel ?? t('campus_map.map_label')}
         // A size, not `absolute inset-0`: MapLibre's .maplibregl-map sets
         // position: relative and would collapse it
         className="campus-map h-full w-full"

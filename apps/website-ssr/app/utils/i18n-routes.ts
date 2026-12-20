@@ -313,3 +313,17 @@ export function getFeedbackAnchor(
 ): string {
   return `${getCoursePath(lang, courseId)}#feedback-${feedbackId}`
 }
+
+/** `/vantagens/:partnerSlug` (EN `/en/perks/:partnerSlug`). */
+export function getPerksPartnerPath(lang: Lang, partnerSlug: string): string {
+  return `${getLocalePath('perks', lang)}/${partnerSlug}`
+}
+
+/** `/vantagens/:partnerSlug/:promotionId`. */
+export function getPerksPromotionPath(
+  lang: Lang,
+  partnerSlug: string,
+  promotionId: number
+): string {
+  return `${getPerksPartnerPath(lang, partnerSlug)}/${promotionId}`
+}
