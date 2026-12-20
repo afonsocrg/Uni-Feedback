@@ -8,6 +8,10 @@ import {
   emailPreferences,
   faculties,
   feedbackFull,
+  levels,
+  partners,
+  pointRegistry,
+  promotions,
   simgesUnits,
   users
 } from '@uni-feedback/db/schema'
@@ -361,4 +365,96 @@ export async function updateEmailPreferences(
     .where(eq(emailPreferences.userId, userId))
     .returning()
   return updated
+}
+
+/**
+ * Perks: create a partner. Must be called inside withTestDb().
+ */
+export async function createPartner(
+  data?: Partial<typeof partners.$inferInsert>
+) {
+  const db = getTestDb()
+  const suffix = randomBytes(4).toString('hex')
+  const [partner] = await db
+    .insert(partners)
+    .values({
+      slug: `partner-${suffix}`,
+      name: `Partner ${suffix}`,
+      logoUrl: `https://cdn.example.com/perks/${suffix}.png`,
+      ...data
+    })
+    .returning()
+  return partner
+}
+
+/**
+ * Perks: create a level (rank 1, 40 points by default).
+ */
+export async function createLevel(data?: Partial<typeof levels.$inferInsert>) {
+  const db = getTestDb()
+  const rank = data?.rank ?? 1
+  const [level] = await db
+    .insert(levels)
+    .values({
+      rank,
+      name: `Nível ${rank}`,
+      minPoints: data?.minPoints ?? 40,
+      ...data
+    })
+    .returning()
+  return level
+}
+
+/**
+ * Perks: create a promotion, active, with our code, no cap, one use per
+ * student. Creates a partner when not given; uses the rank 1 level (created
+ * if missing) when no level is given.
+ */
+export async function createPromotion(
+  data?: Partial<typeof promotions.$inferInsert>
+) {
+  const db = getTestDb()
+  const partnerId = data?.partnerId ?? (await createPartner()).id
+  const levelId =
+    data?.levelId ??
+    (await db.select().from(levels).where(eq(levels.rank, 1)))[0]?.id ??
+    (await createLevel()).id
+  const [promotion] = await db
+    .insert(promotions)
+    .values({
+      partnerId,
+      levelId,
+      status: 'active',
+      title: '25% em todas as atividades',
+      badge: '-25%',
+      rules: 'Válido uma vez por estudante.',
+      howToRedeem: 'Mostra o código na receção.',
+      codeSource: 'ours',
+      ...data
+    })
+    .returning()
+  return promotion
+}
+
+/**
+ * Give a user points at a given moment (perk points count by date).
+ */
+export async function givePoints(
+  userId: number,
+  amount: number,
+  at: Date = new Date()
+) {
+  const db = getTestDb()
+  const [row] = await db
+    .insert(pointRegistry)
+    .values({
+      userId,
+      amount,
+      sourceType: 'bonus',
+      referenceId: null,
+      comment: 'test points',
+      createdAt: at
+    })
+    .returning()
+  return row
 }

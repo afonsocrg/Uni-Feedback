@@ -54,6 +54,10 @@ async function runMigrations() {
  * Reset the database by dropping all tables and recreating them
  */
 async function resetDatabase() {
+  // Drop the perks schema first: dropping public.users CASCADE would only drop
+  // its foreign keys, and the re-runnable migration would not add them back.
+  await sql`DROP SCHEMA IF EXISTS perks CASCADE`
+
   // Drop all tables in public schema
   await sql`
     DO $$ DECLARE
@@ -131,14 +135,15 @@ export async function cleanAllTables() {
   await sql`SET session_replication_role = 'replica'`
 
   // Get all tables
-  const tables = await sql<{ tablename: string }[]>`
-    SELECT tablename FROM pg_tables WHERE schemaname = 'public'
+  const tables = await sql<{ schemaname: string; tablename: string }[]>`
+    SELECT schemaname, tablename FROM pg_tables
+    WHERE schemaname IN ('public', 'perks')
   `
 
   // Truncate all tables
-  for (const { tablename } of tables) {
+  for (const { schemaname, tablename } of tables) {
     if (tablename !== '__drizzle_migrations') {
-      await sql.unsafe(`TRUNCATE TABLE "${tablename}" CASCADE`)
+      await sql.unsafe(`TRUNCATE TABLE "${schemaname}"."${tablename}" CASCADE`)
     }
   }
 
