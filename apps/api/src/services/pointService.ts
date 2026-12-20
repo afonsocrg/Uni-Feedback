@@ -12,7 +12,7 @@ import {
   formatSchoolYearString,
   getGiveawaySchoolYear
 } from '@uni-feedback/utils'
-import { and, count, eq, isNotNull, ne, sum } from 'drizzle-orm'
+import { and, count, eq, inArray, isNotNull, ne, sum } from 'drizzle-orm'
 import { AIService } from './aiService'
 
 export interface AnalysisResult {
@@ -43,10 +43,11 @@ export const PERFECT_FEEDBACK_BONUS_POINTS = 100
 export const PERFECT_FEEDBACK_THRESHOLD = 5
 
 /**
- * School year the perfect-feedback bonus applies to: the same year whose
- * feedback counts toward the giveaway. Also doubles as the point_registry
- * referenceId for the bonus row, so each school year gets its own idempotent
- * 'bonus' entry (distinct from LEGACY_INSTAGRAM_BONUS_REFERENCE_ID).
+ * School year whose perfect-feedback bonus counts toward the giveaway: the same
+ * year whose feedback counts. The bonus itself is given for every school year
+ * (perks D25); its point_registry referenceId is the school year, so each year
+ * gets its own idempotent 'bonus' row (distinct from
+ * LEGACY_INSTAGRAM_BONUS_REFERENCE_ID).
  */
 export const getPerfectFeedbackBonusSchoolYear = getGiveawaySchoolYear
 
@@ -679,46 +680,104 @@ export class PointService {
   }
 
   /**
-   * Idempotently reconcile the perfect-feedback giveaway bonus for a user.
+   * Count a user's "perfect" feedbacks for every school year they have one in.
+   * Same definition as {@link countPerfectFeedbacks}.
    *
-   * Awards a one-time {@link PERFECT_FEEDBACK_BONUS_POINTS}-point bonus once the
-   * user reaches {@link PERFECT_FEEDBACK_THRESHOLD} perfect feedbacks for the
-   * current giveaway school year, and removes it again if they later drop below
-   * the threshold (e.g. after editing or deleting a feedback).
+   * @param userId - The user's ID
+   * @returns Map of school year (as stored in the DB) to perfect feedback count
+   */
+  async countPerfectFeedbacksByYear(
+    userId: number
+  ): Promise<Map<number, number>> {
+    const rows = await database()
+      .select({ schoolYear: feedback.schoolYear, count: count() })
+      .from(feedback)
+      .innerJoin(feedbackAnalysis, eq(feedbackAnalysis.feedbackId, feedback.id))
+      .where(
+        and(
+          eq(feedback.userId, userId),
+          isNotNull(feedback.approvedAt),
+          eq(feedbackAnalysis.hasTeaching, true),
+          eq(feedbackAnalysis.hasAssessment, true),
+          eq(feedbackAnalysis.hasMaterials, true),
+          eq(feedbackAnalysis.hasTips, true)
+        )
+      )
+      .groupBy(feedback.schoolYear)
+
+    const counts = new Map<number, number>()
+    for (const row of rows) {
+      if (row.schoolYear !== null) counts.set(row.schoolYear, row.count)
+    }
+    return counts
+  }
+
+  /**
+   * Idempotently reconcile the perfect-feedback bonus for a user, for every
+   * school year (perks D25).
+   *
+   * Each school year with at least {@link PERFECT_FEEDBACK_THRESHOLD} perfect
+   * feedbacks gets one {@link PERFECT_FEEDBACK_BONUS_POINTS}-point 'bonus' row,
+   * whose referenceId is that school year. A year that drops below the
+   * threshold (e.g. after editing or deleting a feedback) loses its row; other
+   * years are untouched. The old Instagram bonus row
+   * ({@link LEGACY_INSTAGRAM_BONUS_REFERENCE_ID}) is never touched.
    *
    * Eligibility is recomputed from scratch on every call, so this is safe to
    * invoke after any feedback submit / edit / delete / approve / unapprove
-   * without double-awarding or leaving a stale bonus.
+   * without double-awarding or leaving a stale bonus. The giveaway only counts
+   * the giveaway school year's row (`routes/profile/giveaway.ts`).
    *
    * @param userId - The user to reconcile the bonus for
    */
   async reconcilePerfectFeedbackBonus(userId: number): Promise<void> {
-    const schoolYear = getPerfectFeedbackBonusSchoolYear()
+    const perfectByYear = await this.countPerfectFeedbacksByYear(userId)
 
-    const perfectCount = await this.countPerfectFeedbacks(userId, schoolYear)
-    const isEligible = perfectCount >= PERFECT_FEEDBACK_THRESHOLD
+    const bonusRows = await database()
+      .select({ referenceId: pointRegistry.referenceId })
+      .from(pointRegistry)
+      .where(
+        and(
+          eq(pointRegistry.userId, userId),
+          eq(pointRegistry.sourceType, 'bonus'),
+          ne(pointRegistry.referenceId, LEGACY_INSTAGRAM_BONUS_REFERENCE_ID)
+        )
+      )
+    const awardedYears = new Set(
+      bonusRows
+        .map((row) => row.referenceId)
+        .filter((year): year is number => year !== null)
+    )
 
-    const existing = await this.getPointsForEntry(userId, 'bonus', schoolYear)
-    const alreadyAwarded = existing !== null
+    const eligibleYears = [...perfectByYear]
+      .filter(([, perfect]) => perfect >= PERFECT_FEEDBACK_THRESHOLD)
+      .map(([year]) => year)
+    const toAward = eligibleYears.filter((year) => !awardedYears.has(year))
+    const toRemove = [...awardedYears].filter(
+      (year) => !eligibleYears.includes(year)
+    )
 
-    if (isEligible && !alreadyAwarded) {
+    if (toAward.length > 0) {
       await database()
         .insert(pointRegistry)
-        .values({
-          userId,
-          amount: PERFECT_FEEDBACK_BONUS_POINTS,
-          sourceType: 'bonus',
-          referenceId: schoolYear,
-          comment: `Bonus for ${PERFECT_FEEDBACK_THRESHOLD} perfect feedbacks in ${formatSchoolYearString(schoolYear)}`
-        })
-    } else if (!isEligible && alreadyAwarded) {
+        .values(
+          toAward.map((schoolYear) => ({
+            userId,
+            amount: PERFECT_FEEDBACK_BONUS_POINTS,
+            sourceType: 'bonus' as const,
+            referenceId: schoolYear,
+            comment: `Bonus for ${PERFECT_FEEDBACK_THRESHOLD} perfect feedbacks in ${formatSchoolYearString(schoolYear)}`
+          }))
+        )
+    }
+    if (toRemove.length > 0) {
       await database()
         .delete(pointRegistry)
         .where(
           and(
             eq(pointRegistry.userId, userId),
             eq(pointRegistry.sourceType, 'bonus'),
-            eq(pointRegistry.referenceId, schoolYear)
+            inArray(pointRegistry.referenceId, toRemove)
           )
         )
     }

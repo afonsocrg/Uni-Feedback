@@ -1,6 +1,7 @@
 import { requireAuth } from '@middleware'
 import {
   getPerfectFeedbackBonusSchoolYear,
+  LEGACY_INSTAGRAM_BONUS_REFERENCE_ID,
   PERFECT_FEEDBACK_BONUS_POINTS,
   PERFECT_FEEDBACK_THRESHOLD,
   PointService,
@@ -181,14 +182,24 @@ export class GetGiveawayDashboard extends OpenAPIRoute {
       )
       .groupBy(pointRegistry.userId)
 
-    // Campaign bonuses (Instagram link + perfect-feedback bonus).
+    // Campaign bonuses: the giveaway school year's perfect-feedback bonus and
+    // the old Instagram-link bonus. Other years' perfect-feedback bonuses
+    // (perks D25) are profile points, not giveaway entries.
     const bonusRows = await db
       .select({
         userId: pointRegistry.userId,
         value: sum(pointRegistry.amount)
       })
       .from(pointRegistry)
-      .where(eq(pointRegistry.sourceType, 'bonus'))
+      .where(
+        and(
+          eq(pointRegistry.sourceType, 'bonus'),
+          inArray(pointRegistry.referenceId, [
+            getPerfectFeedbackBonusSchoolYear(),
+            LEGACY_INSTAGRAM_BONUS_REFERENCE_ID
+          ])
+        )
+      )
       .groupBy(pointRegistry.userId)
 
     // Successful referrals per user (the referrer side only), in-window — this
