@@ -42,7 +42,7 @@ Não precisam de fazer nada. Este email serve só para terem registo de cada uso
 Afonso
 Uni Feedback`
   return {
-    subject: `Código ${code} usado: ${notice.promotionTitle}`,
+    subject: `Uni Feedback: código ${code} usado (${notice.promotionTitle})`,
     text,
     html: wrapHtmlEmail(textToHtml(text))
   }

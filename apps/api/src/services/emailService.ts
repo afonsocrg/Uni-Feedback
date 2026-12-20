@@ -535,11 +535,14 @@ Afonso`
    * Perks (D34, temporary): tell a partner a code of theirs was just used.
    * Replies come to Afonso.
    */
-  async sendPerkRedemptionEmail(notice: perks.RedemptionNotice): Promise<void> {
+  async sendPerkRedemptionEmail(
+    to: string,
+    notice: perks.RedemptionNotice
+  ): Promise<void> {
     const template = perkRedemptionEmail(notice)
     await this.sendEmail({
       from: 'Uni Feedback <afonso@uni-feedback.com>',
-      to: notice.notifyEmail,
+      to,
       subject: template.subject,
       html: template.html,
       text: template.text

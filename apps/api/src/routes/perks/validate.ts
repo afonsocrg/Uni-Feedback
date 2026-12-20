@@ -1,4 +1,9 @@
-import { EmailService } from '@services'
+import {
+  EmailService,
+  notifySafely,
+  sendPerkEmailFailedNotification,
+  sendPerkRedemptionNotification
+} from '@services'
 import { perks } from '@uni-feedback/db'
 import { OpenAPIRoute } from 'chanfana'
 import type { Context } from 'hono'
@@ -34,21 +39,45 @@ function logFailure(
 }
 
 /**
- * The partner's email for a recorded use (D34, temporary), after the
- * redemption committed. A failed send is logged and never undoes the use (C12).
+ * After a recorded use: the partner's email (D34, temporary) and Afonso's
+ * Telegram message. A failed email is logged, reported on Telegram and never
+ * undoes the use (C12); a failed Telegram message is only logged.
  */
-async function notifyPartner(env: Env, redemptionId: number): Promise<void> {
+async function notifyRedemption(env: Env, redemptionId: number): Promise<void> {
+  let notice: perks.RedemptionNotice | null
   try {
-    const notice = await perks.getRedemptionNotice(redemptionId)
-    if (!notice) return
-    await new EmailService(env).sendPerkRedemptionEmail(notice)
-    console.info(`[perks] redemption_email sent redemption=${redemptionId}`)
+    notice = await perks.getRedemptionNotice(redemptionId)
   } catch (error) {
     console.error(
-      `[perks] redemption_email failed redemption=${redemptionId}`,
+      `[perks] redemption_notice failed redemption=${redemptionId}`,
       error
     )
+    return
   }
+  if (!notice) return
+
+  if (notice.notifyEmail) {
+    try {
+      await new EmailService(env).sendPerkRedemptionEmail(
+        notice.notifyEmail,
+        notice
+      )
+      console.info(`[perks] redemption_email sent redemption=${redemptionId}`)
+    } catch (error) {
+      console.error(
+        `[perks] redemption_email failed redemption=${redemptionId}`,
+        error
+      )
+      const failed = notice
+      await notifySafely(`email_failed redemption=${redemptionId}`, () =>
+        sendPerkEmailFailedNotification(env, failed, error)
+      )
+    }
+  }
+  const redeemed = notice
+  await notifySafely(`redeemed redemption=${redemptionId}`, () =>
+    sendPerkRedemptionNotification(env, redeemed)
+  )
 }
 
 const responses = {
@@ -88,7 +117,7 @@ export class ConfirmPerkCode extends OpenAPIRoute {
     const answer = await perks.confirmRedemption(input.secret, input.code)
     logFailure('confirm', answer)
     if (answer.redemptionId !== null) {
-      await notifyPartner(c.env, answer.redemptionId)
+      await notifyRedemption(c.env, answer.redemptionId)
     }
     const { redemptionId: _redemptionId, ...rest } = answer
     return Response.json(publicAnswer(rest))

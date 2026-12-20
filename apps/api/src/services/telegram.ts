@@ -23,7 +23,7 @@ interface SendToTelegramOptions {
   parseMode?: 'Markdown' | null
 }
 
-async function sendToTelegram(
+export async function sendToTelegram(
   env: Env,
   message: string,
   options: SendToTelegramOptions = {}

@@ -1,4 +1,5 @@
 import { requireAuth } from '@middleware'
+import { notifySafely, sendPerkClaimNotification } from '@services'
 import { perks } from '@uni-feedback/db'
 import { OpenAPIRoute } from 'chanfana'
 import type { Context } from 'hono'
@@ -12,6 +13,8 @@ import { AppError, ForbiddenError, NotFoundError } from '../utils'
  *
  * Refusals carry a `reason` the page shows: `ended`, `unavailable`,
  * `sold_out` (409), `locked` with `pointsNeeded` (403), `revoked` (403).
+ *
+ * A new claim sends Afonso a Telegram message; its failure never fails the claim.
  */
 export class ClaimPromotion extends OpenAPIRoute {
   schema = {
@@ -38,6 +41,18 @@ export class ClaimPromotion extends OpenAPIRoute {
     const result = await perks.claimPromotion(user.id, params.id)
     switch (result.result) {
       case 'claimed': {
+        if (result.isNew) {
+          const claimId = result.claim.id
+          await notifySafely(`claimed claim=${claimId}`, async () => {
+            const [notice, points] = await Promise.all([
+              perks.getClaimNotice(claimId),
+              perks.getPerkPoints(user.id)
+            ])
+            if (notice) {
+              await sendPerkClaimNotification(c.env, notice, points.points)
+            }
+          })
+        }
         const card = await perks.getCodeCard(user.id, result.claim.id)
         if (!card) throw new NotFoundError('Claim not found')
         return Response.json({ card, isNew: result.isNew })

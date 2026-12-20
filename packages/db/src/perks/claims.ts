@@ -8,6 +8,7 @@ import {
   partners,
   promotions,
   redemptions,
+  users,
   type Claim,
   type CodeSource
 } from '../schema'
@@ -339,4 +340,49 @@ export async function getClaimImageKey(
       )
     )
   return row?.key ?? null
+}
+
+/** What Afonso's Telegram message says about a new claim. */
+export interface ClaimNotice {
+  claimId: number
+  claimedAt: Date
+  studentId: number
+  studentEmail: string
+  partnerName: string
+  partnerSlug: string
+  promotionId: number
+  promotionTitle: string
+  codeSource: CodeSource
+  /** Claims of the promotion so far, this one included. */
+  claimCount: number
+  maxClaims: number | null
+}
+
+export async function getClaimNotice(
+  claimId: number
+): Promise<ClaimNotice | null> {
+  const [row] = await database()
+    .select({
+      claimId: claims.id,
+      claimedAt: claims.createdAt,
+      studentId: users.id,
+      studentEmail: users.email,
+      partnerName: partners.name,
+      partnerSlug: partners.slug,
+      promotionId: promotions.id,
+      promotionTitle: promotions.title,
+      codeSource: promotions.codeSource,
+      maxClaims: promotions.maxClaims
+    })
+    .from(claims)
+    .innerJoin(users, eq(users.id, claims.userId))
+    .innerJoin(promotions, eq(promotions.id, claims.promotionId))
+    .innerJoin(partners, eq(partners.id, promotions.partnerId))
+    .where(eq(claims.id, claimId))
+  if (!row) return null
+  const [{ claimCount }] = await database()
+    .select({ claimCount: count() })
+    .from(claims)
+    .where(eq(claims.promotionId, row.promotionId))
+  return { ...row, claimCount }
 }

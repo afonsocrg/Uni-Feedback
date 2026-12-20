@@ -1,8 +1,15 @@
 import { normalizePerkCode } from '@uni-feedback/utils'
 import { createHash, randomBytes } from 'crypto'
-import { eq } from 'drizzle-orm'
+import { and, count, eq, lte } from 'drizzle-orm'
 import { database } from '../context'
-import { claims, partners, promotions, redeemers, redemptions } from '../schema'
+import {
+  claims,
+  partners,
+  promotions,
+  redeemers,
+  redemptions,
+  users
+} from '../schema'
 import { redeemDecision, type RedeemDecision, type RedeemFacts } from './rules'
 
 /**
@@ -180,22 +187,29 @@ export async function confirmRedemption(
   })
 }
 
-/** What the partner's per-redemption email says (D34). */
+/**
+ * What a redemption's notifications say: the partner's email (D34) and
+ * Afonso's Telegram message.
+ */
 export interface RedemptionNotice {
   redemptionId: number
-  notifyEmail: string
+  /** Null: the partner gets no email (D34: temporary, one address). */
+  notifyEmail: string | null
   partnerName: string
+  partnerSlug: string
   promotionTitle: string
   /** Our 6-character code, raw. */
   code: string
   redeemerLabel: string
   redeemedAt: Date
+  studentId: number
+  studentEmail: string
+  /** This was use number `useNumber` of `usesPerStudent` (null: unlimited). */
+  useNumber: number
+  usesPerStudent: number | null
 }
 
-/**
- * The email to send for a redemption, or null when the partner has no
- * `notify_email` (D34: temporary, one address per partner).
- */
+/** A redemption's notice; null when it doesn't exist (or isn't one of our codes). */
 export async function getRedemptionNotice(
   redemptionId: number
 ): Promise<RedemptionNotice | null> {
@@ -203,25 +217,45 @@ export async function getRedemptionNotice(
     .select({
       notifyEmail: partners.notifyEmail,
       partnerName: partners.name,
+      partnerSlug: partners.slug,
       promotionTitle: promotions.title,
+      usesPerStudent: promotions.usesPerStudent,
+      claimId: claims.id,
       code: claims.code,
       redeemerLabel: redeemers.label,
-      redeemedAt: redemptions.createdAt
+      redeemedAt: redemptions.createdAt,
+      studentId: users.id,
+      studentEmail: users.email
     })
     .from(redemptions)
     .innerJoin(claims, eq(claims.id, redemptions.claimId))
+    .innerJoin(users, eq(users.id, claims.userId))
     .innerJoin(promotions, eq(promotions.id, claims.promotionId))
     .innerJoin(partners, eq(partners.id, promotions.partnerId))
     .innerJoin(redeemers, eq(redeemers.id, redemptions.redeemerId))
     .where(eq(redemptions.id, redemptionId))
-  if (!row?.notifyEmail || !row.code) return null
+  if (!row?.code) return null
+  const [{ useNumber }] = await database()
+    .select({ useNumber: count() })
+    .from(redemptions)
+    .where(
+      and(
+        eq(redemptions.claimId, row.claimId),
+        lte(redemptions.id, redemptionId)
+      )
+    )
   return {
     redemptionId,
     notifyEmail: row.notifyEmail,
     partnerName: row.partnerName,
+    partnerSlug: row.partnerSlug,
     promotionTitle: row.promotionTitle,
     code: row.code,
     redeemerLabel: row.redeemerLabel,
-    redeemedAt: row.redeemedAt
+    redeemedAt: row.redeemedAt,
+    studentId: row.studentId,
+    studentEmail: row.studentEmail,
+    useNumber,
+    usesPerStudent: row.usesPerStudent
   }
 }

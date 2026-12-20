@@ -1,7 +1,7 @@
 import { database, perks } from '@uni-feedback/db'
 import { claims } from '@uni-feedback/db/schema'
 import { eq } from 'drizzle-orm'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createAuthenticatedUser,
   createLevel,
@@ -231,6 +231,74 @@ describe('perks routes', () => {
 
       expect(await perks.getStudentClaims(a.user.id)).toHaveLength(1)
       expect(await perks.getStudentClaims(b.user.id)).toHaveLength(0)
+    })
+  })
+
+  describe('Telegram on a new claim', () => {
+    function stubTelegram(fail = false) {
+      const texts: string[] = []
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (_url: string, init?: RequestInit) => {
+          if (fail) throw new Error('Telegram down')
+          texts.push(JSON.parse(String(init?.body)).text)
+          return new Response('{}')
+        })
+      )
+      return texts
+    }
+    const telegramEnv = {
+      ...env,
+      TELEGRAM_BOT_TOKEN: 'test-token',
+      TELEGRAM_CHAT_ID: '1'
+    }
+    const claimWithTelegram = (promotionId: number, cookie: string) =>
+      app.request(
+        `/perks/promotions/${promotionId}/claim`,
+        { method: 'POST', headers: { Cookie: cookie } },
+        telegramEnv
+      )
+
+    afterEach(() => {
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+    })
+
+    it('tells the promotion, partner, student and the cap, once', async () => {
+      await withTestDb(async () => {
+        const telegram = stubTelegram()
+        const partner = await createPartner({ slug: 'keep', name: 'KEEP' })
+        const promotion = await createPromotion({
+          partnerId: partner.id,
+          maxClaims: 30
+        })
+        const { user, cookie } = await student(60)
+
+        await claimWithTelegram(promotion.id, cookie)
+        await claimWithTelegram(promotion.id, cookie) // "Ver código": no message
+
+        expect(telegram).toHaveLength(1)
+        expect(telegram[0]).toContain('PERK CLAIMED')
+        expect(telegram[0]).toContain('KEEP (keep)')
+        expect(telegram[0]).toContain(promotion.title)
+        expect(telegram[0]).toContain(`Student ${user.id}: ${user.email}`)
+        expect(telegram[0]).toContain('60 perk points')
+        expect(telegram[0]).toContain('1 of 30 claims')
+      })
+    })
+
+    it('still claims when Telegram is down', async () => {
+      await withTestDb(async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        stubTelegram(true)
+        const promotion = await createPromotion()
+        const { cookie } = await student(60)
+
+        const res = await claimWithTelegram(promotion.id, cookie)
+
+        expect(res.status).toBe(200)
+        expect((await res.json()).isNew).toBe(true)
+      })
     })
   })
 })

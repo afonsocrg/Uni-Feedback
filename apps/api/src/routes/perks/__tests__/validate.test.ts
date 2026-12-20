@@ -14,6 +14,30 @@ import { cleanAllTables, testEnv, withTestDb } from '../../../../test/setup'
 import { app } from '../../router'
 import { PERKS_RATE_LIMITS, resetValidationRateLimits } from '../rateLimit'
 
+/** Telegram configured: its HTTP calls are stubbed in every test. */
+const telegramEnv = {
+  ...testEnv,
+  TELEGRAM_BOT_TOKEN: 'test-token',
+  TELEGRAM_CHAT_ID: '1'
+}
+
+/** Stub fetch; returns the texts sent to Telegram. */
+function stubTelegram(fail = false) {
+  const texts: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (!String(url).includes('api.telegram.org')) {
+        throw new Error(`unexpected fetch ${url}`)
+      }
+      if (fail) throw new Error('Telegram down')
+      texts.push(JSON.parse(String(init?.body)).text)
+      return new Response('{}')
+    })
+  )
+  return texts
+}
+
 const post = (step: 'check' | 'confirm', body: unknown, ip = '203.0.113.7') =>
   app.request(
     `/perks/validate/${step}`,
@@ -22,7 +46,7 @@ const post = (step: 'check' | 'confirm', body: unknown, ip = '203.0.113.7') =>
       headers: { 'Content-Type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify(body)
     },
-    testEnv
+    telegramEnv
   )
 
 /** A partner with a link, and a student's claimed code of ours. */
@@ -51,8 +75,12 @@ describe('perks validation API', () => {
     await cleanAllTables()
     resetValidationRateLimits()
   })
+  beforeEach(() => {
+    stubTelegram()
+  })
   afterEach(() => {
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   it('checks without recording, then confirms uses until used up', async () => {
@@ -203,7 +231,8 @@ describe('perks validation API', () => {
         await post('confirm', { secret, code }) // used up: no email
 
         expect(send).toHaveBeenCalledTimes(1)
-        expect(send.mock.calls[0][0]).toMatchObject({
+        expect(send.mock.calls[0][0]).toBe('loja@example.com')
+        expect(send.mock.calls[0][1]).toMatchObject({
           notifyEmail: 'loja@example.com',
           promotionTitle: '4 aulas grátis',
           code,
@@ -230,6 +259,7 @@ describe('perks validation API', () => {
           'sendPerkRedemptionEmail'
         ).mockRejectedValue(new Error('Resend down'))
         const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const telegram = stubTelegram()
         const { secret, code, claim } = await setup(1, 'loja@example.com')
 
         const res = await post('confirm', { secret, code })
@@ -244,6 +274,44 @@ describe('perks validation API', () => {
         expect(String(errors.mock.calls[0][0])).toBe(
           `[perks] redemption_email failed redemption=${uses[0].id}`
         )
+        expect(telegram).toHaveLength(2)
+        expect(telegram[0]).toContain('PERK EMAIL FAILED')
+        expect(telegram[0]).toContain('loja@example.com')
+        expect(telegram[0]).toContain('Resend down')
+        expect(telegram[1]).toContain('PERK REDEEMED')
+      })
+    })
+  })
+
+  describe('Telegram (Afonso)', () => {
+    it('tells which promotion, partner, student and use', async () => {
+      await withTestDb(async () => {
+        const telegram = stubTelegram()
+        const { secret, code } = await setup(2)
+
+        await post('check', { secret, code }) // a check alone: nothing
+        await post('confirm', { secret, code })
+
+        expect(telegram).toHaveLength(1)
+        expect(telegram[0]).toContain('PERK REDEEMED')
+        expect(telegram[0]).toContain('4 aulas grátis')
+        expect(telegram[0]).toContain('confirmed by Loja Saldanha')
+        expect(telegram[0]).toContain('aluna@example.com')
+        expect(telegram[0]).toContain('use 1 of 2')
+        expect(telegram[0]).toContain('No partner email')
+      })
+    })
+
+    it('keeps the use when Telegram is down', async () => {
+      await withTestDb(async () => {
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        stubTelegram(true)
+        const { secret, code } = await setup(1)
+
+        const res = await post('confirm', { secret, code })
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toMatchObject({ recorded: true })
       })
     })
   })

@@ -17,12 +17,20 @@ describe('perk emails', () => {
       notifyEmail: 'loja@example.com',
       partnerName: 'TIN',
       promotionTitle: 'Inscrição grátis no TIN',
+      partnerSlug: 'tin',
       code: 'ABC234',
       redeemerLabel: 'Loja Saldanha',
-      redeemedAt: new Date('2026-12-20T15:42:00Z')
+      redeemedAt: new Date('2026-12-20T15:42:00Z'),
+      studentId: 7,
+      studentEmail: 'aluna@example.com',
+      useNumber: 1,
+      usesPerStudent: 1
     })
 
-    expect(email.subject).toBe('Código ABC-234 usado: Inscrição grátis no TIN')
+    expect(email.subject).toBe(
+      'Uni Feedback: código ABC-234 usado (Inscrição grátis no TIN)'
+    )
+    expect(email.text).not.toContain('aluna@example.com')
     expect(email.text).toContain('Código: ABC-234')
     expect(email.text).toContain('Quando: 20/12/2026 às 15:42')
     expect(email.text).toContain('Confirmado por: Loja Saldanha')
