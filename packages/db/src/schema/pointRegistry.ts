@@ -8,18 +8,23 @@ import {
 } from 'drizzle-orm/pg-core'
 import { users } from './user'
 
-export type PointSourceType =
-  | 'submit_feedback'
-  | 'referral'
-  | 'referral_bonus'
-  | 'bonus'
-
-export const pointSourceTypeEnum = pgEnum('point_source_type', [
+/**
+ * Every point source the app knows. Points are perk currency, so a source
+ * outside this list is flagged by the perks checks (C11): add new sources here.
+ */
+export const KNOWN_POINT_SOURCE_TYPES = [
   'submit_feedback',
   'referral',
   'referral_bonus',
   'bonus'
-])
+] as const
+
+export type PointSourceType = (typeof KNOWN_POINT_SOURCE_TYPES)[number]
+
+export const pointSourceTypeEnum = pgEnum(
+  'point_source_type',
+  KNOWN_POINT_SOURCE_TYPES
+)
 
 export const pointRegistry = pgTable('point_registry', {
   id: serial('id').primaryKey(),

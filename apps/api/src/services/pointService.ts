@@ -26,15 +26,12 @@ export interface AnalysisResult {
 /** Flat points awarded to each side of a successful referral. */
 export const REFERRAL_POINTS = 15
 
-/** Points awarded for linking an Instagram handle to a profile. */
-export const INSTAGRAM_BONUS_POINTS = 20
-
 /**
- * Sentinel referenceId for the Instagram-link bonus row in point_registry.
- * Must be non-zero because getPointsForEntry treats a falsy referenceId as
- * "no entry".
+ * referenceId of the old Instagram-link bonus rows ('bonus', +20). That bonus
+ * is no longer awarded (perks D21), but rows already given stay (D18), so no
+ * school-year bonus may ever use referenceId 1.
  */
-const INSTAGRAM_BONUS_REFERENCE_ID = 1
+export const LEGACY_INSTAGRAM_BONUS_REFERENCE_ID = 1
 
 /** Points awarded for the perfect-feedback giveaway bonus. */
 export const PERFECT_FEEDBACK_BONUS_POINTS = 100
@@ -49,7 +46,7 @@ export const PERFECT_FEEDBACK_THRESHOLD = 5
  * School year the perfect-feedback bonus applies to: the same year whose
  * feedback counts toward the giveaway. Also doubles as the point_registry
  * referenceId for the bonus row, so each school year gets its own idempotent
- * 'bonus' entry (distinct from the Instagram bonus' referenceId of 1).
+ * 'bonus' entry (distinct from LEGACY_INSTAGRAM_BONUS_REFERENCE_ID).
  */
 export const getPerfectFeedbackBonusSchoolYear = getGiveawaySchoolYear
 
@@ -645,48 +642,6 @@ export class PointService {
     }
 
     return nothingAwarded
-  }
-
-  /**
-   * Award the one-time bonus for linking an Instagram handle.
-   * Idempotent: does nothing if the bonus has already been awarded, so editing
-   * an already-linked handle won't double-award.
-   *
-   * @param userId - The user linking their Instagram handle
-   */
-  async awardInstagramBonus(userId: number): Promise<void> {
-    const existing = await this.getPointsForEntry(
-      userId,
-      'bonus',
-      INSTAGRAM_BONUS_REFERENCE_ID
-    )
-    if (existing !== null) return
-
-    await database().insert(pointRegistry).values({
-      userId,
-      amount: INSTAGRAM_BONUS_POINTS,
-      sourceType: 'bonus',
-      referenceId: INSTAGRAM_BONUS_REFERENCE_ID,
-      comment: 'Bonus for linking Instagram handle'
-    })
-  }
-
-  /**
-   * Remove the Instagram-link bonus (used when a user unlinks their handle).
-   * Deletes the bonus row so re-linking later awards the bonus again.
-   *
-   * @param userId - The user unlinking their Instagram handle
-   */
-  async removeInstagramBonus(userId: number): Promise<void> {
-    await database()
-      .delete(pointRegistry)
-      .where(
-        and(
-          eq(pointRegistry.userId, userId),
-          eq(pointRegistry.sourceType, 'bonus'),
-          eq(pointRegistry.referenceId, INSTAGRAM_BONUS_REFERENCE_ID)
-        )
-      )
   }
 
   /**

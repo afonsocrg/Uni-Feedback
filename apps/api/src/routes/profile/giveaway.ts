@@ -118,8 +118,7 @@ export class GetGiveawayDashboard extends OpenAPIRoute {
                     current: z.number(),
                     threshold: z.number(),
                     bonus: z.number()
-                  }),
-                  instagramBonusAvailable: z.boolean()
+                  })
                 })
               })
             })
@@ -274,13 +273,6 @@ export class GetGiveawayDashboard extends OpenAPIRoute {
       bonus: PERFECT_FEEDBACK_BONUS_POINTS
     }
 
-    const instagramBonus = await pointService.getPointsForEntry(
-      userId,
-      'bonus',
-      1 // INSTAGRAM_BONUS_REFERENCE_ID
-    )
-    const instagramBonusAvailable = instagramBonus === null
-
     return Response.json({
       giveaway: {
         entries,
@@ -289,8 +281,7 @@ export class GetGiveawayDashboard extends OpenAPIRoute {
         raffle,
         ambassador,
         boosts: {
-          perfectFeedback,
-          instagramBonusAvailable
+          perfectFeedback
         }
       }
     })

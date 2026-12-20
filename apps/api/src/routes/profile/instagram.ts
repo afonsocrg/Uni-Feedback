@@ -1,6 +1,5 @@
 import { requireAuth } from '@middleware'
 import { BadRequestError } from '@routes/utils/errorHandling'
-import { PointService } from '@services/pointService'
 import { database } from '@uni-feedback/db'
 import { users } from '@uni-feedback/db/schema'
 import { normalizeInstagramHandle } from '@uni-feedback/utils'
@@ -23,7 +22,7 @@ export class SetInstagramHandle extends OpenAPIRoute {
     tags: ['Auth'],
     summary: 'Set or update the current user Instagram handle',
     description:
-      'Links an Instagram handle to the profile and awards a one-time bonus the first time a handle is linked.',
+      'Links an Instagram handle to the profile. It no longer awards points.',
     request: {
       body: {
         content: {
@@ -64,7 +63,6 @@ export class SetInstagramHandle extends OpenAPIRoute {
   }
 
   async handle(c: Context) {
-    const env = c.env as Env
     const authContext = await requireAuth(c)
     const userId = authContext.user.id
 
@@ -78,10 +76,6 @@ export class SetInstagramHandle extends OpenAPIRoute {
       .update(users)
       .set({ instagramHandle: handle })
       .where(eq(users.id, userId))
-
-    // Idempotent: only awards the bonus the first time a handle is linked.
-    const pointService = new PointService(env)
-    await pointService.awardInstagramBonus(userId)
 
     return Response.json({
       user: {
@@ -101,7 +95,7 @@ export class DeleteInstagramHandle extends OpenAPIRoute {
     tags: ['Auth'],
     summary: 'Remove the current user Instagram handle',
     description:
-      'Unlinks the Instagram handle from the profile and removes the linking bonus.',
+      'Unlinks the Instagram handle from the profile. Points already earned are kept.',
     responses: {
       '200': {
         description: 'Instagram handle removed successfully',
@@ -123,7 +117,6 @@ export class DeleteInstagramHandle extends OpenAPIRoute {
   }
 
   async handle(c: Context) {
-    const env = c.env as Env
     const authContext = await requireAuth(c)
     const userId = authContext.user.id
 
@@ -131,9 +124,6 @@ export class DeleteInstagramHandle extends OpenAPIRoute {
       .update(users)
       .set({ instagramHandle: null })
       .where(eq(users.id, userId))
-
-    const pointService = new PointService(env)
-    await pointService.removeInstagramBonus(userId)
 
     return Response.json({
       message: 'Instagram handle removed successfully'

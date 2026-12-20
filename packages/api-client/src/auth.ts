@@ -166,7 +166,6 @@ export interface GiveawayDashboardResponse {
         threshold: number
         bonus: number
       }
-      instagramBonusAvailable: boolean
     }
   }
 }

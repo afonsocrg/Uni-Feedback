@@ -2,7 +2,6 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang } from '~/hooks'
 import { i18n } from '~/i18n/config'
-import { INSTAGRAM_URL } from '~/utils/constants'
 import { detectLang, getLocalePath } from '~/utils/i18n-routes'
 import { buildMeta } from '~/utils/meta'
 import { getRequestOrigin } from '~/utils/request'
@@ -173,26 +172,6 @@ function StructuredVersion() {
             </h3>
             <p className="text-muted-foreground">
               {t('giveaway_rules.points_referral_desc')}
-            </p>
-          </div>
-
-          <div>
-            <h3 className="mb-2 text-lg font-semibold">
-              {t('giveaway_rules.points_instagram_title')}
-            </h3>
-            <p className="text-muted-foreground">
-              <Trans
-                i18nKey="giveaway_rules.points_instagram_desc"
-                ns="legal"
-                components={[
-                  <a
-                    href={INSTAGRAM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-primary hover:underline"
-                  />
-                ]}
-              />
             </p>
           </div>
 

@@ -1,9 +1,7 @@
 import { Info } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { InfoPopover } from '~/components/common'
 import { useLang } from '~/hooks'
-import { INSTAGRAM_URL } from '~/utils/constants'
 import { getLocalePath, getProfilePath } from '~/utils/i18n-routes'
 
 export function GiveawayPointsSection() {
@@ -75,40 +73,6 @@ export function GiveawayPointsSection() {
                 {t('giveaway_page.points_bonus_title')}
               </h3>
               <ul className="space-y-4">
-                <li>
-                  <p className="flex items-center gap-1.5 font-medium">
-                    <span>
-                      {t('giveaway_page.points_bonus_instagram_label')}{' '}
-                      <span className="text-primary">
-                        {t('giveaway_page.points_bonus_instagram_value')}
-                      </span>
-                    </span>
-                    <InfoPopover
-                      content={t(
-                        'giveaway_page.points_bonus_instagram_privacy'
-                      )}
-                      label={t('giveaway_page.points_bonus_instagram_privacy')}
-                    />
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">
-                    <Trans
-                      i18nKey="giveaway_page.points_bonus_instagram_desc"
-                      ns="legal"
-                      components={[
-                        <a
-                          href={INSTAGRAM_URL}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-medium text-foreground underline hover:text-primary"
-                        />,
-                        <Link
-                          to={getProfilePath(lang)}
-                          className="font-medium text-foreground underline hover:text-primary"
-                        />
-                      ]}
-                    />
-                  </p>
-                </li>
                 <li>
                   <p className="font-medium">
                     {t('giveaway_page.points_bonus_quality_label')}{' '}
