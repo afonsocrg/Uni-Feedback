@@ -9,11 +9,15 @@ import {
   promotions,
   redemptions,
   type Claim,
-  type Partner,
-  type Promotion
+  type CodeSource
 } from '../schema'
 import { getPerkPoints } from './points'
-import { claimDecision, promotionLifecycle, type ClaimDecision } from './rules'
+import {
+  claimDecision,
+  promotionLifecycle,
+  type ClaimDecision,
+  type PromotionLifecycle
+} from './rules'
 
 /**
  * Claiming: the student presses "Usar" and gets their code (perks D57). The
@@ -165,25 +169,54 @@ export async function claimPromotion(
   })
 }
 
-export interface StudentClaim {
-  claim: Claim
-  promotion: Promotion
-  partner: Partner
-  /** What the student shows or types: our code, the partner's pool code, or
-   *  the shared code. Null for a shared image (served by the API). */
+/**
+ * What a student sees for one of their claims (D40, D50): the code card on the
+ * profile tab and after "Usar". Built from explicit columns, so partner fields
+ * (`notify_email`, `lead_id`) and the shared image's storage key never leave.
+ */
+export interface CodeCard {
+  claimId: number
+  claimedAt: Date
+  promotion: {
+    id: number
+    title: string
+    badge: string
+    howToRedeem: string
+    expiresAt: Date | null
+    lifecycle: PromotionLifecycle
+    codeSource: CodeSource
+  }
+  partner: { slug: string; name: string; logoUrl: string }
+  /**
+   * What the student shows or types: our code (raw, 6 characters: the QR and
+   * `formatPerkCode` for display), the partner's pool code, or the shared
+   * code. Null when the promotion's code is an image.
+   */
   code: string | null
+  /** A shared image to show: served by `GET /perks/claims/:id/image`. */
+  hasImage: boolean
+  /** Booking or shop link with `{code}` filled in. */
+  actionUrl: string | null
   redemptionCount: number
   lastRedeemedAt: Date | null
+  /** Null: unlimited. */
+  usesLeft: number | null
 }
 
-/**
- * A student's codes, newest first, for "Os meus códigos" and the code card.
- * Revoked claims are left out (D46). Ended promotions stay: they're the
- * student's history.
- */
-export async function getStudentClaims(
-  userId: number
-): Promise<StudentClaim[]> {
+/** Fill `{code}` in an action link (URL-encoded); no code, nothing. */
+export function fillActionUrl(
+  actionUrl: string | null,
+  code: string | null
+): string | null {
+  if (!actionUrl) return null
+  return actionUrl.split('{code}').join(code ? encodeURIComponent(code) : '')
+}
+
+async function selectCodeCards(
+  userId: number,
+  claimId: number | undefined,
+  now: Date
+): Promise<CodeCard[]> {
   const redemptionStats = database()
     .select({
       claimId: redemptions.claimId,
@@ -196,9 +229,24 @@ export async function getStudentClaims(
 
   const rows = await database()
     .select({
-      claim: claims,
-      promotion: promotions,
-      partner: partners,
+      claimId: claims.id,
+      claimedAt: claims.createdAt,
+      claimCode: claims.code,
+      promotionId: promotions.id,
+      title: promotions.title,
+      badge: promotions.badge,
+      howToRedeem: promotions.howToRedeem,
+      actionUrl: promotions.actionUrl,
+      status: promotions.status,
+      startsAt: promotions.startsAt,
+      expiresAt: promotions.expiresAt,
+      usesPerStudent: promotions.usesPerStudent,
+      codeSource: promotions.codeSource,
+      sharedCode: promotions.sharedCode,
+      sharedImageKey: promotions.sharedImageKey,
+      partnerSlug: partners.slug,
+      partnerName: partners.name,
+      partnerLogoUrl: partners.logoUrl,
       partnerCode: partnerCodes.code,
       redemptionCount: redemptionStats.redemptionCount,
       lastRedeemedAt: redemptionStats.lastRedeemedAt
@@ -208,15 +256,87 @@ export async function getStudentClaims(
     .innerJoin(partners, eq(partners.id, promotions.partnerId))
     .leftJoin(partnerCodes, eq(partnerCodes.claimId, claims.id))
     .leftJoin(redemptionStats, eq(redemptionStats.claimId, claims.id))
-    .where(and(eq(claims.userId, userId), isNull(claims.revokedAt)))
+    .where(
+      and(
+        eq(claims.userId, userId),
+        isNull(claims.revokedAt),
+        claimId === undefined ? undefined : eq(claims.id, claimId)
+      )
+    )
     .orderBy(desc(claims.createdAt), desc(claims.id))
 
-  return rows.map((row) => ({
-    claim: row.claim,
-    promotion: row.promotion,
-    partner: row.partner,
-    code: row.claim.code ?? row.partnerCode ?? row.promotion.sharedCode ?? null,
-    redemptionCount: Number(row.redemptionCount ?? 0),
-    lastRedeemedAt: row.lastRedeemedAt ? new Date(row.lastRedeemedAt) : null
-  }))
+  return rows.map((row) => {
+    const code = row.claimCode ?? row.partnerCode ?? row.sharedCode ?? null
+    const redemptionCount = Number(row.redemptionCount ?? 0)
+    return {
+      claimId: row.claimId,
+      claimedAt: row.claimedAt,
+      promotion: {
+        id: row.promotionId,
+        title: row.title,
+        badge: row.badge,
+        howToRedeem: row.howToRedeem,
+        expiresAt: row.expiresAt,
+        lifecycle: promotionLifecycle(row, now),
+        codeSource: row.codeSource
+      },
+      partner: {
+        slug: row.partnerSlug,
+        name: row.partnerName,
+        logoUrl: row.partnerLogoUrl
+      },
+      code,
+      hasImage: row.sharedImageKey !== null,
+      actionUrl: fillActionUrl(row.actionUrl, code),
+      redemptionCount,
+      lastRedeemedAt: row.lastRedeemedAt ? new Date(row.lastRedeemedAt) : null,
+      usesLeft:
+        row.usesPerStudent === null
+          ? null
+          : Math.max(0, row.usesPerStudent - redemptionCount)
+    }
+  })
+}
+
+/**
+ * A student's codes, newest first, for "Os meus códigos". Revoked claims are
+ * left out (D46). Ended promotions stay: they're the student's history.
+ */
+export function getStudentClaims(
+  userId: number,
+  now: Date = new Date()
+): Promise<CodeCard[]> {
+  return selectCodeCards(userId, undefined, now)
+}
+
+/** One of the student's code cards; null when it isn't theirs or was revoked. */
+export async function getCodeCard(
+  userId: number,
+  claimId: number,
+  now: Date = new Date()
+): Promise<CodeCard | null> {
+  const [card] = await selectCodeCards(userId, claimId, now)
+  return card ?? null
+}
+
+/**
+ * The private storage key of a claim's shared image (P8), only for the
+ * student who holds the claim, not revoked. Null otherwise: the API answers 404.
+ */
+export async function getClaimImageKey(
+  userId: number,
+  claimId: number
+): Promise<string | null> {
+  const [row] = await database()
+    .select({ key: promotions.sharedImageKey })
+    .from(claims)
+    .innerJoin(promotions, eq(promotions.id, claims.promotionId))
+    .where(
+      and(
+        eq(claims.id, claimId),
+        eq(claims.userId, userId),
+        isNull(claims.revokedAt)
+      )
+    )
+  return row?.key ?? null
 }

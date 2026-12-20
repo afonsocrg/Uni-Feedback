@@ -31,6 +31,7 @@ import {
   RemoveHelpfulVote,
   ReportFeedback
 } from './feedback'
+import { ClaimPromotion, GetClaimImage } from './perks'
 import { router as profileRouter } from './profile/router'
 import { AppError, NotFoundError, handleError } from './utils'
 
@@ -93,6 +94,11 @@ router.delete('/feedback/:id', DeleteFeedback)
 router.post('/feedback/:id/helpful', AddHelpfulVote)
 router.delete('/feedback/:id/helpful', RemoveHelpfulVote)
 router.post('/feedback/:id/report', ReportFeedback)
+
+// Perks: writes and the private image only; the pages read through the shared
+// functions in @uni-feedback/db (perks P9).
+router.post('/perks/promotions/:id/claim', ClaimPromotion)
+router.get('/perks/claims/:id/image', GetClaimImage)
 
 // Chat. Resource routes rather than /auth/*: these are operations on chats,
 // which happen to require authentication (see the api-routing-conventions skill).

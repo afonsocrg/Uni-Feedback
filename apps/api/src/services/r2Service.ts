@@ -71,20 +71,19 @@ export class R2Service {
   }
 
   /**
-   * Generate a presigned URL for downloading a PDF.
-   * URL expires in 60 minutes.
+   * Generate a presigned URL for downloading an object.
    *
    * @param key - R2 object key
+   * @param expiresIn - seconds the URL works for (default 60 minutes)
    * @returns Presigned URL
    */
-  async getPresignedUrl(key: string): Promise<string> {
+  async getPresignedUrl(key: string, expiresIn = 3600): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucketName,
       Key: key
     })
 
-    // Presigned URL expires in 60 minutes (3600 seconds)
-    return await getSignedUrl(this.client, command, { expiresIn: 3600 })
+    return await getSignedUrl(this.client, command, { expiresIn })
   }
 
   /**
