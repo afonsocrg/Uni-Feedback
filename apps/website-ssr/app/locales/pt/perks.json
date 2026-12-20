@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "list_title": "Vantagens para quem dá feedback | Uni Feedback",
+    "list_description": "Promoções em negócios perto da faculdade, para os alunos que partilham a opinião sobre as cadeiras no Uni Feedback.",
+    "partner_title": "{{partner}}: vantagens para alunos | Uni Feedback",
+    "promotion_title": "{{title}} em {{partner}} | Uni Feedback",
+    "validate_title": "Validar código | Uni Feedback",
+    "not_found_title": "Parceiro não encontrado | Uni Feedback"
+  },
+  "not_found": {
+    "title": "Este parceiro não existe ou já não está disponível",
+    "back": "Ver todas as vantagens"
+  },
+  "placeholder": "Em breve."
+}

@@ -48,7 +48,7 @@ export function checkValidationRateLimit(c: Context, secret: string): void {
   if (!ipOk || !secretOk) {
     throw new TooManyRequestsError(
       'Too many attempts. Wait a minute and try again.',
-      { reason: 'rate_limited' }
+      { data: { reason: 'rate_limited' } }
     )
   }
 }

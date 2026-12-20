@@ -12,6 +12,7 @@ import enCourse from '../locales/en/course.json'
 import enFeedback from '../locales/en/feedback.json'
 import enLanding from '../locales/en/landing.json'
 import enLegal from '../locales/en/legal.json'
+import enPerks from '../locales/en/perks.json'
 import enUniversity from '../locales/en/university.json'
 import ptBrowse from '../locales/pt/browse.json'
 import ptChat from '../locales/pt/chat.json'
@@ -20,6 +21,7 @@ import ptCourse from '../locales/pt/course.json'
 import ptFeedback from '../locales/pt/feedback.json'
 import ptLanding from '../locales/pt/landing.json'
 import ptLegal from '../locales/pt/legal.json'
+import ptPerks from '../locales/pt/perks.json'
 import ptUniversity from '../locales/pt/university.json'
 
 export type Lang = 'pt' | 'en'
@@ -40,6 +42,7 @@ const resources = {
     course: ptCourse,
     feedback: ptFeedback,
     legal: ptLegal,
+    perks: ptPerks,
     university: ptUniversity
   },
   en: {
@@ -50,6 +53,7 @@ const resources = {
     course: enCourse,
     feedback: enFeedback,
     legal: enLegal,
+    perks: enPerks,
     university: enUniversity
   }
 }
@@ -65,6 +69,7 @@ i18n.use(initReactI18next).init({
     'course',
     'feedback',
     'legal',
+    'perks',
     'university'
   ],
   defaultNS: 'common',
@@ -112,12 +117,14 @@ if (import.meta.hot) {
     ['en', 'feedback'],
     ['en', 'landing'],
     ['en', 'legal'],
+    ['en', 'perks'],
     ['pt', 'browse'],
     ['pt', 'common'],
     ['pt', 'course'],
     ['pt', 'feedback'],
     ['pt', 'landing'],
-    ['pt', 'legal']
+    ['pt', 'legal'],
+    ['pt', 'perks']
   ]
   import.meta.hot.accept(
     [
@@ -127,12 +134,14 @@ if (import.meta.hot) {
       '../locales/en/feedback.json',
       '../locales/en/landing.json',
       '../locales/en/legal.json',
+      '../locales/en/perks.json',
       '../locales/pt/browse.json',
       '../locales/pt/common.json',
       '../locales/pt/course.json',
       '../locales/pt/feedback.json',
       '../locales/pt/landing.json',
-      '../locales/pt/legal.json'
+      '../locales/pt/legal.json',
+      '../locales/pt/perks.json'
     ],
     (modules) => {
       // `modules` arrives in the same order as the deps array above; an entry

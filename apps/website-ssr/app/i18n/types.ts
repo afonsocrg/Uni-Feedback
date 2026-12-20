@@ -5,6 +5,7 @@ import type ptCourse from '../locales/pt/course.json'
 import type ptFeedback from '../locales/pt/feedback.json'
 import type ptLanding from '../locales/pt/landing.json'
 import type ptLegal from '../locales/pt/legal.json'
+import type ptPerks from '../locales/pt/perks.json'
 import type ptUniversity from '../locales/pt/university.json'
 
 // PT is the source of truth. These types make t() auto-complete and
@@ -20,6 +21,7 @@ declare module 'i18next' {
       course: typeof ptCourse
       feedback: typeof ptFeedback
       legal: typeof ptLegal
+      perks: typeof ptPerks
       university: typeof ptUniversity
     }
   }

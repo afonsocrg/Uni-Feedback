@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "list_title": "Perks for students who give feedback | Uni Feedback",
+    "list_description": "Deals at places near campus, for students who share their opinion on their courses on Uni Feedback.",
+    "partner_title": "{{partner}}: student perks | Uni Feedback",
+    "promotion_title": "{{title}} at {{partner}} | Uni Feedback",
+    "validate_title": "Validate a code | Uni Feedback",
+    "not_found_title": "Partner not found | Uni Feedback"
+  },
+  "not_found": {
+    "title": "This partner doesn't exist or is no longer available",
+    "back": "See all perks"
+  },
+  "placeholder": "Coming soon."
+}

@@ -379,6 +379,40 @@ export type LandingSearchResultType =
  * redesign is unmeasurable: we cannot tell whether moving an item into the
  * drawer or the footer cost it its clicks.
  */
+/**
+ * Where a perks action happened: the promotion page, or the student's codes
+ * on their profile (perks D33, D51).
+ */
+export type PerkSurface = 'promotion_page' | 'profile_codes'
+
+/**
+ * The student's state on a promotion page, as its one button shows it
+ * (perks D52, D73): `logged_out` and `locked` can't claim yet, `available`
+ * can, `claimed` sees "Ver código".
+ */
+export type PerkState =
+  | 'logged_out'
+  | 'locked'
+  | 'available'
+  | 'claimed'
+  | 'used_up'
+  | 'sold_out'
+  | 'ended'
+  | 'unavailable'
+
+/** Why a claim was refused (the claim API's `reason`). */
+export type PerkClaimFailure =
+  | 'locked'
+  | 'revoked'
+  | 'ended'
+  | 'unavailable'
+  | 'sold_out'
+  | 'not_found'
+  | 'error'
+
+/** The `/vantagens` filters (D54). */
+export type PerkFilter = 'category' | 'online' | 'ending_soon'
+
 export type NavSurface = 'navbar' | 'mobile_menu' | 'footer' | 'chat_sidebar'
 
 /** The page a breadcrumb sits on */
@@ -1770,6 +1804,90 @@ export const analytics = {
         | 'landing_promo_ended'
       referrerPage?: string
     }) => trackEvent('giveaway_results_link_clicked', props)
+  },
+
+  /**
+   * Perks (prds/perks/, D33): PostHog holds the funnel; the database holds
+   * the exact counts (claims, redemptions). Funnel: list viewed -> promotion
+   * opened (by state) -> claimed -> code shown -> action clicked. Reports
+   * count distinct students.
+   */
+  perks: {
+    /** A load of `/vantagens`. Denominator of the whole funnel. */
+    listViewed: (props: { isAuthenticated: boolean; promotionCount: number }) =>
+      trackEvent('perk_list_viewed', props),
+
+    /** A filter turned on or off on `/vantagens`. */
+    filterChanged: (props: {
+      filter: PerkFilter
+      value: string | null
+      active: boolean
+      resultsCount: number
+    }) => trackEvent('perk_filter_changed', props),
+
+    /** A search on `/vantagens`, debounced like the course search. */
+    searchPerformed: (props: { queryLength: number; resultsCount: number }) =>
+      trackEvent('perk_search_performed', props),
+
+    /** A card opened from the list (`list`) or a map pin (`map`). */
+    cardClicked: (props: {
+      promotionId: number
+      partnerSlug: string
+      position: number
+      from: 'list' | 'map'
+      soldOut: boolean
+    }) => trackEvent('perk_card_clicked', props),
+
+    /** A partner page load. */
+    partnerViewed: (props: { partnerSlug: string; promotionCount: number }) =>
+      trackEvent('perk_partner_viewed', props),
+
+    /** The perks "not found" page (D74): an old or mistyped partner link. */
+    notFoundViewed: (props: { path: string }) =>
+      trackEvent('perk_not_found_viewed', props),
+
+    /**
+     * A promotion page load, with the student's state: the funnel's step
+     * between the list and a claim. `threshold` is the points it needs.
+     */
+    opened: (props: {
+      promotionId: number
+      partnerSlug: string
+      threshold: number
+      state: PerkState
+    }) => trackEvent('perk_opened', props),
+
+    /**
+     * "Usar" (or "Ver código") answered with a code. `isNew` false is a
+     * student coming back to their code (D73).
+     */
+    claimed: (props: {
+      promotionId: number
+      partnerSlug: string
+      isNew: boolean
+      surface: PerkSurface
+    }) => trackEvent('perk_claimed', props),
+
+    /** "Usar" refused or failed: the reason the page showed. */
+    claimFailed: (props: {
+      promotionId: number
+      partnerSlug: string
+      reason: PerkClaimFailure
+    }) => trackEvent('perk_claim_failed', props),
+
+    /** The code card opened full screen (to show at the counter). */
+    codeShown: (props: {
+      promotionId: number
+      partnerSlug: string
+      surface: PerkSurface
+    }) => trackEvent('perk_code_shown', props),
+
+    /** The partner's booking, shop or WhatsApp link (D32: no redirect). */
+    actionClicked: (props: {
+      promotionId: number
+      partnerSlug: string
+      surface: PerkSurface
+    }) => trackEvent('perk_action_clicked', props)
   },
 
   navigation: {

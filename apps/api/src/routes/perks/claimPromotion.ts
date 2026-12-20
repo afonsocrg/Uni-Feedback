@@ -11,7 +11,7 @@ import { AppError, ForbiddenError, NotFoundError } from '../utils'
  * student's code card. Pressing it again on a claimed promotion answers the
  * same card, like the first time ("Ver código").
  *
- * Refusals carry a `reason` the page shows: `ended`, `unavailable`,
+ * Refusals carry `data.reason` (the api-client's error `data`) the page shows: `ended`, `unavailable`,
  * `sold_out` (409), `locked` with `pointsNeeded` (403), `revoked` (403).
  *
  * A new claim sends Afonso a Telegram message; its failure never fails the claim.
@@ -61,22 +61,23 @@ export class ClaimPromotion extends OpenAPIRoute {
         throw new NotFoundError('Promotion not found')
       case 'revoked':
         throw new ForbiddenError('Your code for this promotion was revoked', {
-          reason: 'revoked'
+          data: { reason: 'revoked' }
         })
       case 'locked':
         throw new ForbiddenError('Not enough points for this promotion', {
-          reason: 'locked',
-          pointsNeeded: result.pointsNeeded
+          data: { reason: 'locked', pointsNeeded: result.pointsNeeded }
         })
       case 'ended':
-        throw new AppError('This promotion has ended', 409, { reason: 'ended' })
+        throw new AppError('This promotion has ended', 409, {
+          data: { reason: 'ended' }
+        })
       case 'sold_out':
         throw new AppError('This promotion is sold out', 409, {
-          reason: 'sold_out'
+          data: { reason: 'sold_out' }
         })
       case 'unavailable':
         throw new AppError('This promotion is not available', 409, {
-          reason: 'unavailable'
+          data: { reason: 'unavailable' }
         })
       case 'login_required':
         // claimPromotion always has a student; kept for exhaustiveness.

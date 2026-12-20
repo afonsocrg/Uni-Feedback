@@ -195,7 +195,9 @@ describe('perks validation API', () => {
       const res = await post('check', { secret, code: 'AAAAAA' }, '10.0.1.1')
 
       expect(res.status).toBe(429)
-      expect(await res.json()).toMatchObject({ reason: 'rate_limited' })
+      expect(await res.json()).toMatchObject({
+        data: { reason: 'rate_limited' }
+      })
     })
   })
 

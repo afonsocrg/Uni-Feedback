@@ -138,19 +138,22 @@ describe('perks routes', () => {
         })
 
         expect(await answer(await claim(locked.id, rich.cookie))).toMatchObject(
-          { status: 403, body: { reason: 'locked', pointsNeeded: 90 } }
+          {
+            status: 403,
+            body: { data: { reason: 'locked', pointsNeeded: 90 } }
+          }
         )
         expect(await answer(await claim(ended.id, rich.cookie))).toMatchObject({
           status: 409,
-          body: { reason: 'ended' }
+          body: { data: { reason: 'ended' } }
         })
         expect(await answer(await claim(draft.id, rich.cookie))).toMatchObject({
           status: 409,
-          body: { reason: 'unavailable' }
+          body: { data: { reason: 'unavailable' } }
         })
         expect(await answer(await claim(full.id, rich.cookie))).toMatchObject({
           status: 409,
-          body: { reason: 'sold_out' }
+          body: { data: { reason: 'sold_out' } }
         })
         expect((await claim(999999, rich.cookie)).status).toBe(404)
       })
@@ -169,7 +172,7 @@ describe('perks routes', () => {
         const res = await claim(promotion.id, cookie)
 
         expect(res.status).toBe(403)
-        expect(await res.json()).toMatchObject({ reason: 'revoked' })
+        expect(await res.json()).toMatchObject({ data: { reason: 'revoked' } })
       })
     })
   })

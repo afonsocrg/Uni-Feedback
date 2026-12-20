@@ -1,0 +1,62 @@
+import { apiPost } from './utils'
+
+/**
+ * The student's code card (perks D40, D50), as the claim API answers it.
+ * Mirrors `perks.CodeCard` in `@uni-feedback/db` with dates as JSON strings;
+ * written out here because the db package's root is server-only.
+ */
+export type PerkCodeCard = {
+  claimId: number
+  claimedAt: string
+  promotion: {
+    id: number
+    title: string
+    badge: string
+    howToRedeem: string
+    expiresAt: string | null
+    lifecycle: 'draft' | 'not_started' | 'active' | 'paused' | 'ended'
+    codeSource: 'ours' | 'partner_shared' | 'partner_pool'
+  }
+  partner: { slug: string; name: string; logoUrl: string }
+  /** Our raw 6-character code, the pool code or the shared code; null for an image. */
+  code: string | null
+  hasImage: boolean
+  /** Booking or shop link, `{code}` filled in. */
+  actionUrl: string | null
+  redemptionCount: number
+  lastRedeemedAt: string | null
+  /** Null: unlimited. */
+  usesLeft: number | null
+}
+
+/** Why the claim API refused (`MeicFeedbackAPIError.data.reason`). */
+export type PerkClaimRefusal =
+  | 'locked'
+  | 'revoked'
+  | 'ended'
+  | 'unavailable'
+  | 'sold_out'
+
+export type ClaimPromotionResponse = {
+  card: PerkCodeCard
+  /** False when the student already had it (D73: "Ver código"). */
+  isNew: boolean
+}
+
+/**
+ * "Usar" / "Ver código" on a promotion page (logged in). A refusal throws a
+ * `MeicFeedbackAPIError` whose `data.reason` is `locked` (with
+ * `data.pointsNeeded`), `revoked`, `ended`, `unavailable` or `sold_out`.
+ */
+export async function claimPromotion(
+  promotionId: number
+): Promise<ClaimPromotionResponse> {
+  return apiPost<ClaimPromotionResponse>(
+    `/perks/promotions/${promotionId}/claim`
+  )
+}
+
+/** Where the code card loads a shared image from (the API redirects). */
+export function claimImagePath(claimId: number): string {
+  return `/perks/claims/${claimId}/image`
+}

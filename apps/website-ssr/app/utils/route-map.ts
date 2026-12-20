@@ -95,6 +95,15 @@ export const routeConfig = [
     file: 'routes/unsubscribe.tsx',
     slugs: { pt: 'cancelar-subscricao', en: 'unsubscribe' }
   },
+  // Perks validation (D62): the partner's tool, reached only through their
+  // link (/vantagens/validar#<secret>). Outside the site layout: no student
+  // header or footer around a staff screen with a camera. Static, so it ranks
+  // above `vantagens/:partnerSlug` (the slug `validar` is reserved).
+  {
+    key: 'perks-validate',
+    file: 'routes/perks.validate.tsx',
+    slugs: { pt: 'vantagens/validar', en: 'perks/validate' }
+  },
   // Dev-only design-system reference. Top-level (not under landing-layout) so it
   // can render the layout itself inside the light/dark comparison slider.
   {
@@ -198,6 +207,26 @@ export const routeConfig = [
         key: 'contact',
         file: 'routes/contact.tsx',
         slugs: { pt: 'contacto', en: 'contact' }
+      },
+      // Perks (prds/perks/). Every page is noindex and none is in the sitemap
+      // (D52). Above the faculty catch-all, like `unis`.
+      {
+        key: 'perks',
+        file: 'routes/perks.tsx',
+        slugs: { pt: 'vantagens', en: 'perks' }
+      },
+      {
+        key: 'perks-partner',
+        file: 'routes/perks.partner.tsx',
+        slugs: { pt: 'vantagens/:partnerSlug', en: 'perks/:partnerSlug' }
+      },
+      {
+        key: 'perks-promotion',
+        file: 'routes/perks.promotion.tsx',
+        slugs: {
+          pt: 'vantagens/:partnerSlug/:promotionId',
+          en: 'perks/:partnerSlug/:promotionId'
+        }
       },
       {
         layout: true,
