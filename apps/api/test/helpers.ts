@@ -1,3 +1,4 @@
+import { perks } from '@uni-feedback/db'
 import {
   courseRelationships,
   courses,
@@ -12,6 +13,7 @@ import {
   partners,
   pointRegistry,
   promotions,
+  redeemers,
   simgesUnits,
   users
 } from '@uni-feedback/db/schema'
@@ -457,4 +459,22 @@ export async function givePoints(
     })
     .returning()
   return row
+}
+
+/**
+ * Perks: create a redeemer (a partner's validation link). Returns the row and
+ * the plain secret, which only the link holds.
+ */
+export async function createRedeemer(partnerId: number, label = 'Loja') {
+  const db = getTestDb()
+  const secret = perks.createRedeemerSecret()
+  const [redeemer] = await db
+    .insert(redeemers)
+    .values({
+      partnerId,
+      label,
+      secretHash: perks.hashRedeemerSecret(secret)
+    })
+    .returning()
+  return { redeemer, secret }
 }
