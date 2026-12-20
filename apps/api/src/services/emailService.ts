@@ -1,8 +1,9 @@
-import { database } from '@uni-feedback/db'
+import { database, type perks } from '@uni-feedback/db'
 import { emailPreferences, users } from '@uni-feedback/db/schema'
 import { randomBytes } from 'crypto'
 import { eq, inArray } from 'drizzle-orm'
 import { Resend } from 'resend'
+import { perkRedemptionEmail } from './perkEmails'
 import { sendEmailStatusNotification } from './telegram'
 
 export interface EmailTemplate {
@@ -530,6 +531,21 @@ Afonso`
   /**
    * Send feedback unapproval email
    */
+  /**
+   * Perks (D34, temporary): tell a partner a code of theirs was just used.
+   * Replies come to Afonso.
+   */
+  async sendPerkRedemptionEmail(notice: perks.RedemptionNotice): Promise<void> {
+    const template = perkRedemptionEmail(notice)
+    await this.sendEmail({
+      from: 'Uni Feedback <afonso@uni-feedback.com>',
+      to: notice.notifyEmail,
+      subject: template.subject,
+      html: template.html,
+      text: template.text
+    })
+  }
+
   async sendFeedbackUnapprovalEmail(
     email: string,
     message: string

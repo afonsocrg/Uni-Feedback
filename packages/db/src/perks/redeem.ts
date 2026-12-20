@@ -2,7 +2,7 @@ import { normalizePerkCode } from '@uni-feedback/utils'
 import { createHash, randomBytes } from 'crypto'
 import { eq } from 'drizzle-orm'
 import { database } from '../context'
-import { claims, promotions, redeemers, redemptions } from '../schema'
+import { claims, partners, promotions, redeemers, redemptions } from '../schema'
 import { redeemDecision, type RedeemDecision, type RedeemFacts } from './rules'
 
 /**
@@ -137,6 +137,8 @@ export async function checkCode(
 export type RedeemConfirmation = RedeemCheck & {
   /** True only when this call recorded the use. */
   recorded: boolean
+  /** The redemption this call recorded; null when it recorded nothing. */
+  redemptionId: number | null
 }
 
 /**
@@ -163,9 +165,63 @@ export async function confirmRedemption(
       redeemerId === null ||
       claimId === null
     ) {
-      return { ...decision, redeemerId, recorded: false }
+      return { ...decision, redeemerId, recorded: false, redemptionId: null }
     }
-    await tx.insert(redemptions).values({ claimId, redeemerId, createdAt: now })
-    return { ...decision, redeemerId, recorded: true }
+    const [redemption] = await tx
+      .insert(redemptions)
+      .values({ claimId, redeemerId, createdAt: now })
+      .returning({ id: redemptions.id })
+    return {
+      ...decision,
+      redeemerId,
+      recorded: true,
+      redemptionId: redemption.id
+    }
   })
+}
+
+/** What the partner's per-redemption email says (D34). */
+export interface RedemptionNotice {
+  redemptionId: number
+  notifyEmail: string
+  partnerName: string
+  promotionTitle: string
+  /** Our 6-character code, raw. */
+  code: string
+  redeemerLabel: string
+  redeemedAt: Date
+}
+
+/**
+ * The email to send for a redemption, or null when the partner has no
+ * `notify_email` (D34: temporary, one address per partner).
+ */
+export async function getRedemptionNotice(
+  redemptionId: number
+): Promise<RedemptionNotice | null> {
+  const [row] = await database()
+    .select({
+      notifyEmail: partners.notifyEmail,
+      partnerName: partners.name,
+      promotionTitle: promotions.title,
+      code: claims.code,
+      redeemerLabel: redeemers.label,
+      redeemedAt: redemptions.createdAt
+    })
+    .from(redemptions)
+    .innerJoin(claims, eq(claims.id, redemptions.claimId))
+    .innerJoin(promotions, eq(promotions.id, claims.promotionId))
+    .innerJoin(partners, eq(partners.id, promotions.partnerId))
+    .innerJoin(redeemers, eq(redeemers.id, redemptions.redeemerId))
+    .where(eq(redemptions.id, redemptionId))
+  if (!row?.notifyEmail || !row.code) return null
+  return {
+    redemptionId,
+    notifyEmail: row.notifyEmail,
+    partnerName: row.partnerName,
+    promotionTitle: row.promotionTitle,
+    code: row.code,
+    redeemerLabel: row.redeemerLabel,
+    redeemedAt: row.redeemedAt
+  }
 }

@@ -1,3 +1,4 @@
+import { EmailService } from '@services'
 import { perks } from '@uni-feedback/db'
 import { OpenAPIRoute } from 'chanfana'
 import type { Context } from 'hono'
@@ -16,7 +17,7 @@ const body = z.object({
 })
 
 /** What the page may see: the decision without our internal ids. */
-function publicAnswer(answer: perks.RedeemCheck) {
+function publicAnswer<T extends perks.RedeemCheck>(answer: T) {
   const { redeemerId: _redeemerId, ...rest } = answer
   return rest
 }
@@ -30,6 +31,24 @@ function logFailure(
   console.info(
     `[perks] check_failed redeemer=${answer.redeemerId ?? 'none'} reason=${answer.result} step=${step}`
   )
+}
+
+/**
+ * The partner's email for a recorded use (D34, temporary), after the
+ * redemption committed. A failed send is logged and never undoes the use (C12).
+ */
+async function notifyPartner(env: Env, redemptionId: number): Promise<void> {
+  try {
+    const notice = await perks.getRedemptionNotice(redemptionId)
+    if (!notice) return
+    await new EmailService(env).sendPerkRedemptionEmail(notice)
+    console.info(`[perks] redemption_email sent redemption=${redemptionId}`)
+  } catch (error) {
+    console.error(
+      `[perks] redemption_email failed redemption=${redemptionId}`,
+      error
+    )
+  }
 }
 
 const responses = {
@@ -68,6 +87,10 @@ export class ConfirmPerkCode extends OpenAPIRoute {
     checkValidationRateLimit(c, input.secret)
     const answer = await perks.confirmRedemption(input.secret, input.code)
     logFailure('confirm', answer)
-    return Response.json(publicAnswer(answer))
+    if (answer.redemptionId !== null) {
+      await notifyPartner(c.env, answer.redemptionId)
+    }
+    const { redemptionId: _redemptionId, ...rest } = answer
+    return Response.json(publicAnswer(rest))
   }
 }

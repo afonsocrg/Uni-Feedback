@@ -1,5 +1,6 @@
+import { EmailService } from '@services'
 import { database, perks } from '@uni-feedback/db'
-import { claims } from '@uni-feedback/db/schema'
+import { claims, redemptions } from '@uni-feedback/db/schema'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -25,8 +26,11 @@ const post = (step: 'check' | 'confirm', body: unknown, ip = '203.0.113.7') =>
   )
 
 /** A partner with a link, and a student's claimed code of ours. */
-async function setup(usesPerStudent: number | null = 2) {
-  const partner = await createPartner()
+async function setup(
+  usesPerStudent: number | null = 2,
+  notifyEmail: string | null = null
+) {
+  const partner = await createPartner({ notifyEmail })
   const promotion = await createPromotion({
     partnerId: partner.id,
     usesPerStudent,
@@ -183,6 +187,64 @@ describe('perks validation API', () => {
   it('rejects a malformed body', async () => {
     await withTestDb(async () => {
       expect((await post('check', { code: 'AAAAAA' })).status).toBe(400)
+    })
+  })
+
+  describe('partner email (D34)', () => {
+    it('sends one email per recorded use when the partner has notify_email', async () => {
+      await withTestDb(async () => {
+        const send = vi
+          .spyOn(EmailService.prototype, 'sendPerkRedemptionEmail')
+          .mockResolvedValue()
+        const { secret, code } = await setup(1, 'loja@example.com')
+
+        await post('check', { secret, code })
+        await post('confirm', { secret, code })
+        await post('confirm', { secret, code }) // used up: no email
+
+        expect(send).toHaveBeenCalledTimes(1)
+        expect(send.mock.calls[0][0]).toMatchObject({
+          notifyEmail: 'loja@example.com',
+          promotionTitle: '4 aulas grátis',
+          code,
+          redeemerLabel: 'Loja Saldanha'
+        })
+      })
+    })
+
+    it('sends nothing without notify_email', async () => {
+      await withTestDb(async () => {
+        const send = vi.spyOn(EmailService.prototype, 'sendPerkRedemptionEmail')
+        const { secret, code } = await setup(1, null)
+
+        await post('confirm', { secret, code })
+
+        expect(send).not.toHaveBeenCalled()
+      })
+    })
+
+    it('keeps the use when the email fails, and logs it', async () => {
+      await withTestDb(async () => {
+        vi.spyOn(
+          EmailService.prototype,
+          'sendPerkRedemptionEmail'
+        ).mockRejectedValue(new Error('Resend down'))
+        const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const { secret, code, claim } = await setup(1, 'loja@example.com')
+
+        const res = await post('confirm', { secret, code })
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toMatchObject({ recorded: true })
+        const uses = await database()
+          .select()
+          .from(redemptions)
+          .where(eq(redemptions.claimId, claim.id))
+        expect(uses).toHaveLength(1)
+        expect(String(errors.mock.calls[0][0])).toBe(
+          `[perks] redemption_email failed redemption=${uses[0].id}`
+        )
+      })
     })
   })
 })
