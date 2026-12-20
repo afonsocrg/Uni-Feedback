@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { data } from 'react-router'
 import { PerksNotFound } from '~/components/perks/PerksNotFound'
 import { loadPerksPromotion } from '~/lib/perks.server'
+import { detectLang } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
 import type { Route } from './+types/perks.promotion'
 
@@ -23,6 +24,7 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
 export async function loader({ params, request }: Route.LoaderArgs) {
   const page = await loadPerksPromotion(
     request,
+    detectLang(new URL(request.url).pathname),
     params.partnerSlug,
     params.promotionId
   )

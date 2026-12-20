@@ -84,6 +84,8 @@ export const partnerLocations = perksSchema.table(
     }).notNull(),
     /** Hours, booking contact. */
     notes: text('notes'),
+    /** `notes` in English; null: the page shows the Portuguese. */
+    notesEn: text('notes_en'),
     createdAt: createdAt(),
     updatedAt: updatedAt()
   },
@@ -155,10 +157,15 @@ export const promotions = perksSchema.table(
     title: text('title').notNull(),
     /** '-25%', '3 €', 'Grátis', '4 aulas'. */
     badge: text('badge').notNull(),
-    /** Markdown, Portuguese only for now. */
+    /** Markdown. */
     rules: text('rules').notNull(),
     /** One line on the code card. */
     howToRedeem: text('how_to_redeem').notNull(),
+    // English copy (migration 0074): null falls back to the Portuguese above.
+    titleEn: text('title_en'),
+    badgeEn: text('badge_en'),
+    rulesEn: text('rules_en'),
+    howToRedeemEn: text('how_to_redeem_en'),
     /** Booking page, shop or wa.me link; may contain {code}. */
     actionUrl: text('action_url'),
     /** Falls back to the partner's logo. */

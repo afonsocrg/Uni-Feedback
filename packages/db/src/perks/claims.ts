@@ -183,6 +183,10 @@ export interface CodeCard {
     title: string
     badge: string
     howToRedeem: string
+    /** English copy; null falls back to the Portuguese. */
+    titleEn: string | null
+    badgeEn: string | null
+    howToRedeemEn: string | null
     expiresAt: Date | null
     lifecycle: PromotionLifecycle
     codeSource: CodeSource
@@ -237,6 +241,9 @@ async function selectCodeCards(
       title: promotions.title,
       badge: promotions.badge,
       howToRedeem: promotions.howToRedeem,
+      titleEn: promotions.titleEn,
+      badgeEn: promotions.badgeEn,
+      howToRedeemEn: promotions.howToRedeemEn,
       actionUrl: promotions.actionUrl,
       status: promotions.status,
       startsAt: promotions.startsAt,
@@ -277,6 +284,9 @@ async function selectCodeCards(
         title: row.title,
         badge: row.badge,
         howToRedeem: row.howToRedeem,
+        titleEn: row.titleEn,
+        badgeEn: row.badgeEn,
+        howToRedeemEn: row.howToRedeemEn,
         expiresAt: row.expiresAt,
         lifecycle: promotionLifecycle(row, now),
         codeSource: row.codeSource

@@ -13,6 +13,10 @@ export type PerkCodeCard = {
     title: string
     badge: string
     howToRedeem: string
+    /** English copy; null: show the Portuguese. */
+    titleEn: string | null
+    badgeEn: string | null
+    howToRedeemEn: string | null
     expiresAt: string | null
     lifecycle: 'draft' | 'not_started' | 'active' | 'paused' | 'ended'
     codeSource: 'ours' | 'partner_shared' | 'partner_pool'

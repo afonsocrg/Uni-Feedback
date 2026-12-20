@@ -238,6 +238,26 @@ describe('perks catalogue', () => {
       return { partner, promotion }
     }
 
+    it('gives the English copy next to the Portuguese, null when missing', async () => {
+      await withTestDb(async () => {
+        const { promotion } = await setup({
+          titleEn: '1 litre of beer for 3 €',
+          rulesEn: '- Once per student.'
+        })
+
+        const page = await perks.getPromotionPage('keep', promotion.id, NOW)
+        const { promotions } = await perks.listPromotions(NOW)
+
+        expect(page?.promotion).toMatchObject({
+          titleEn: '1 litre of beer for 3 €',
+          badgeEn: null,
+          rulesEn: '- Once per student.',
+          howToRedeemEn: null
+        })
+        expect(promotions[0].titleEn).toBe('1 litre of beer for 3 €')
+      })
+    })
+
     it('shows a listed promotion to anyone, with its rules', async () => {
       await withTestDb(async () => {
         const { promotion } = await setup()

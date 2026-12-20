@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { data } from 'react-router'
 import { PerksNotFound } from '~/components/perks/PerksNotFound'
 import { loadPerksPartner } from '~/lib/perks.server'
+import { detectLang } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
 import type { Route } from './+types/perks.partner'
 
@@ -17,8 +18,11 @@ export function meta({ loaderData, location, matches }: Route.MetaArgs) {
   })
 }
 
-export async function loader({ params }: Route.LoaderArgs) {
-  const page = await loadPerksPartner(params.partnerSlug)
+export async function loader({ params, request }: Route.LoaderArgs) {
+  const page = await loadPerksPartner(
+    params.partnerSlug,
+    detectLang(new URL(request.url).pathname)
+  )
   // D74: the perks "not found" page, with a real 404 status.
   if (!page) return data({ page: null }, { status: 404 })
   return { page }

@@ -46,6 +46,8 @@ export interface PublicLocation {
   latitude: number
   longitude: number
   notes: string | null
+  /** Null: show `notes` (Portuguese). */
+  notesEn: string | null
 }
 
 export interface PublicCategory {
@@ -68,6 +70,9 @@ export interface PromotionCard {
   id: number
   title: string
   badge: string
+  /** English copy; null falls back to the Portuguese (content_translation). */
+  titleEn: string | null
+  badgeEn: string | null
   /** Falls back to the partner's logo on the page. */
   imageUrl: string | null
   isOnline: boolean
@@ -91,6 +96,8 @@ export interface PromotionDetail extends PromotionCard {
   /** Markdown. */
   rules: string
   howToRedeem: string
+  rulesEn: string | null
+  howToRedeemEn: string | null
   startsAt: Date | null
   usesPerStudent: number | null
   lifecycle: PromotionLifecycle
@@ -110,7 +117,8 @@ const publicLocationColumns = {
   address: partnerLocations.address,
   latitude: partnerLocations.latitude,
   longitude: partnerLocations.longitude,
-  notes: partnerLocations.notes
+  notes: partnerLocations.notes,
+  notesEn: partnerLocations.notesEn
 }
 
 interface PromotionRow {
@@ -121,6 +129,10 @@ interface PromotionRow {
   badge: string
   rules: string
   howToRedeem: string
+  titleEn: string | null
+  badgeEn: string | null
+  rulesEn: string | null
+  howToRedeemEn: string | null
   imageUrl: string | null
   isAtAllLocations: boolean
   isOnline: boolean
@@ -141,6 +153,10 @@ const promotionColumns = {
   badge: promotions.badge,
   rules: promotions.rules,
   howToRedeem: promotions.howToRedeem,
+  titleEn: promotions.titleEn,
+  badgeEn: promotions.badgeEn,
+  rulesEn: promotions.rulesEn,
+  howToRedeemEn: promotions.howToRedeemEn,
   imageUrl: promotions.imageUrl,
   isAtAllLocations: promotions.isAtAllLocations,
   isOnline: promotions.isOnline,
@@ -307,6 +323,8 @@ function toCard(row: PromotionRow, extras: Extras): PromotionCard {
     id: row.id,
     title: row.title,
     badge: row.badge,
+    titleEn: row.titleEn,
+    badgeEn: row.badgeEn,
     imageUrl: row.imageUrl,
     isOnline: row.isOnline,
     expiresAt: row.expiresAt,
@@ -525,6 +543,8 @@ export async function getPromotionPage(
       ...card,
       rules: row.rules,
       howToRedeem: row.howToRedeem,
+      rulesEn: row.rulesEn,
+      howToRedeemEn: row.howToRedeemEn,
       startsAt: row.startsAt,
       usesPerStudent: row.usesPerStudent,
       lifecycle
