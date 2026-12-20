@@ -52,8 +52,8 @@ export const partners = perksSchema.table('partners', {
   id: serial('id').primaryKey(),
   slug: text('slug').notNull().unique('partners_slug_unique'),
   name: text('name').notNull(),
-  /** CDN key of the square logo (`perks/<slug>/logo.png`), like `faculties.logo`. */
-  logo: text('logo').notNull(),
+  /** Square logo on the CDN. */
+  logoUrl: text('logo_url').notNull(),
   website: text('website'),
   /** Temporary: one email per redemption, until partner notifications exist. */
   notifyEmail: text('notify_email'),
@@ -161,8 +161,8 @@ export const promotions = perksSchema.table(
     howToRedeem: text('how_to_redeem').notNull(),
     /** Booking page, shop or wa.me link; may contain {code}. */
     actionUrl: text('action_url'),
-    /** CDN key of the promotion's image; falls back to the partner's logo. */
-    image: text('image'),
+    /** Falls back to the partner's logo. */
+    imageUrl: text('image_url'),
     // Where
     /** False: only the locations in mtm_promotions__partner_locations. */
     isAtAllLocations: boolean('is_at_all_locations').notNull().default(true),

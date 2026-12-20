@@ -40,8 +40,8 @@ CREATE TABLE IF NOT EXISTS "perks"."partners" (
   "id" serial PRIMARY KEY,
   "slug" text NOT NULL,
   "name" text NOT NULL,
-  -- CDN key of the square logo (perks/<slug>/logo.png), like faculties.logo
-  "logo" text NOT NULL,
+  -- square logo on the CDN
+  "logo_url" text NOT NULL,
   "website" text,
   -- temporary: one email per redemption, until partner notifications are designed
   "notify_email" text,
@@ -120,8 +120,8 @@ CREATE TABLE IF NOT EXISTS "perks"."promotions" (
   "how_to_redeem" text NOT NULL,
   -- booking page, shop or wa.me link; may contain {code}
   "action_url" text,
-  -- CDN key of the promotion's image (perks/<slug>/promo.jpg); falls back to the partner's logo
-  "image" text,
+  -- falls back to the partner's logo
+  "image_url" text,
   -- where: false = only the rows in mtm_promotions__partner_locations
   "is_at_all_locations" boolean NOT NULL DEFAULT true,
   -- no map pin when it has no locations
