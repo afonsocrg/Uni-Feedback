@@ -124,10 +124,13 @@ export function CampusMap({
   listCollapsed = false,
   onListToggle,
   labels,
+  tall = false,
   ...callbacks
 }: {
   items: CampusMapItem[]
   labels?: CampusMapLabels
+  /** A taller map, for a page where the map is the main view (perks) */
+  tall?: boolean
   /** A campus picked in the list or on the map, for analytics */
   onSelect?: (item: CampusMapItem, surface: 'list' | 'pin') => void
   /** Fold the list away under the map (only when there is a map) */
@@ -256,6 +259,7 @@ export function CampusMap({
         }
         onFailed={() => setMapFailed(true)}
         mapLabel={labels?.mapLabel}
+        tall={tall}
       />
       {mapFailed && active && (
         <div className="mt-2 rounded-xl border border-border bg-card p-3">
@@ -436,9 +440,11 @@ function CampusMapCanvas({
   onPopupClose,
   popup,
   onFailed,
-  mapLabel
+  mapLabel,
+  tall
 }: {
   items: CampusMapItem[]
+  tall?: boolean
   /** Replaces "Mapa dos campi" */
   mapLabel?: string
   active: CampusMapItem | null
@@ -680,7 +686,12 @@ function CampusMapCanvas({
   }, [active, ready])
 
   return (
-    <div className="relative h-80 w-full overflow-hidden rounded-xl border border-border bg-muted md:h-[26rem]">
+    <div
+      className={cn(
+        'relative w-full overflow-hidden rounded-xl border border-border bg-muted',
+        tall ? 'h-[65vh] min-h-80 md:h-[36rem]' : 'h-80 md:h-[26rem]'
+      )}
+    >
       <div
         ref={containerRef}
         role="region"

@@ -1,5 +1,5 @@
-import { cn } from '@uni-feedback/ui'
-import { Globe, Hourglass } from 'lucide-react'
+import { Button, cn } from '@uni-feedback/ui'
+import { Globe, Hourglass, List, Map as MapIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
@@ -20,7 +20,7 @@ import { CampusMap, type CampusMapItem } from '../common/campusMap'
 import { FilterRow } from '../common/FilterRow'
 import { SearchInput } from '../common/SearchInput'
 import { PerkCard } from './PerkCard'
-import { PerksPointsBanner, type PerksStudentPoints } from './PerksPointsBanner'
+import { PerksHeader, type PerksStudentPoints } from './PerksHeader'
 
 interface Category {
   slug: string
@@ -58,11 +58,16 @@ function FilterToggle({
   )
 }
 
+/** `?map=1`: the map in place of the grid. Not a filter: clearing keeps it. */
+const MAP_PARAM = 'map'
+
 /**
- * `/vantagens` (plan step 14): the points line, search and filters (state in
- * the URL), and the list beside the map on wide screens; on phones the list
- * first with a "Mapa" toggle (V3). One pin per partner location (V2); no
- * distance and no location request (D55).
+ * `/vantagens` (plan step 14): a one-line header, search and filters (state in
+ * the URL), and the promotions as a card grid. "Ver no mapa", in the search
+ * field, swaps the grid for a map of the filtered promotions' locations
+ * (Afonso, 2026-12-20: a grid, with the map on demand, replaced the list
+ * beside a map). One pin per partner location (V2); no distance and no
+ * location request (D55).
  */
 export function PerksListPage({
   promotions,
@@ -82,13 +87,13 @@ export function PerksListPage({
   const [searchParams, setSearchParams] = useSearchParams()
   const filters = readPerkFilters(searchParams)
   const [query, setQuery] = useState(filters.query)
-  const [view, setView] = useState<'list' | 'map'>('list')
+  const mapOpen = searchParams.get(MAP_PARAM) === '1'
 
-  const setFilters = (next: PerkFilters) =>
-    setSearchParams(writePerkFilters(next), {
-      replace: true,
-      preventScrollReset: true
-    })
+  const setFilters = (next: PerkFilters) => {
+    const params = writePerkFilters(next)
+    if (mapOpen) params.set(MAP_PARAM, '1')
+    setSearchParams(params, { replace: true, preventScrollReset: true })
+  }
 
   // Only the categories some promotion is in: no chip that empties the list.
   const usedCategories = useMemo(
@@ -202,9 +207,9 @@ export function PerksListPage({
         )}
       </div>
     ) : (
-      <ul className="grid gap-3">
+      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((card, position) => (
-          <li key={card.id}>
+          <li key={card.id} className="flex">
             <PerkCard
               card={card}
               now={now}
@@ -227,6 +232,7 @@ export function PerksListPage({
     <CampusMap
       items={mapItems}
       listCollapsed
+      tall
       labels={{
         mapLabel: t('list.map_label'),
         hint: t('list.map_hint'),
@@ -235,19 +241,46 @@ export function PerksListPage({
     />
   )
 
+  // Back closes the map: opening it is a step, not a replace.
+  const setMapOpen = (open: boolean) => {
+    const params = new URLSearchParams(searchParams)
+    if (open) params.set(MAP_PARAM, '1')
+    else params.delete(MAP_PARAM)
+    setSearchParams(params, { preventScrollReset: true })
+    analytics.perks.mapToggled({ open, pinCount: mapItems.length })
+  }
+
+  const mapButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      aria-pressed={mapOpen}
+      aria-label={mapOpen ? t('list.show_list') : t('list.show_map')}
+      onClick={() => setMapOpen(!mapOpen)}
+    >
+      {mapOpen ? (
+        <List className="size-4" aria-hidden="true" />
+      ) : (
+        <MapIcon className="size-4" aria-hidden="true" />
+      )}
+      <span className="hidden sm:inline">
+        {mapOpen ? t('list.show_list') : t('list.show_map')}
+      </span>
+    </Button>
+  )
+
   return (
     <div className="container mx-auto px-4 py-6 md:py-10">
       <div className="mx-auto max-w-6xl">
-        <h1 className="mb-4 text-2xl font-semibold md:text-3xl">
-          {t('list.title')}
-        </h1>
-        <PerksPointsBanner student={student} firstMinPoints={firstMinPoints} />
+        <PerksHeader student={student} firstMinPoints={firstMinPoints} />
 
-        <div className="mt-6 space-y-3">
+        <div className="space-y-3">
           <SearchInput
             value={query}
             onChange={setQuery}
             placeholder={t('list.search_placeholder')}
+            trailing={mapButton}
           />
           <FilterRow
             filters={
@@ -306,45 +339,11 @@ export function PerksListPage({
           />
         </div>
 
-        <div className="mt-4 mb-3 flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            {t('list.count', { count: visible.length })}
-          </p>
-          {map && (
-            <div className="inline-flex rounded-lg border border-border p-0.5 text-sm lg:hidden">
-              {(['list', 'map'] as const).map((option) => (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={view === option}
-                  onClick={() => setView(option)}
-                  className={cn(
-                    'rounded-md px-3 py-1',
-                    view === option
-                      ? 'bg-muted font-medium text-foreground'
-                      : 'text-muted-foreground'
-                  )}
-                >
-                  {option === 'list' ? t('list.view_list') : t('list.view_map')}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <p className="mt-4 mb-3 text-sm text-muted-foreground">
+          {t('list.count', { count: visible.length })}
+        </p>
 
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-6">
-          <div className={cn(view === 'map' && 'hidden lg:block')}>{list}</div>
-          {map && (
-            <div
-              className={cn(
-                'lg:sticky lg:top-20 lg:self-start',
-                view === 'list' && 'hidden lg:block'
-              )}
-            >
-              {map}
-            </div>
-          )}
-        </div>
+        {mapOpen && mapItems.length > 0 ? map : list}
       </div>
     </div>
   )

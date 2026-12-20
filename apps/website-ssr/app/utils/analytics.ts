@@ -1830,6 +1830,10 @@ export const analytics = {
     searchPerformed: (props: { queryLength: number; resultsCount: number }) =>
       trackEvent('perk_search_performed', props),
 
+    /** "Ver no mapa" / "Ver lista" on `/vantagens`: how many use the map. */
+    mapToggled: (props: { open: boolean; pinCount: number }) =>
+      trackEvent('perk_map_toggled', props),
+
     /** A card opened from the list (`list`) or a map pin (`map`). */
     cardClicked: (props: {
       promotionId: number

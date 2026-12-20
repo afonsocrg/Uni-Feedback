@@ -59,7 +59,7 @@ export function PerkCard({
       to={getPerksPromotionPath(lang, card.partner.slug, card.id)}
       onClick={onClick}
       className={cn(
-        'group flex gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primaryBlue/40',
+        'group flex w-full gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primaryBlue/40',
         card.soldOut && 'opacity-60'
       )}
     >

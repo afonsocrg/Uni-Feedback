@@ -11,8 +11,17 @@ const devAllowedHosts = process.env.DEV_ALLOWED_HOSTS?.split(',')
   .map((host) => host.trim())
   .filter(Boolean)
 
+// The HMR websocket's port (Vite's default is 24678). Set it to run a second
+// dev server beside the first, from a git worktree.
+const devHmrPort = process.env.DEV_HMR_PORT
+  ? Number.parseInt(process.env.DEV_HMR_PORT)
+  : undefined
+
 export default defineConfig(({ isSsrBuild }) => ({
-  server: devAllowedHosts?.length ? { allowedHosts: devAllowedHosts } : {},
+  server: {
+    ...(devAllowedHosts?.length ? { allowedHosts: devAllowedHosts } : {}),
+    ...(devHmrPort ? { hmr: { port: devHmrPort } } : {})
+  },
   build: {
     rolldownOptions: isSsrBuild
       ? { input: './server/app.ts' }
