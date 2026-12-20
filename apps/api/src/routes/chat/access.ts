@@ -1,7 +1,7 @@
 import { CHAT_CONFIG } from '@config/chat'
 import { ChatService } from '@services/chatService'
 import type { Context } from 'hono'
-import { ForbiddenError, TooManyRequestsError } from '../utils'
+import { ForbiddenError, TooManyRequestsError, clientIp } from '../utils'
 
 /**
  * Everything that can stop a message before it reaches the model.
@@ -20,15 +20,6 @@ import { ForbiddenError, TooManyRequestsError } from '../utils'
  * it is acceptable; a Redis dependency for the alpha is not.
  */
 const ipHits = new Map<string, { count: number; resetAt: number }>()
-
-function clientIp(c: Context): string {
-  return (
-    c.req.header('cf-connecting-ip') ??
-    c.req.header('x-forwarded-for')?.split(',')[0]?.trim() ??
-    c.req.header('x-real-ip') ??
-    'unknown'
-  )
-}
 
 /**
  * Machine-readable reason on a refusal, so the client can tell them apart.

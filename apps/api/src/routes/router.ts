@@ -31,7 +31,12 @@ import {
   RemoveHelpfulVote,
   ReportFeedback
 } from './feedback'
-import { ClaimPromotion, GetClaimImage } from './perks'
+import {
+  CheckPerkCode,
+  ClaimPromotion,
+  ConfirmPerkCode,
+  GetClaimImage
+} from './perks'
 import { router as profileRouter } from './profile/router'
 import { AppError, NotFoundError, handleError } from './utils'
 
@@ -99,6 +104,8 @@ router.post('/feedback/:id/report', ReportFeedback)
 // functions in @uni-feedback/db (perks P9).
 router.post('/perks/promotions/:id/claim', ClaimPromotion)
 router.get('/perks/claims/:id/image', GetClaimImage)
+router.post('/perks/validate/check', CheckPerkCode)
+router.post('/perks/validate/confirm', ConfirmPerkCode)
 
 // Chat. Resource routes rather than /auth/*: these are operations on chats,
 // which happen to require authentication (see the api-routing-conventions skill).
