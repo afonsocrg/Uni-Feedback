@@ -98,3 +98,19 @@ export async function loadPerksPromotion(
     }
   }
 }
+
+/**
+ * `/vantagens/como-funciona`: the thresholds, the date points count from
+ * and, when logged in, the student's perk points.
+ */
+export async function loadPerksHow(request: Request) {
+  const [levels, student] = await Promise.all([
+    perks.getLevels(),
+    studentPoints(request)
+  ])
+  return {
+    thresholds: levels.map((level) => level.minPoints),
+    countsSince: perks.perkWindowStart(new Date()),
+    points: student?.points ?? null
+  }
+}

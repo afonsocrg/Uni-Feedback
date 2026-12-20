@@ -77,6 +77,11 @@ export function LandingFooter() {
           label: t('footer.links.earn_points')
         },
         {
+          // The perks pages stay noindex (perks D52): a link is not indexing
+          href: getLocalePath('perks', lang),
+          label: t('footer.links.perks')
+        },
+        {
           href: getLocalePath('giveaway', lang),
           label: t('footer.links.giveaway')
         }

@@ -54,5 +54,30 @@
     "points_other": "{{count}} points",
     "points_zero": "0 points",
     "remaining_zero": "0 left"
+  },
+  "how": {
+    "meta_title": "How perks work | Uni Feedback",
+    "meta_description": "Give feedback on your courses, earn points, and points unlock deals at places near campus.",
+    "title": "How perks work",
+    "intro": "Perks are deals at places near campus, for students who help others choose their courses. You give feedback, you earn points, and points unlock the perks.",
+    "earn_title": "Earn points by giving feedback",
+    "earn_body": "Each review of a course earns up to 20 points, and you also earn points when you invite friends. <0>How points work</0>",
+    "unlock_title": "Unlock perks",
+    "unlock_body_one": "Each perk needs a number of points. All of them need {{first}} points.",
+    "unlock_body_other": "Each perk needs a number of points: some start at {{first}} points and others at {{last}}.",
+    "unlock_not_spent": "Using a perk doesn't spend points.",
+    "use_title": "Use your code",
+    "use_body": "On the perk's page, press \"Use\". You get a code of your own, with a QR. Show it at the counter, or follow the deal's instructions (some are online).",
+    "use_personal": "The code is yours. Please don't share it: that's how partners keep offering perks.",
+    "window_title": "Which points count",
+    "window_body": "Points you earned since {{date}} count. The count moves on 1 March and 1 September: the points of this semester and the one before always count. So your points for perks can be fewer than the ones on your profile.",
+    "window_codes": "Codes you already have keep working, even if your points go down.",
+    "rules_title": "Each perk has its own rules",
+    "rules_body": "How many times you can use it, until when it lasts and, sometimes, how many spots it has. It's all on each perk's page.",
+    "your_points_one": "You have {{count}} point for perks.",
+    "your_points_other": "You have {{count}} points for perks.",
+    "your_points_zero": "You don't have points for perks yet.",
+    "see_perks": "See perks",
+    "give_feedback": "Give feedback"
   }
 }

@@ -62,6 +62,16 @@ function FilterToggle({
 const MAP_PARAM = 'map'
 
 /**
+ * Where the map opens (Afonso, 2026-12-20): Lisbon, with Carcavelos to the
+ * west and Costa da Caparica to the south. Pins outside it (Porto, Leiria,
+ * Setúbal) are a zoom out away.
+ */
+const LISBON_AREA: [[number, number], [number, number]] = [
+  [-9.35, 38.62],
+  [-9.08, 38.79]
+]
+
+/**
  * `/vantagens` (plan step 14): a one-line header, search and filters (state in
  * the URL), and the promotions as a card grid. "Ver no mapa", in the search
  * field, swaps the grid for a map of the filtered promotions' locations
@@ -233,6 +243,7 @@ export function PerksListPage({
       items={mapItems}
       listCollapsed
       tall
+      startBounds={LISBON_AREA}
       labels={{
         mapLabel: t('list.map_label'),
         hint: t('list.map_hint'),

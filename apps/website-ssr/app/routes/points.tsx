@@ -164,6 +164,31 @@ export default function PointsPage() {
           </div>
         </section>
 
+        {/* What points are for: perks (links to how perks work, Q30) */}
+        <section className="mb-16">
+          <h2 className="mb-4 text-2xl font-semibold">
+            {t('points.perks_title')}
+          </h2>
+          <p className="text-muted-foreground">
+            <Trans
+              i18nKey="points.perks_desc"
+              ns="legal"
+              components={[
+                <Link
+                  key="perks"
+                  to={getLocalePath('perks', lang)}
+                  className="font-medium text-primary hover:underline"
+                />,
+                <Link
+                  key="how"
+                  to={getLocalePath('perks-how', lang)}
+                  className="font-medium text-primary hover:underline"
+                />
+              ]}
+            />
+          </p>
+        </section>
+
         {/* Giveaway Bonus Points (time-limited) */}
         <section className="mb-16">
           <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 md:p-8">

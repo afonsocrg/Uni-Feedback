@@ -58,7 +58,7 @@ export function PerksHeader({
         <p className="mt-1 text-sm text-muted-foreground">{line}</p>
       </div>
       <Button variant="outline" size="sm" asChild className="self-start">
-        <Link to={getLocalePath('points', lang)}>
+        <Link to={getLocalePath('perks-how', lang)}>
           <Info className="size-4" aria-hidden="true" />
           {t('list.how_it_works')}
         </Link>

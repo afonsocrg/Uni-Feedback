@@ -125,12 +125,19 @@ export function CampusMap({
   onListToggle,
   labels,
   tall = false,
+  startBounds,
   ...callbacks
 }: {
   items: CampusMapItem[]
   labels?: CampusMapLabels
   /** A taller map, for a page where the map is the main view (perks) */
   tall?: boolean
+  /**
+   * The area shown at first and on "Ver todos", as [[west, south], [east,
+   * north]], in place of every pin: the perks map opens on Lisbon, and a
+   * student zooms out for Porto.
+   */
+  startBounds?: [[number, number], [number, number]]
   /** A campus picked in the list or on the map, for analytics */
   onSelect?: (item: CampusMapItem, surface: 'list' | 'pin') => void
   /** Fold the list away under the map (only when there is a map) */
@@ -260,6 +267,7 @@ export function CampusMap({
         onFailed={() => setMapFailed(true)}
         mapLabel={labels?.mapLabel}
         tall={tall}
+        startBounds={startBounds}
       />
       {mapFailed && active && (
         <div className="mt-2 rounded-xl border border-border bg-card p-3">
@@ -441,10 +449,12 @@ function CampusMapCanvas({
   popup,
   onFailed,
   mapLabel,
-  tall
+  tall,
+  startBounds
 }: {
   items: CampusMapItem[]
   tall?: boolean
+  startBounds?: [[number, number], [number, number]]
   /** Replaces "Mapa dos campi" */
   mapLabel?: string
   active: CampusMapItem | null
@@ -501,8 +511,13 @@ function CampusMapCanvas({
         if (cancelled) return
 
         const bounds = new maplibre.LngLatBounds()
-        for (const i of pinned) bounds.extend([i.longitude!, i.latitude!])
-        const fitOptions = { padding: 56, maxZoom: 15 }
+        if (startBounds) {
+          bounds.extend(startBounds[0])
+          bounds.extend(startBounds[1])
+        } else {
+          for (const i of pinned) bounds.extend([i.longitude!, i.latitude!])
+        }
+        const fitOptions = { padding: startBounds ? 16 : 56, maxZoom: 15 }
 
         map = new maplibre.Map({
           container,
