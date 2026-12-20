@@ -1,4 +1,5 @@
 export * from './admin'
+export * from './catalogue'
 export * from './claims'
 export * from './points'
 export * from './redeem'

@@ -1,0 +1,535 @@
+import { and, asc, count, eq, inArray, isNull } from 'drizzle-orm'
+import { database } from '../context'
+import {
+  categories,
+  claims,
+  levels,
+  partnerCodes,
+  partnerLocations,
+  partners,
+  promotions,
+  promotionsCategories,
+  promotionsPartnerLocations,
+  redemptions,
+  type CodeSource,
+  type PromotionStatus
+} from '../schema'
+import { getPerkPoints } from './points'
+import {
+  claimDecision,
+  promotionLifecycle,
+  type ClaimDecision,
+  type PromotionLifecycle
+} from './rules'
+
+/**
+ * Catalogue reads (perks step 9): exactly what the perks pages render, built
+ * from explicit column lists so `shared_code`, `shared_image_key`,
+ * `notify_email`, `lead_id` and other students' claims never leave here.
+ *
+ * Listed = lifecycle `active` (D44): drafts, paused, not started and ended
+ * promotions are absent from the list and the partner page.
+ */
+
+export interface PublicPartner {
+  id: number
+  slug: string
+  name: string
+  logoUrl: string
+  website: string | null
+}
+
+export interface PublicLocation {
+  id: number
+  name: string
+  address: string
+  latitude: number
+  longitude: number
+  notes: string | null
+}
+
+export interface PublicCategory {
+  id: number
+  slug: string
+  namePt: string
+  nameEn: string
+  icon: string
+  sortOrder: number
+}
+
+/** A threshold as students see it: points only, never the level's name (D53). */
+export interface PublicLevel {
+  rank: number
+  minPoints: number
+}
+
+/** A catalogue card (D52): no student state on it. */
+export interface PromotionCard {
+  id: number
+  title: string
+  badge: string
+  /** Falls back to the partner's logo on the page. */
+  imageUrl: string | null
+  isOnline: boolean
+  expiresAt: Date | null
+  /** Points needed to unlock it (the level's threshold). */
+  minPoints: number
+  partner: PublicPartner
+  /** Category slugs. */
+  categories: string[]
+  /** Where it can be used: every partner location, or the chosen ones. */
+  locations: PublicLocation[]
+  /**
+   * Claims left: the cap minus the claims so far and, for a partner pool, no
+   * more than its free codes. Null when nothing limits it.
+   */
+  remaining: number | null
+  soldOut: boolean
+}
+
+export interface PromotionDetail extends PromotionCard {
+  /** Markdown. */
+  rules: string
+  howToRedeem: string
+  startsAt: Date | null
+  usesPerStudent: number | null
+  lifecycle: PromotionLifecycle
+}
+
+const publicPartnerColumns = {
+  id: partners.id,
+  slug: partners.slug,
+  name: partners.name,
+  logoUrl: partners.logoUrl,
+  website: partners.website
+}
+
+const publicLocationColumns = {
+  id: partnerLocations.id,
+  name: partnerLocations.name,
+  address: partnerLocations.address,
+  latitude: partnerLocations.latitude,
+  longitude: partnerLocations.longitude,
+  notes: partnerLocations.notes
+}
+
+interface PromotionRow {
+  id: number
+  partnerId: number
+  status: PromotionStatus
+  title: string
+  badge: string
+  rules: string
+  howToRedeem: string
+  imageUrl: string | null
+  isAtAllLocations: boolean
+  isOnline: boolean
+  startsAt: Date | null
+  expiresAt: Date | null
+  maxClaims: number | null
+  usesPerStudent: number | null
+  codeSource: CodeSource
+  levelRank: number
+  minPoints: number
+}
+
+const promotionColumns = {
+  id: promotions.id,
+  partnerId: promotions.partnerId,
+  status: promotions.status,
+  title: promotions.title,
+  badge: promotions.badge,
+  rules: promotions.rules,
+  howToRedeem: promotions.howToRedeem,
+  imageUrl: promotions.imageUrl,
+  isAtAllLocations: promotions.isAtAllLocations,
+  isOnline: promotions.isOnline,
+  startsAt: promotions.startsAt,
+  expiresAt: promotions.expiresAt,
+  maxClaims: promotions.maxClaims,
+  usesPerStudent: promotions.usesPerStudent,
+  codeSource: promotions.codeSource,
+  levelRank: levels.rank,
+  minPoints: levels.minPoints
+}
+
+function selectPromotions() {
+  return database()
+    .select(promotionColumns)
+    .from(promotions)
+    .innerJoin(levels, eq(levels.id, promotions.levelId))
+}
+
+interface Availability {
+  claimCount: number
+  /** partner_pool only: unclaimed codes left. */
+  freeCodes: number
+  remaining: number | null
+  soldOut: boolean
+}
+
+/** Partners, locations, categories, claim counts and free codes of some promotions. */
+async function loadExtras(rows: PromotionRow[]) {
+  const promotionIds = rows.map((row) => row.id)
+  const partnerIds = [...new Set(rows.map((row) => row.partnerId))]
+  if (promotionIds.length === 0) {
+    return {
+      partnerById: new Map<number, PublicPartner>(),
+      locationsOf: () => [] as PublicLocation[],
+      categoriesOf: () => [] as string[],
+      availabilityOf: (): Availability => ({
+        claimCount: 0,
+        freeCodes: 0,
+        remaining: null,
+        soldOut: false
+      })
+    }
+  }
+
+  const [
+    partnerRows,
+    locationRows,
+    chosenLocationRows,
+    categoryRows,
+    claimCountRows,
+    freeCodeRows
+  ] = await Promise.all([
+    database()
+      .select(publicPartnerColumns)
+      .from(partners)
+      .where(inArray(partners.id, partnerIds)),
+    database()
+      .select({
+        ...publicLocationColumns,
+        partnerId: partnerLocations.partnerId
+      })
+      .from(partnerLocations)
+      .where(inArray(partnerLocations.partnerId, partnerIds))
+      .orderBy(asc(partnerLocations.id)),
+    database()
+      .select({
+        promotionId: promotionsPartnerLocations.promotionId,
+        locationId: promotionsPartnerLocations.locationId
+      })
+      .from(promotionsPartnerLocations)
+      .where(inArray(promotionsPartnerLocations.promotionId, promotionIds)),
+    database()
+      .select({
+        promotionId: promotionsCategories.promotionId,
+        slug: categories.slug
+      })
+      .from(promotionsCategories)
+      .innerJoin(categories, eq(categories.id, promotionsCategories.categoryId))
+      .where(inArray(promotionsCategories.promotionId, promotionIds))
+      .orderBy(asc(categories.sortOrder), asc(categories.id)),
+    database()
+      .select({ promotionId: claims.promotionId, total: count() })
+      .from(claims)
+      .where(inArray(claims.promotionId, promotionIds))
+      .groupBy(claims.promotionId),
+    database()
+      .select({ promotionId: partnerCodes.promotionId, total: count() })
+      .from(partnerCodes)
+      .where(
+        and(
+          inArray(partnerCodes.promotionId, promotionIds),
+          isNull(partnerCodes.claimId)
+        )
+      )
+      .groupBy(partnerCodes.promotionId)
+  ])
+
+  const partnerById = new Map(partnerRows.map((row) => [row.id, row]))
+  const locationsByPartner = new Map<number, PublicLocation[]>()
+  for (const { partnerId, ...location } of locationRows) {
+    const list = locationsByPartner.get(partnerId) ?? []
+    list.push(location)
+    locationsByPartner.set(partnerId, list)
+  }
+  const chosenByPromotion = new Map<number, Set<number>>()
+  for (const { promotionId, locationId } of chosenLocationRows) {
+    const set = chosenByPromotion.get(promotionId) ?? new Set<number>()
+    set.add(locationId)
+    chosenByPromotion.set(promotionId, set)
+  }
+  const categoriesByPromotion = new Map<number, string[]>()
+  for (const { promotionId, slug } of categoryRows) {
+    const list = categoriesByPromotion.get(promotionId) ?? []
+    list.push(slug)
+    categoriesByPromotion.set(promotionId, list)
+  }
+  const claimCounts = new Map(
+    claimCountRows.map((row) => [row.promotionId, row.total])
+  )
+  const freeCodes = new Map(
+    freeCodeRows.map((row) => [row.promotionId, row.total])
+  )
+
+  return {
+    partnerById,
+    locationsOf(row: PromotionRow): PublicLocation[] {
+      const all = locationsByPartner.get(row.partnerId) ?? []
+      if (row.isAtAllLocations) return all
+      const chosen = chosenByPromotion.get(row.id) ?? new Set<number>()
+      return all.filter((location) => chosen.has(location.id))
+    },
+    categoriesOf(row: PromotionRow): string[] {
+      return categoriesByPromotion.get(row.id) ?? []
+    },
+    availabilityOf(row: PromotionRow): Availability {
+      const claimCount = claimCounts.get(row.id) ?? 0
+      const free = freeCodes.get(row.id) ?? 0
+      const limits: number[] = []
+      if (row.maxClaims !== null) {
+        limits.push(Math.max(0, row.maxClaims - claimCount))
+      }
+      if (row.codeSource === 'partner_pool') {
+        limits.push(free)
+      }
+      const remaining = limits.length > 0 ? Math.min(...limits) : null
+      return {
+        claimCount,
+        freeCodes: free,
+        remaining,
+        soldOut: remaining === 0
+      }
+    }
+  }
+}
+
+type Extras = Awaited<ReturnType<typeof loadExtras>>
+
+function toCard(row: PromotionRow, extras: Extras): PromotionCard {
+  const partner = extras.partnerById.get(row.partnerId)
+  if (!partner) throw new Error(`perks: partner ${row.partnerId} not loaded`)
+  const { remaining, soldOut } = extras.availabilityOf(row)
+  return {
+    id: row.id,
+    title: row.title,
+    badge: row.badge,
+    imageUrl: row.imageUrl,
+    isOnline: row.isOnline,
+    expiresAt: row.expiresAt,
+    minPoints: row.minPoints,
+    partner,
+    categories: extras.categoriesOf(row),
+    locations: extras.locationsOf(row),
+    remaining,
+    soldOut
+  }
+}
+
+/**
+ * Cards in the order the list shows them: available first, then sold out
+ * (greyed, still listed: D52); the soonest to end first; newest last.
+ */
+function sortCards(cards: PromotionCard[]): PromotionCard[] {
+  const end = (card: PromotionCard) =>
+    card.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY
+  return cards.sort(
+    (a, b) =>
+      Number(a.soldOut) - Number(b.soldOut) || end(a) - end(b) || a.id - b.id
+  )
+}
+
+async function listedCards(
+  now: Date,
+  partnerId?: number
+): Promise<PromotionCard[]> {
+  const rows = (
+    await selectPromotions().where(
+      partnerId === undefined
+        ? eq(promotions.status, 'active')
+        : and(
+            eq(promotions.status, 'active'),
+            eq(promotions.partnerId, partnerId)
+          )
+    )
+  ).filter((row) => promotionLifecycle(row, now) === 'active')
+  const extras = await loadExtras(rows)
+  return sortCards(rows.map((row) => toCard(row, extras)))
+}
+
+export interface PromotionList {
+  promotions: PromotionCard[]
+  /** Every category, for the filter chips, in display order. */
+  categories: PublicCategory[]
+  /** The thresholds, lowest first, for the points copy. */
+  levels: PublicLevel[]
+}
+
+/** The `/vantagens` page: every listed promotion, with the filters' data. */
+export async function listPromotions(
+  now: Date = new Date()
+): Promise<PromotionList> {
+  const [cards, categoryRows, levelRows] = await Promise.all([
+    listedCards(now),
+    database()
+      .select({
+        id: categories.id,
+        slug: categories.slug,
+        namePt: categories.namePt,
+        nameEn: categories.nameEn,
+        icon: categories.icon,
+        sortOrder: categories.sortOrder
+      })
+      .from(categories)
+      .orderBy(asc(categories.sortOrder), asc(categories.id)),
+    database()
+      .select({ rank: levels.rank, minPoints: levels.minPoints })
+      .from(levels)
+      .orderBy(asc(levels.rank))
+  ])
+  return { promotions: cards, categories: categoryRows, levels: levelRows }
+}
+
+export interface PartnerPage {
+  partner: PublicPartner
+  locations: PublicLocation[]
+  promotions: PromotionCard[]
+}
+
+/**
+ * `/vantagens/:parceiro`. Null for an unknown slug and for a partner with no
+ * listed promotion (D74: both get the perks "not found" page).
+ */
+export async function getPartnerPage(
+  slug: string,
+  now: Date = new Date()
+): Promise<PartnerPage | null> {
+  const [partner] = await database()
+    .select(publicPartnerColumns)
+    .from(partners)
+    .where(eq(partners.slug, slug))
+  if (!partner) return null
+  const cards = await listedCards(now, partner.id)
+  if (cards.length === 0) return null
+  const locations = await database()
+    .select(publicLocationColumns)
+    .from(partnerLocations)
+    .where(eq(partnerLocations.partnerId, partner.id))
+    .orderBy(asc(partnerLocations.id))
+  return { partner, locations, promotions: cards }
+}
+
+/** The logged-in student's side of a promotion page. */
+export interface PromotionStudentState {
+  points: number
+  /** Their points count from here (start of the previous six-month window). */
+  countsSince: Date
+  /** Their claim, if any. A revoked one is never shown as a code (D46). */
+  claim: {
+    id: number
+    createdAt: Date
+    revoked: boolean
+    redemptionCount: number
+    /** Null: unlimited. */
+    usesLeft: number | null
+  } | null
+}
+
+export interface PromotionPage {
+  promotion: PromotionDetail
+  /** The button (D52, D73): "Usar", "Ver código", locked, sold out, ... */
+  decision: ClaimDecision
+  /** Null when nobody is logged in. */
+  student: PromotionStudentState | null
+}
+
+/**
+ * `/vantagens/:parceiro/:promocao`. Null when the promotion doesn't exist,
+ * belongs to another partner, or isn't listed; a student who claimed it (and
+ * wasn't revoked) still reaches it, from their codes.
+ */
+export async function getPromotionPage(
+  partnerSlug: string,
+  promotionId: number,
+  now: Date = new Date(),
+  userId?: number
+): Promise<PromotionPage | null> {
+  const [row] = await selectPromotions()
+    .innerJoin(partners, eq(partners.id, promotions.partnerId))
+    .where(and(eq(promotions.id, promotionId), eq(partners.slug, partnerSlug)))
+  if (!row) return null
+
+  const [claim, perkPoints] =
+    userId === undefined
+      ? [undefined, undefined]
+      : await Promise.all([
+          database()
+            .select({
+              id: claims.id,
+              createdAt: claims.createdAt,
+              revokedAt: claims.revokedAt
+            })
+            .from(claims)
+            .where(
+              and(eq(claims.promotionId, row.id), eq(claims.userId, userId))
+            )
+            .then((rows) => rows[0]),
+          getPerkPoints(userId, now)
+        ])
+
+  const lifecycle = promotionLifecycle(row, now)
+  const keptByClaim = claim !== undefined && claim.revokedAt === null
+  if (lifecycle !== 'active' && !keptByClaim) return null
+
+  const extras = await loadExtras([row])
+  const card = toCard(row, extras)
+  const { claimCount, freeCodes } = extras.availabilityOf(row)
+
+  const decision = claimDecision({
+    lifecycle,
+    student: perkPoints
+      ? { points: perkPoints.points, levelRank: perkPoints.level?.rank ?? null }
+      : null,
+    hasClaim: claim !== undefined,
+    promotion: {
+      levelRank: row.levelRank,
+      levelMinPoints: row.minPoints,
+      maxClaims: row.maxClaims,
+      codeSource: row.codeSource
+    },
+    claimCount,
+    hasFreePoolCode: freeCodes > 0
+  })
+
+  let student: PromotionStudentState | null = null
+  if (perkPoints) {
+    let studentClaim: PromotionStudentState['claim'] = null
+    if (claim) {
+      const [{ total }] = await database()
+        .select({ total: count() })
+        .from(redemptions)
+        .where(eq(redemptions.claimId, claim.id))
+      studentClaim = {
+        id: claim.id,
+        createdAt: claim.createdAt,
+        revoked: claim.revokedAt !== null,
+        redemptionCount: total,
+        usesLeft:
+          row.usesPerStudent === null
+            ? null
+            : Math.max(0, row.usesPerStudent - total)
+      }
+    }
+    student = {
+      points: perkPoints.points,
+      countsSince: perkPoints.countsSince,
+      claim: studentClaim
+    }
+  }
+
+  return {
+    promotion: {
+      ...card,
+      rules: row.rules,
+      howToRedeem: row.howToRedeem,
+      startsAt: row.startsAt,
+      usesPerStudent: row.usesPerStudent,
+      lifecycle
+    },
+    decision,
+    student
+  }
+}
