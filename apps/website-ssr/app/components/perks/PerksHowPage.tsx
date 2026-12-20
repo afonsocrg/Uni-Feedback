@@ -1,11 +1,5 @@
 import { Button } from '@uni-feedback/ui'
-import {
-  CalendarRange,
-  PenSquare,
-  QrCode,
-  ScrollText,
-  Unlock
-} from 'lucide-react'
+import { CalendarRange, QrCode, ScrollText, Store, Unlock } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -39,10 +33,37 @@ function Step({
 }
 
 /**
+ * The window's dates, from the start of the previous semester (perks D15):
+ * points count since `since`; on `change` the count moves on to `next`.
+ * Windows start on 1 March and 1 September, Lisbon time.
+ */
+function windowDates(countsSince: Date, lang: string) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Lisbon',
+    year: 'numeric',
+    month: 'numeric'
+  }).formatToParts(countsSince)
+  const year = Number(parts.find((part) => part.type === 'year')!.value)
+  const month = Number(parts.find((part) => part.type === 'month')!.value)
+  const format = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'pt-PT', {
+    timeZone: 'UTC',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  })
+  // Noon UTC on the 1st: the same calendar day wherever it's formatted.
+  const firstOf = (monthsLater: number) =>
+    format.format(new Date(Date.UTC(year, month - 1 + monthsLater, 1, 12)))
+  return { since: firstOf(0), next: firstOf(6), change: firstOf(12) }
+}
+
+/**
  * `/vantagens/como-funciona` (Afonso, 2026-12-20, Q30): how perks work, in
- * five short steps. Links to `/pontos` where it talks about points, and
- * `/pontos` links back where it says what points are for. The thresholds and
- * the date points count from come from the data, never from the copy.
+ * five short steps, starting from the perks themselves and then how points
+ * unlock them, with a link to `/pontos` for how to earn them (`/pontos` links
+ * back where it says what points are for). Thresholds and dates come from the
+ * data, never from the copy; "Que pontos contam" states the rule, then what
+ * it means today.
  */
 export function PerksHowPage({
   thresholds,
@@ -64,12 +85,7 @@ export function PerksHowPage({
     analytics.perks.howItWorksViewed({ isAuthenticated: points !== null })
   }, [points])
 
-  const since = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'pt-PT', {
-    timeZone: 'Europe/Lisbon',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(countsSince)
+  const dates = windowDates(countsSince, lang)
 
   return (
     <div className="container mx-auto px-4 py-10 md:py-16">
@@ -85,15 +101,15 @@ export function PerksHowPage({
         )}
 
         <div className="mt-10 space-y-8">
-          <Step icon={PenSquare} title={t('how.earn_title')}>
+          <Step icon={Store} title={t('how.perks_title')}>
             <p>
               <Trans
                 t={t}
-                i18nKey="how.earn_body"
+                i18nKey="how.perks_body"
                 components={[
                   <Link
-                    key="points"
-                    to={getLocalePath('points', lang)}
+                    key="perks"
+                    to={getLocalePath('perks', lang)}
                     className={linkClass}
                   />
                 ]}
@@ -111,13 +127,30 @@ export function PerksHowPage({
               </p>
             )}
             <p>{t('how.unlock_not_spent')}</p>
+            <p>
+              <Trans
+                t={t}
+                i18nKey="how.unlock_points_link"
+                components={[
+                  <Link
+                    key="points"
+                    to={getLocalePath('points', lang)}
+                    className={linkClass}
+                  />
+                ]}
+              />
+            </p>
           </Step>
           <Step icon={QrCode} title={t('how.use_title')}>
             <p>{t('how.use_body')}</p>
             <p>{t('how.use_personal')}</p>
           </Step>
           <Step icon={CalendarRange} title={t('how.window_title')}>
-            <p>{t('how.window_body', { date: since })}</p>
+            <p className="font-medium text-foreground">
+              {t('how.window_rule')}
+            </p>
+            <p>{t('how.window_today', dates)}</p>
+            <p>{t('how.window_profile')}</p>
             <p>{t('how.window_codes')}</p>
           </Step>
           <Step icon={ScrollText} title={t('how.rules_title')}>
