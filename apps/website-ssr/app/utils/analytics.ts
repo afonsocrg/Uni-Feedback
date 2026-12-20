@@ -1838,12 +1838,12 @@ export const analytics = {
     mapToggled: (props: { open: boolean; pinCount: number }) =>
       trackEvent('perk_map_toggled', props),
 
-    /** A card opened from the list (`list`) or a map pin (`map`). */
+    /** A card opened from the list (`list`), a map pin (`map`) or a partner page (`partner`). */
     cardClicked: (props: {
       promotionId: number
       partnerSlug: string
       position: number
-      from: 'list' | 'map'
+      from: 'list' | 'map' | 'partner'
       soldOut: boolean
     }) => trackEvent('perk_card_clicked', props),
 

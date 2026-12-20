@@ -7,7 +7,6 @@ import { useLang } from '~/hooks'
 import { useDebounce } from '~/hooks/useDebounce'
 import type { PerkCard as PerkCardData } from '~/lib/perks.server'
 import { analytics, type PerkFilter } from '~/utils/analytics'
-import { getPerksPartnerPath } from '~/utils/i18n-routes'
 import {
   NO_PERK_FILTERS,
   categoryIcon,
@@ -20,6 +19,7 @@ import { CampusMap, type CampusMapItem } from '../common/campusMap'
 import { FilterRow } from '../common/FilterRow'
 import { SearchInput } from '../common/SearchInput'
 import { PerkCard } from './PerkCard'
+import { perkMapItems } from './perkMapItems'
 import { PerksHeader, type PerksStudentPoints } from './PerksHeader'
 
 interface Category {
@@ -163,28 +163,18 @@ export function PerksListPage({
 
   const mapItems: CampusMapItem[] = useMemo(() => {
     const seen = new Set<number>()
-    const items: CampusMapItem[] = []
-    for (const card of visible) {
-      for (const location of card.locations) {
-        if (seen.has(location.id)) continue
-        seen.add(location.id)
-        items.push({
-          key: `location-${location.id}`,
-          title: `${card.partner.name} · ${location.name}`,
-          pinLabel: card.partner.name,
-          address: location.address,
-          latitude: location.latitude,
-          longitude: location.longitude,
-          logo: card.partner.logoUrl,
-          logoOwner: { name: card.partner.name, shortName: card.partner.name },
-          page: {
-            to: getPerksPartnerPath(lang, card.partner.slug),
-            label: t('list.map_partner_page', { partner: card.partner.name })
-          }
-        })
-      }
-    }
-    return items
+    return visible.flatMap((card) =>
+      perkMapItems(
+        card.partner,
+        card.locations.filter((location) => {
+          if (seen.has(location.id)) return false
+          seen.add(location.id)
+          return true
+        }),
+        lang,
+        t
+      )
+    )
   }, [visible, lang, t])
 
   const hasFilters =

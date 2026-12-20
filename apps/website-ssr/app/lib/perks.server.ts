@@ -67,6 +67,10 @@ export async function loadPerksPartner(slug: string, lang: Lang) {
   }
 }
 
+export type PerkPartnerPage = NonNullable<
+  Awaited<ReturnType<typeof loadPerksPartner>>
+>
+
 /**
  * `/vantagens/:parceiro/:promocao`; null renders the perks "not found" page.
  * A malformed id is null too.
@@ -93,11 +97,18 @@ export async function loadPerksPromotion(
     ...page,
     promotion: {
       ...localizeCard(lang, promotion),
+      startsAt: promotion.startsAt,
+      usesPerStudent: promotion.usesPerStudent,
+      lifecycle: promotion.lifecycle,
       rules: localizeLongText(lang, rules, rulesEn),
       howToRedeem: localizeLongText(lang, howToRedeem, howToRedeemEn)
     }
   }
 }
+
+export type PerkPromotionPage = NonNullable<
+  Awaited<ReturnType<typeof loadPerksPromotion>>
+>
 
 /**
  * `/vantagens/como-funciona`: the thresholds, the date points count from

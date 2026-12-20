@@ -11,7 +11,6 @@
     "title": "This partner doesn't exist or is no longer available",
     "back": "See all perks"
   },
-  "placeholder": "Coming soon.",
   "list": {
     "title": "Perks",
     "intro": "Deals near campus, unlocked with the points you earn by giving feedback.",
@@ -82,5 +81,37 @@
     "window_rule": "Every point you earned in the last two semesters counts.",
     "window_today": "Today, that means the points you earned since {{since}}. On {{change}}, the count moves on and points since {{next}} count.",
     "window_profile": "So your points for perks can be fewer than the ones on your profile."
-  }
+  },
+  "partner": {
+    "back": "All perks",
+    "website": "Website",
+    "promotions": "Perks",
+    "where": "Where it is",
+    "map_label": "Map of {{partner}}"
+  },
+  "promotion": {
+    "rules": "Rules",
+    "how_to_redeem": "How to use it",
+    "where": "Where",
+    "online_only": "Online: use it on the partner's website or social media.",
+    "how_it_works": "How do perks work?",
+    "logged_out_body": "This perk needs {{count}} points, which you earn by giving feedback on your courses.",
+    "logged_out_button": "Log in to unlock",
+    "logged_out_dialog_title": "Log in to use perks",
+    "logged_out_dialog_description": "Use your university email. Then you'll see your points and the perks you've unlocked.",
+    "locked_body": "You need {{min}} points (you have {{points}}).",
+    "locked_give_feedback": "Give feedback",
+    "locked_how_to_earn": "How to earn points",
+    "available_button": "Use",
+    "available_body": "You get a code of your own.",
+    "claimed_button": "Show code",
+    "uses_left": "{{left}} of {{total}} uses left.",
+    "used_up_body": "You've already used this perk.",
+    "sold_out_button": "Sold out",
+    "sold_out_body": "There are no codes left for this perk.",
+    "ended_button": "Ended",
+    "ended_body": "This perk has ended.",
+    "unavailable_body": "This perk isn't available yet."
+  },
+  "placeholder": "Coming soon."
 }

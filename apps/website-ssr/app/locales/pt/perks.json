@@ -11,7 +11,6 @@
     "title": "Este parceiro não existe ou já não está disponível",
     "back": "Ver todas as vantagens"
   },
-  "placeholder": "Em breve.",
   "list": {
     "title": "Vantagens",
     "intro": "Promoções perto da faculdade, desbloqueadas com os pontos que ganhas a dar feedback.",
@@ -82,5 +81,37 @@
     "window_rule": "Contam todos os pontos que ganhaste nos dois últimos semestres.",
     "window_today": "Hoje, isso quer dizer os pontos que ganhaste desde {{since}}. A {{change}}, a contagem avança e passam a contar os pontos desde {{next}}.",
     "window_profile": "Por isso, os pontos para vantagens podem ser menos do que os do teu perfil."
-  }
+  },
+  "partner": {
+    "back": "Todas as vantagens",
+    "website": "Site",
+    "promotions": "Vantagens",
+    "where": "Onde fica",
+    "map_label": "Mapa de {{partner}}"
+  },
+  "promotion": {
+    "rules": "Regras",
+    "how_to_redeem": "Como usar",
+    "where": "Onde",
+    "online_only": "Online: usa-a no site ou nas redes do parceiro.",
+    "how_it_works": "Como funcionam as vantagens?",
+    "logged_out_body": "Esta vantagem pede {{count}} pontos, que ganhas a dar feedback sobre as cadeiras.",
+    "logged_out_button": "Entra para desbloquear",
+    "logged_out_dialog_title": "Entra para usar vantagens",
+    "logged_out_dialog_description": "Usa o teu email da universidade. Depois vês os teus pontos e as vantagens que desbloqueaste.",
+    "locked_body": "Precisas de {{min}} pontos (tens {{points}}).",
+    "locked_give_feedback": "Dar feedback",
+    "locked_how_to_earn": "Como ganhar pontos",
+    "available_button": "Usar",
+    "available_body": "Recebes um código só teu.",
+    "claimed_button": "Ver código",
+    "uses_left": "Restam {{left}} de {{total}} utilizações.",
+    "used_up_body": "Já usaste esta vantagem.",
+    "sold_out_button": "Esgotado",
+    "sold_out_body": "Já não há códigos para esta vantagem.",
+    "ended_button": "Terminou",
+    "ended_body": "Esta vantagem já terminou.",
+    "unavailable_body": "Esta vantagem ainda não está disponível."
+  },
+  "placeholder": "Em breve."
 }

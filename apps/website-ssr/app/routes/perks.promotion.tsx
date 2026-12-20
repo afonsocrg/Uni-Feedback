@@ -1,6 +1,6 @@
-import { useTranslation } from 'react-i18next'
 import { data } from 'react-router'
 import { PerksNotFound } from '~/components/perks/PerksNotFound'
+import { PerksPromotionPage as PerksPromotionPageView } from '~/components/perks/PerksPromotionPage'
 import { loadPerksPromotion } from '~/lib/perks.server'
 import { detectLang } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
@@ -28,21 +28,15 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     params.partnerSlug,
     params.promotionId
   )
-  if (!page) return data({ page: null }, { status: 404 })
-  return { page }
+  if (!page) return data({ page: null, now: new Date() }, { status: 404 })
+  // One "now" for the server render and hydration (end dates).
+  return { page, now: new Date() }
 }
 
-/** `/vantagens/:parceiro/:promocao`: placeholder until step 15. */
-export default function PerksPromotionPage({
+export default function PerksPromotionPageRoute({
   loaderData
 }: Route.ComponentProps) {
-  const { t } = useTranslation('perks')
-  const { page } = loaderData
+  const { page, now } = loaderData
   if (!page) return <PerksNotFound />
-  return (
-    <div className="container mx-auto px-4 py-16 md:py-18">
-      <h1 className="text-2xl font-semibold">{page.promotion.title}</h1>
-      <p>{t('placeholder')}</p>
-    </div>
-  )
+  return <PerksPromotionPageView page={page} now={now} />
 }
