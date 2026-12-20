@@ -382,7 +382,7 @@ export async function createPartner(
     .values({
       slug: `partner-${suffix}`,
       name: `Partner ${suffix}`,
-      logoUrl: `https://cdn.example.com/perks/${suffix}.png`,
+      logo: `perks/partner-${suffix}/logo.png`,
       ...data
     })
     .returning()
