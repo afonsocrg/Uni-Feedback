@@ -638,7 +638,9 @@ schema-first workflow (`info` → `schema` → `call`).
 Frontend errors land in PostHog error tracking as `$exception` events:
 
 - **Uncaught errors and unhandled rejections:** `capture_exceptions: true` in the
-  `posthog.init` call in `root.tsx`. Nothing to do per feature.
+  `posthog.init` call in `root.tsx`. Nothing to do per feature. `before_send`
+  (`~/utils/exceptionNoise.ts`) drops the ones with no frame in our `/assets/` bundles
+  (extensions, in-app browsers); add new known noise there.
 - **Render and loader errors:** React Router catches these, so they never reach
   `window.onerror`. The root `ErrorBoundary` reports them with `captureError`
   (`source: 'error_boundary'`). 4xx route responses (404s) are skipped on purpose.
@@ -647,7 +649,8 @@ Frontend errors land in PostHog error tracking as `$exception` events:
   `~/utils/analytics`, never `posthog.captureException` directly (the one rule).
 
 Server-side errors (SSR loaders, the API) are not in PostHog; they are only in the
-container logs. Like every other event, nothing is captured in dev.
+container logs. Never log a full email address there: wrap it in `maskEmail`
+(`apps/api/src/utils/maskEmail.ts`). Like every other event, nothing is captured in dev.
 
 ## Checklist when shipping a website-ssr feature
 
