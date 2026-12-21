@@ -1130,6 +1130,16 @@ export class AuthService {
   }
 
   /**
+   * Lift the cooldown when the code could not be sent, so the student can ask
+   * for another one right away.
+   */
+  async clearOtpRateLimit(email: string): Promise<void> {
+    await database()
+      .delete(otpRateLimits)
+      .where(eq(otpRateLimits.email, email.toLowerCase()))
+  }
+
+  /**
    * Create OTP token for email
    * Deletes any existing active OTP tokens for the email
    */

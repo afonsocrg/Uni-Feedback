@@ -3,6 +3,7 @@ import { MeicFeedbackAPIError } from '@uni-feedback/api-client'
 import { Dialog, DialogContent } from '@uni-feedback/ui'
 import { type ReactNode, useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 import type { AuthUser } from '~/context/AuthContext'
 import { useOtpAuth } from '~/hooks'
@@ -97,6 +98,7 @@ export function AuthDialog({
     isSubmitting: false
   })
 
+  const { t } = useTranslation('feedback')
   const { requestOtp } = useOtpAuth()
 
   const form = useForm<EmailFormData>({
@@ -154,7 +156,7 @@ export function AuthDialog({
 
         setModalState({
           stage: 'error',
-          error: result.error || 'Failed to send verification code.'
+          error: result.error || t('auth.toast_send_failed')
         })
       }
     } catch (error) {

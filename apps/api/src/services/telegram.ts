@@ -351,7 +351,9 @@ ${statusEmoji} EMAIL ${statusText} ${statusEmoji}
 
   message = message.trim()
 
-  return sendToTelegram(env, message)
+  // Plain text: an underscore in the address or in the error name
+  // (`rate_limit_exceeded`) would make Telegram reject a Markdown message
+  return sendToTelegram(env, message, { parseMode: null })
 }
 
 export async function sendNewSignupNotification(
