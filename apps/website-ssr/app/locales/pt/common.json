@@ -93,7 +93,14 @@
     "directions": "Como chegar",
     "show_all": "Ver todos",
     "hint": "Escolhe um campus para ver onde fica.",
-    "map_failed": "Não foi possível carregar o mapa."
+    "map_failed": "Não foi possível carregar o mapa.",
+    "map_title": "Mapa",
+    "zoom_in": "Aproximar",
+    "zoom_out": "Afastar",
+    "toggle_attribution": "Mostrar ou esconder os créditos do mapa",
+    "zoom_hint_windows": "Usa Ctrl + scroll para aproximar ou afastar o mapa",
+    "zoom_hint_mac": "Usa ⌘ + scroll para aproximar ou afastar o mapa",
+    "move_hint_touch": "Usa dois dedos para mover o mapa"
   },
   "official_links": {
     "label": "{{name}} nas redes sociais",

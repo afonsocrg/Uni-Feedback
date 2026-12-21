@@ -93,7 +93,14 @@
     "directions": "Directions",
     "show_all": "Show all",
     "hint": "Pick a campus to see where it is.",
-    "map_failed": "The map couldn't load."
+    "map_failed": "The map couldn't load.",
+    "map_title": "Map",
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out",
+    "toggle_attribution": "Toggle attribution",
+    "zoom_hint_windows": "Use Ctrl + scroll to zoom the map",
+    "zoom_hint_mac": "Use ⌘ + scroll to zoom the map",
+    "move_hint_touch": "Use two fingers to move the map"
   },
   "official_links": {
     "label": "{{name}} on social media",
