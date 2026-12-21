@@ -101,14 +101,15 @@ export async function loadPerksPromotion(
 }
 
 /**
- * The perks at the bottom of a promotion page (up to four, two by two) (Afonso, 2026-12-21): the same
+ * The perks at the bottom of a promotion page (up to eight: a row that
+ * scrolls on wide screens, the first three on phones) (Afonso, 2026-12-21): the same
  * partner's first, then the same category's, then any other, in the list's
  * order. Only ones a student can still get.
  */
 export function relatedPromotions(
   all: perks.PromotionCard[],
   current: Pick<perks.PromotionCard, 'id' | 'partner' | 'categories'>,
-  limit = 4
+  limit = 8
 ): perks.PromotionCard[] {
   const closeness = (card: perks.PromotionCard) =>
     card.partner.slug === current.partner.slug

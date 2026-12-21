@@ -105,7 +105,8 @@
     "map_label": "Mapa de {{partner}}",
     "related": "Outras vantagens",
     "unlocks_at": "Desbloqueia com {{count}} pontos",
-    "claimed_body": "Já tens o teu código."
+    "claimed_body": "Já tens o teu código.",
+    "see_all": "Ver todas as vantagens"
   },
   "code": {
     "qr_label": "QR do teu código",

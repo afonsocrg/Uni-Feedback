@@ -105,7 +105,8 @@
     "map_label": "Map of {{partner}}",
     "related": "More perks",
     "unlocks_at": "Unlocks at {{count}} points",
-    "claimed_body": "You already have your code."
+    "claimed_body": "You already have your code.",
+    "see_all": "See all perks"
   },
   "code": {
     "qr_label": "QR of your code",
