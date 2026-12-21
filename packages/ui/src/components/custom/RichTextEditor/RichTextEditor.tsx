@@ -42,11 +42,15 @@ export function RichTextEditor({
   showBubbleMenu = false,
   onFormat
 }: RichTextEditorProps) {
+  // Values passed to `onChange` that haven't come back through `value` yet
+  const pendingValues = React.useRef<string[]>([])
+
   const editor = useEditor({
     immediatelyRender: false,
-    // The toolbars read `editor.isActive` during render, so they need a
-    // re-render on every transaction (v3 no longer does this by default).
-    shouldRerenderOnTransaction: true,
+    // Never re-render per transaction: text inserted by a script, character by
+    // character without a pause, then hits React's nested update limit (error
+    // #185). The toolbars subscribe to what they need in `useToolbarItems`.
+    shouldRerenderOnTransaction: false,
     extensions: [
       StarterKit.configure({
         heading: {
@@ -72,8 +76,10 @@ export function RichTextEditor({
     content: value,
     editable: !disabled,
     onUpdate: ({ editor }) => {
+      if (!onChange) return
       const markdown = editor.storage.markdown.getMarkdown()
-      onChange?.(markdown)
+      pendingValues.current.push(markdown)
+      onChange(markdown)
     },
     editorProps: {
       attributes: {
@@ -91,8 +97,17 @@ export function RichTextEditor({
     }
   })
 
-  // Update editor content when value changes externally
+  // Update editor content when value changes externally. During fast input
+  // `value` can lag behind the editor; that is our own change coming back, and
+  // applying it would erase what was typed since.
   React.useEffect(() => {
+    const echo = pendingValues.current.lastIndexOf(value)
+    if (echo !== -1) {
+      pendingValues.current.splice(0, echo + 1)
+      return
+    }
+
+    pendingValues.current = []
     if (editor && value !== editor.storage.markdown.getMarkdown()) {
       editor.commands.setContent(value, { emitUpdate: false })
     }
