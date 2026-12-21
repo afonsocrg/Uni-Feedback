@@ -1,18 +1,20 @@
-import { ArrowLeft, Globe } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Globe } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang } from '~/hooks'
 import type { PerkPromotionPage } from '~/lib/perks.server'
 import { analytics } from '~/utils/analytics'
-import { getPerksPartnerPath } from '~/utils/i18n-routes'
+import { getLocalePath } from '~/utils/i18n-routes'
 import { CampusMap } from '../common/campusMap'
 import { LocalizedText } from '../common/LocalizedText'
 import { SchoolLogo } from '../common/SchoolLogo'
 import { PerkAction } from './PerkAction'
 import { PerkEndLabel } from './PerkCard'
+import { PerkCodeCard } from './PerkCodeCard'
 import { perkMapItems } from './perkMapItems'
 import { perkState } from './perkState'
+import { useClaimPerk } from './useClaimPerk'
 
 /**
  * `/vantagens/:parceiro/:promocao` (plan step 15, D52): the promotion's
@@ -46,7 +48,11 @@ export function PerksPromotionPage({
     })
   }, [promotion.id, promotion.minPoints, partner.slug, state])
 
-  const mapItems = perkMapItems(partner, promotion.locations, lang, t)
+  const mapItems = perkMapItems(partner, promotion.locations)
+  const { card, busy, showCode, closeCode } = useClaimPerk(
+    promotion.id,
+    partner.slug
+  )
 
   const action = (
     <PerkAction
@@ -54,21 +60,21 @@ export function PerksPromotionPage({
       minPoints={promotion.minPoints}
       student={student}
       usesPerStudent={promotion.usesPerStudent}
-      // Step 16: claim and open the code card.
-      onUse={() => {}}
-      onShowCode={() => {}}
+      onShowCode={showCode}
+      busy={busy}
     />
   )
 
   return (
     <div className="container mx-auto px-4 py-6 md:py-10">
+      <PerkCodeCard card={card} surface="promotion_page" onClose={closeCode} />
       <div className="mx-auto max-w-5xl">
         <Link
-          to={getPerksPartnerPath(lang, partner.slug)}
+          to={getLocalePath('perks', lang)}
           className="mb-6 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
-          {partner.name}
+          {t('promotion.back')}
         </Link>
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -81,12 +87,20 @@ export function PerksPromotionPage({
                 size="md"
                 decorative
               />
-              <Link
-                to={getPerksPartnerPath(lang, partner.slug)}
-                className="font-medium text-muted-foreground hover:text-foreground"
-              >
-                {partner.name}
-              </Link>
+              <div>
+                <p className="font-medium">{partner.name}</p>
+                {partner.website && (
+                  <a
+                    href={partner.website}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
+                  >
+                    {t('promotion.website')}
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </a>
+                )}
+              </div>
             </div>
             <span
               lang={promotion.copyLang}
@@ -147,7 +161,9 @@ export function PerksPromotionPage({
                 <CampusMap
                   items={mapItems}
                   labels={{
-                    mapLabel: t('partner.map_label', { partner: partner.name }),
+                    mapLabel: t('promotion.map_label', {
+                      partner: partner.name
+                    }),
                     hint: t('list.map_hint'),
                     listToggle: (count) => t('list.map_list_toggle', { count })
                   }}

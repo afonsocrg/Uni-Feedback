@@ -215,13 +215,14 @@ export const routeConfig = [
         file: 'routes/perks.tsx',
         slugs: { pt: 'vantagens', en: 'perks' }
       },
-      // Above the partner pages: `como-funciona` / `how-it-works` can't be a
+      // Above the partner redirect: `como-funciona` / `how-it-works` can't be a
       // partner slug.
       {
         key: 'perks-how',
         file: 'routes/perks.how.tsx',
         slugs: { pt: 'vantagens/como-funciona', en: 'perks/how-it-works' }
       },
+      // No page: redirects to the list filtered to the partner
       {
         key: 'perks-partner',
         file: 'routes/perks.partner.tsx',

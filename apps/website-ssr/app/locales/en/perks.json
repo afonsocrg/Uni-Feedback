@@ -2,7 +2,6 @@
   "meta": {
     "list_title": "Perks for students who give feedback | Uni Feedback",
     "list_description": "Deals at places near campus, for students who share their opinion on their courses on Uni Feedback.",
-    "partner_title": "{{partner}}: student perks | Uni Feedback",
     "promotion_title": "{{title}} at {{partner}} | Uni Feedback",
     "validate_title": "Validate a code | Uni Feedback",
     "not_found_title": "Partner not found | Uni Feedback"
@@ -29,7 +28,6 @@
     "empty_filtered": "No perks match these filters.",
     "clear_filters": "Clear filters",
     "empty": "No perks available yet. Check back soon!",
-    "map_partner_page": "See {{partner}}'s perks",
     "map_label": "Map of the perks",
     "map_hint": "Pick a place to see where it is.",
     "map_list_toggle_one": "See the address",
@@ -82,13 +80,6 @@
     "window_today": "Today, that means the points you earned since {{since}}. On {{change}}, the count moves on and points since {{next}} count.",
     "window_profile": "So your points for perks can be fewer than the ones on your profile."
   },
-  "partner": {
-    "back": "All perks",
-    "website": "Website",
-    "promotions": "Perks",
-    "where": "Where it is",
-    "map_label": "Map of {{partner}}"
-  },
   "promotion": {
     "rules": "Rules",
     "how_to_redeem": "How to use it",
@@ -111,7 +102,31 @@
     "sold_out_body": "There are no codes left for this perk.",
     "ended_button": "Ended",
     "ended_body": "This perk has ended.",
-    "unavailable_body": "This perk isn't available yet."
+    "unavailable_body": "This perk isn't available yet.",
+    "back": "All perks",
+    "website": "Website",
+    "map_label": "Map of {{partner}}"
   },
-  "placeholder": "Coming soon."
+  "placeholder": "Coming soon.",
+  "code": {
+    "qr_label": "QR of your code",
+    "copy": "Copy code",
+    "copied": "Copied",
+    "copy_failed": "We couldn't copy it. Select the code and copy it by hand.",
+    "image_alt": "{{partner}} voucher",
+    "image_failed": "We couldn't load your voucher.",
+    "retry": "Try again",
+    "action_whatsapp": "Send a WhatsApp message",
+    "action_site": "Open {{partner}}'s website",
+    "personal": "This code is yours. Please don't share it: that's how partners keep offering perks."
+  },
+  "claim_failed": {
+    "locked": "You don't have enough points for this perk yet.",
+    "revoked": "Your code for this perk was cancelled. If you think this is a mistake, get in touch.",
+    "ended": "This perk has ended.",
+    "unavailable": "This perk isn't available right now.",
+    "sold_out": "This perk has sold out.",
+    "not_found": "This perk no longer exists.",
+    "error": "Something went wrong. Try again."
+  }
 }

@@ -1838,18 +1838,14 @@ export const analytics = {
     mapToggled: (props: { open: boolean; pinCount: number }) =>
       trackEvent('perk_map_toggled', props),
 
-    /** A card opened from the list (`list`), a map pin (`map`) or a partner page (`partner`). */
+    /** A promotion opened from the list (`list`) or a map pin's popup (`map`). */
     cardClicked: (props: {
       promotionId: number
       partnerSlug: string
       position: number
-      from: 'list' | 'map' | 'partner'
+      from: 'list' | 'map'
       soldOut: boolean
     }) => trackEvent('perk_card_clicked', props),
-
-    /** A partner page load. */
-    partnerViewed: (props: { partnerSlug: string; promotionCount: number }) =>
-      trackEvent('perk_partner_viewed', props),
 
     /** The perks "not found" page (D74): an old or mistyped partner link. */
     notFoundViewed: (props: { path: string }) =>

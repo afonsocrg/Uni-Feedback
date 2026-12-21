@@ -401,33 +401,22 @@ export async function listPromotions(
   return { promotions: cards, categories: categoryRows, levels: levelRows }
 }
 
-export interface PartnerPage {
-  partner: PublicPartner
-  locations: PublicLocation[]
-  promotions: PromotionCard[]
-}
-
 /**
- * `/vantagens/:parceiro`. Null for an unknown slug and for a partner with no
- * listed promotion (D74: both get the perks "not found" page).
+ * The partner behind `/vantagens/:parceiro`, which has no page of its own and
+ * leads to the list filtered to it. Null for an unknown slug and for a partner
+ * with no listed promotion (D74: both get the perks "not found" page).
  */
-export async function getPartnerPage(
+export async function getListedPartner(
   slug: string,
   now: Date = new Date()
-): Promise<PartnerPage | null> {
+): Promise<PublicPartner | null> {
   const [partner] = await database()
     .select(publicPartnerColumns)
     .from(partners)
     .where(eq(partners.slug, slug))
   if (!partner) return null
   const cards = await listedCards(now, partner.id)
-  if (cards.length === 0) return null
-  const locations = await database()
-    .select(publicLocationColumns)
-    .from(partnerLocations)
-    .where(eq(partnerLocations.partnerId, partner.id))
-    .orderBy(asc(partnerLocations.id))
-  return { partner, locations, promotions: cards }
+  return cards.length > 0 ? partner : null
 }
 
 /** The logged-in student's side of a promotion page. */

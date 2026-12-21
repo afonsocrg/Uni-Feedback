@@ -1,38 +1,30 @@
-import { data } from 'react-router'
+import { perks } from '@uni-feedback/db'
+import { data, redirect } from 'react-router'
 import { PerksNotFound } from '~/components/perks/PerksNotFound'
-import { PerksPartnerPage as PerksPartnerPageView } from '~/components/perks/PerksPartnerPage'
-import { loadPerksPartner } from '~/lib/perks.server'
-import { detectLang } from '~/utils/i18n-routes'
+import { detectLang, getPerksPartnerListPath } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
 import type { Route } from './+types/perks.partner'
 
-export function meta({ loaderData, location, matches }: Route.MetaArgs) {
+/**
+ * `/vantagens/:parceiro`: partners have no page (Afonso, 2026-12-21), but
+ * people cut a promotion's URL short and partners link to their own address.
+ * It leads to the list filtered to the partner; an unknown partner, or one
+ * with nothing listed, gets the perks "not found" page (D74).
+ */
+export function meta({ location, matches }: Route.MetaArgs) {
   const t = metaT(location, 'perks')
-  const page = loaderData?.page
   return buildMeta({
     matches,
-    title: page
-      ? t('meta.partner_title', { partner: page.partner.name })
-      : t('meta.not_found_title'),
+    title: t('meta.not_found_title'),
     robots: 'noindex, nofollow'
   })
 }
 
 export async function loader({ params, request }: Route.LoaderArgs) {
-  const page = await loadPerksPartner(
-    params.partnerSlug,
-    detectLang(new URL(request.url).pathname)
-  )
-  // D74: the perks "not found" page, with a real 404 status.
-  if (!page) return data({ page: null, now: new Date() }, { status: 404 })
-  // One "now" for the server render and hydration (end dates).
-  return { page, now: new Date() }
+  const partner = await perks.getListedPartner(params.partnerSlug)
+  if (!partner) return data(null, { status: 404 })
+  const lang = detectLang(new URL(request.url).pathname)
+  return redirect(getPerksPartnerListPath(lang, partner.name))
 }
 
-export default function PerksPartnerPageRoute({
-  loaderData
-}: Route.ComponentProps) {
-  const { page, now } = loaderData
-  if (!page) return <PerksNotFound />
-  return <PerksPartnerPageView page={page} now={now} />
-}
+export default PerksNotFound

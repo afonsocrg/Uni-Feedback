@@ -199,21 +199,16 @@ describe('perks catalogue', () => {
     })
   })
 
-  describe('getPartnerPage', () => {
-    it('returns the partner with its listed promotions only', async () => {
+  describe('getListedPartner', () => {
+    it('returns a partner with a listed promotion, without hidden fields', async () => {
       await withTestDb(async () => {
         const partner = await createPartner({ slug: 'escape-hunt' })
-        await addLocation(partner.id, 'Baixa')
-        const active = await createPromotion({ partnerId: partner.id })
-        await createPromotion({ partnerId: partner.id, status: 'draft' })
-        await createPromotion() // another partner's
+        await createPromotion({ partnerId: partner.id })
 
-        const page = await perks.getPartnerPage('escape-hunt', NOW)
+        const found = await perks.getListedPartner('escape-hunt', NOW)
 
-        expect(page?.partner.slug).toBe('escape-hunt')
-        expect(page?.locations.map((l) => l.name)).toEqual(['Baixa'])
-        expect(page?.promotions.map((p) => p.id)).toEqual([active.id])
-        expect(hiddenFieldsIn(page)).toEqual([])
+        expect(found?.slug).toBe('escape-hunt')
+        expect(hiddenFieldsIn(found)).toEqual([])
       })
     })
 
@@ -222,8 +217,8 @@ describe('perks catalogue', () => {
         const partner = await createPartner({ slug: 'limitless' })
         await createPromotion({ partnerId: partner.id, status: 'draft' })
 
-        expect(await perks.getPartnerPage('nao-existe', NOW)).toBeNull()
-        expect(await perks.getPartnerPage('limitless', NOW)).toBeNull()
+        expect(await perks.getListedPartner('nao-existe', NOW)).toBeNull()
+        expect(await perks.getListedPartner('limitless', NOW)).toBeNull()
       })
     })
   })

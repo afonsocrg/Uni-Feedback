@@ -102,10 +102,13 @@ export async function loader({ request }: Route.LoaderArgs) {
   // cosmetic, since switching the API off already gives students the resting
   // screen on its own.
   const showChatEntryPoints = process.env.SHOW_CHAT_ENTRY_POINTS === 'true'
+  // Whether to link to the perks pages. See `useShowPerksEntryPoints`.
+  const showPerksEntryPoints = process.env.SHOW_PERKS_ENTRY_POINTS === 'true'
   return {
     lang,
     theme,
     showChatEntryPoints,
+    showPerksEntryPoints,
     origin: getRequestOrigin(request)
   }
 }

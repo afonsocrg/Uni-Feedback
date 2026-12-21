@@ -1,7 +1,7 @@
 import { Info, PenSquare, Users } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useLang } from '~/hooks'
+import { useLang, useShowPerksEntryPoints } from '~/hooks'
 import { analytics, getPageName } from '~/utils/analytics'
 import {
   FEEDBACK_CATEGORIES,
@@ -24,6 +24,7 @@ export default function PointsPage() {
   const { t } = useTranslation('legal')
   const { t: tFeedback } = useTranslation('feedback')
   const lang = useLang()
+  const showPerksEntryPoints = useShowPerksEntryPoints()
 
   const categoryLabels: Record<
     FeedbackCategoryKey,
@@ -165,29 +166,31 @@ export default function PointsPage() {
         </section>
 
         {/* What points are for: perks (links to how perks work, Q30) */}
-        <section className="mb-16">
-          <h2 className="mb-4 text-2xl font-semibold">
-            {t('points.perks_title')}
-          </h2>
-          <p className="text-muted-foreground">
-            <Trans
-              i18nKey="points.perks_desc"
-              ns="legal"
-              components={[
-                <Link
-                  key="perks"
-                  to={getLocalePath('perks', lang)}
-                  className="font-medium text-primary hover:underline"
-                />,
-                <Link
-                  key="how"
-                  to={getLocalePath('perks-how', lang)}
-                  className="font-medium text-primary hover:underline"
-                />
-              ]}
-            />
-          </p>
-        </section>
+        {showPerksEntryPoints && (
+          <section className="mb-16">
+            <h2 className="mb-4 text-2xl font-semibold">
+              {t('points.perks_title')}
+            </h2>
+            <p className="text-muted-foreground">
+              <Trans
+                i18nKey="points.perks_desc"
+                ns="legal"
+                components={[
+                  <Link
+                    key="perks"
+                    to={getLocalePath('perks', lang)}
+                    className="font-medium text-primary hover:underline"
+                  />,
+                  <Link
+                    key="how"
+                    to={getLocalePath('perks-how', lang)}
+                    className="font-medium text-primary hover:underline"
+                  />
+                ]}
+              />
+            </p>
+          </section>
+        )}
 
         {/* Giveaway Bonus Points (time-limited) */}
         <section className="mb-16">

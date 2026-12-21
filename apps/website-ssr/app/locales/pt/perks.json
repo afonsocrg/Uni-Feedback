@@ -2,7 +2,6 @@
   "meta": {
     "list_title": "Vantagens para quem dá feedback | Uni Feedback",
     "list_description": "Promoções em negócios perto da faculdade, para os alunos que partilham a opinião sobre as cadeiras no Uni Feedback.",
-    "partner_title": "{{partner}}: vantagens para alunos | Uni Feedback",
     "promotion_title": "{{title}} em {{partner}} | Uni Feedback",
     "validate_title": "Validar código | Uni Feedback",
     "not_found_title": "Parceiro não encontrado | Uni Feedback"
@@ -29,7 +28,6 @@
     "empty_filtered": "Nenhuma vantagem com estes filtros.",
     "clear_filters": "Limpar filtros",
     "empty": "Ainda não há vantagens disponíveis. Volta em breve!",
-    "map_partner_page": "Ver as vantagens de {{partner}}",
     "map_label": "Mapa das vantagens",
     "map_hint": "Escolhe um sítio para ver onde fica.",
     "map_list_toggle_one": "Ver a morada",
@@ -82,13 +80,6 @@
     "window_today": "Hoje, isso quer dizer os pontos que ganhaste desde {{since}}. A {{change}}, a contagem avança e passam a contar os pontos desde {{next}}.",
     "window_profile": "Por isso, os pontos para vantagens podem ser menos do que os do teu perfil."
   },
-  "partner": {
-    "back": "Todas as vantagens",
-    "website": "Site",
-    "promotions": "Vantagens",
-    "where": "Onde fica",
-    "map_label": "Mapa de {{partner}}"
-  },
   "promotion": {
     "rules": "Regras",
     "how_to_redeem": "Como usar",
@@ -111,7 +102,31 @@
     "sold_out_body": "Já não há códigos para esta vantagem.",
     "ended_button": "Terminou",
     "ended_body": "Esta vantagem já terminou.",
-    "unavailable_body": "Esta vantagem ainda não está disponível."
+    "unavailable_body": "Esta vantagem ainda não está disponível.",
+    "back": "Todas as vantagens",
+    "website": "Site",
+    "map_label": "Mapa de {{partner}}"
   },
-  "placeholder": "Em breve."
+  "placeholder": "Em breve.",
+  "code": {
+    "qr_label": "QR do teu código",
+    "copy": "Copiar código",
+    "copied": "Copiado",
+    "copy_failed": "Não conseguimos copiar. Seleciona o código e copia-o à mão.",
+    "image_alt": "Voucher de {{partner}}",
+    "image_failed": "Não conseguimos carregar o teu voucher.",
+    "retry": "Tentar de novo",
+    "action_whatsapp": "Enviar mensagem no WhatsApp",
+    "action_site": "Abrir o site de {{partner}}",
+    "personal": "Este código é teu. Não o partilhes: é assim que os parceiros continuam a oferecer vantagens."
+  },
+  "claim_failed": {
+    "locked": "Ainda não tens pontos suficientes para esta vantagem.",
+    "revoked": "O teu código para esta vantagem foi anulado. Se achas que é engano, fala connosco.",
+    "ended": "Esta vantagem já terminou.",
+    "unavailable": "Esta vantagem não está disponível de momento.",
+    "sold_out": "Esta vantagem esgotou.",
+    "not_found": "Esta vantagem já não existe.",
+    "error": "Algo correu mal. Tenta de novo."
+  }
 }

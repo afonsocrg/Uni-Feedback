@@ -6,7 +6,12 @@ import {
   LanguagePreferenceControl,
   ThemePreferenceControl
 } from '~/components/layout/PreferenceControls'
-import { useAuth, useLang, useShowChatEntryPoints } from '~/hooks'
+import {
+  useAuth,
+  useLang,
+  useShowChatEntryPoints,
+  useShowPerksEntryPoints
+} from '~/hooks'
 import { useLastVisitedPath } from '~/hooks/useLastVisitedPath'
 import { analytics, getPageName } from '~/utils/analytics'
 import { INSTAGRAM_URL, TIKTOK_URL } from '~/utils/constants'
@@ -28,6 +33,7 @@ export function LandingFooter() {
   const { t } = useTranslation()
   const lang = useLang()
   const showChatEntryPoints = useShowChatEntryPoints()
+  const showPerksEntryPoints = useShowPerksEntryPoints()
   const { isAuthenticated } = useAuth()
   const lastVisitedPath = useLastVisitedPath()
   const browsePath = getLocalePath('browse', lang)
@@ -76,11 +82,15 @@ export function LandingFooter() {
           href: getLocalePath('points', lang),
           label: t('footer.links.earn_points')
         },
-        {
-          // The perks pages stay noindex (perks D52): a link is not indexing
-          href: getLocalePath('perks', lang),
-          label: t('footer.links.perks')
-        },
+        // The perks pages stay noindex (perks D52): a link is not indexing
+        ...(showPerksEntryPoints
+          ? [
+              {
+                href: getLocalePath('perks', lang),
+                label: t('footer.links.perks')
+              }
+            ]
+          : []),
         {
           href: getLocalePath('giveaway', lang),
           label: t('footer.links.giveaway')

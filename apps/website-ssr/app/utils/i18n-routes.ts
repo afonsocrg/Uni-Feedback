@@ -144,6 +144,13 @@ function swapDynamicPath(path: string, from: Lang): string {
       : `${getLocalePath('profile', to)}/${segment}`
   }
 
+  // Perks: only the base changes (/vantagens/stat/9 <-> /en/perks/stat/9)
+  const perksBase = getLocalePath('perks', from)
+  if (path.startsWith(`${perksBase}/`)) {
+    const to: Lang = from === 'pt' ? 'en' : 'pt'
+    return getLocalePath('perks', to) + path.slice(perksBase.length)
+  }
+
   if (from === 'pt') {
     if (path.startsWith(`/${COURSE_SEGMENT.pt}/`)) {
       const rest = path.slice(`/${COURSE_SEGMENT.pt}/`.length)
@@ -314,9 +321,12 @@ export function getFeedbackAnchor(
   return `${getCoursePath(lang, courseId)}#feedback-${feedbackId}`
 }
 
-/** `/vantagens/:partnerSlug` (EN `/en/perks/:partnerSlug`). */
-export function getPerksPartnerPath(lang: Lang, partnerSlug: string): string {
-  return `${getLocalePath('perks', lang)}/${partnerSlug}`
+/** `/vantagens?q=STAT`: the perks list, searched for one partner. */
+export function getPerksPartnerListPath(
+  lang: Lang,
+  partnerName: string
+): string {
+  return `${getLocalePath('perks', lang)}?q=${encodeURIComponent(partnerName)}`
 }
 
 /** `/vantagens/:partnerSlug/:promotionId`. */
@@ -325,5 +335,5 @@ export function getPerksPromotionPath(
   partnerSlug: string,
   promotionId: number
 ): string {
-  return `${getPerksPartnerPath(lang, partnerSlug)}/${promotionId}`
+  return `${getLocalePath('perks', lang)}/${partnerSlug}/${promotionId}`
 }

@@ -1,10 +1,6 @@
-import type { TFunction } from 'i18next'
-import type { Lang } from '~/i18n/config'
-import { getPerksPartnerPath } from '~/utils/i18n-routes'
 import type { CampusMapItem } from '../common/campusMap'
 
 interface MapPartner {
-  slug: string
   name: string
   logoUrl: string
 }
@@ -19,16 +15,13 @@ interface MapLocation {
 }
 
 /**
- * A partner's locations as campus-map pins: its logo on the pin, its page in
- * the popup (unless the map is on that page already). The list page, the
- * partner page and the promotion page all draw them this way.
+ * A partner's locations as campus-map pins, with its logo on the pin. The
+ * list page adds the promotions of each location to its popup (`links`); the
+ * promotion page is already on the only one that matters.
  */
 export function perkMapItems(
   partner: MapPartner,
-  locations: MapLocation[],
-  lang: Lang,
-  t: TFunction<'perks'>,
-  { linkPartner = true }: { linkPartner?: boolean } = {}
+  locations: MapLocation[]
 ): CampusMapItem[] {
   return locations.map((location) => ({
     key: `location-${location.id}`,
@@ -39,12 +32,6 @@ export function perkMapItems(
     longitude: location.longitude,
     details: location.notes?.value,
     logo: partner.logoUrl,
-    logoOwner: { name: partner.name, shortName: partner.name },
-    page: linkPartner
-      ? {
-          to: getPerksPartnerPath(lang, partner.slug),
-          label: t('list.map_partner_page', { partner: partner.name })
-        }
-      : undefined
+    logoOwner: { name: partner.name, shortName: partner.name }
   }))
 }

@@ -78,6 +78,8 @@ export interface CampusMapItem {
   website?: string | null
   /** Its page on Uni Feedback, linked first in its popup */
   page?: { to: string; label: string }
+  /** Several things here, each with its page (a partner's promotions) */
+  links?: { to: string; label: string; onClick?: () => void }[]
   /** The school's square logo (a CDN path), shown instead of the dot */
   logo?: string | null
   /** Who the logo belongs to, for its initials when it has no image */
@@ -404,6 +406,22 @@ function CampusCard({
             <ArrowRight aria-hidden="true" />
           </Link>
         </Button>
+      )}
+      {item.links && item.links.length > 0 && (
+        <ul className="mt-2 divide-y divide-border border-y border-border">
+          {item.links.map((link) => (
+            <li key={link.to}>
+              <Link
+                to={link.to}
+                onClick={link.onClick}
+                className="flex items-center justify-between gap-2 py-2 font-medium text-primaryBlue hover:underline"
+              >
+                {link.label}
+                <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       {(hasPin(item) || (item.website && !item.page)) && (
         // Quiet on purpose: few will want directions, and `onDirections`

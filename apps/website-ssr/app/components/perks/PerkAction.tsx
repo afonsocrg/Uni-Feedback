@@ -14,14 +14,13 @@ type StudentState = perks.PromotionStudentState
  * logged out ("Entra para desbloquear", the auth dialog with `trigger:
  * perks`), locked (points needed, "Dar feedback", how to earn points),
  * available ("Usar"), claimed ("Ver código", uses left), used up, sold out,
- * ended. `onUse` and `onShowCode` are step 16's (claim, code card).
+ * ended. "Usar" and "Ver código" are the same action: claim, show the code.
  */
 export function PerkAction({
   state,
   minPoints,
   student,
   usesPerStudent,
-  onUse,
   onShowCode,
   busy = false
 }: {
@@ -29,7 +28,6 @@ export function PerkAction({
   minPoints: number
   student: StudentState | null
   usesPerStudent: number | null
-  onUse: () => void
   onShowCode: () => void
   busy?: boolean
 }) {
@@ -92,7 +90,12 @@ export function PerkAction({
     case 'available':
       content = (
         <>
-          <Button className="w-full" size="lg" onClick={onUse} disabled={busy}>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={onShowCode}
+            disabled={busy}
+          >
             {t('promotion.available_button')}
           </Button>
           {body(t('promotion.available_body'))}
@@ -103,7 +106,12 @@ export function PerkAction({
       const usesLeft = student?.claim?.usesLeft ?? null
       content = (
         <>
-          <Button className="w-full" size="lg" onClick={onShowCode}>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={onShowCode}
+            disabled={busy}
+          >
             {t('promotion.claimed_button')}
           </Button>
           {usesLeft !== null &&
@@ -130,6 +138,7 @@ export function PerkAction({
             size="lg"
             variant="outline"
             onClick={onShowCode}
+            disabled={busy}
           >
             {t('promotion.claimed_button')}
           </Button>

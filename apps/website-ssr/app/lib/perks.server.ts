@@ -54,23 +54,6 @@ export async function loadPerksList(request: Request, lang: Lang) {
   }
 }
 
-/** `/vantagens/:parceiro`; null renders the perks "not found" page (D74). */
-export async function loadPerksPartner(slug: string, lang: Lang) {
-  const page = await perks.getPartnerPage(slug)
-  if (!page) return null
-  return {
-    partner: page.partner,
-    locations: page.locations.map((location) =>
-      localizeLocation(lang, location)
-    ),
-    promotions: page.promotions.map((card) => localizeCard(lang, card))
-  }
-}
-
-export type PerkPartnerPage = NonNullable<
-  Awaited<ReturnType<typeof loadPerksPartner>>
->
-
 /**
  * `/vantagens/:parceiro/:promocao`; null renders the perks "not found" page.
  * A malformed id is null too.

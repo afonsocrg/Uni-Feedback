@@ -7,6 +7,7 @@ import { useLang } from '~/hooks'
 import { useDebounce } from '~/hooks/useDebounce'
 import type { PerkCard as PerkCardData } from '~/lib/perks.server'
 import { analytics, type PerkFilter } from '~/utils/analytics'
+import { getPerksPromotionPath } from '~/utils/i18n-routes'
 import {
   NO_PERK_FILTERS,
   categoryIcon,
@@ -162,20 +163,31 @@ export function PerksListPage({
   }
 
   const mapItems: CampusMapItem[] = useMemo(() => {
-    const seen = new Set<number>()
-    return visible.flatMap((card) =>
-      perkMapItems(
-        card.partner,
-        card.locations.filter((location) => {
-          if (seen.has(location.id)) return false
-          seen.add(location.id)
-          return true
-        }),
-        lang,
-        t
-      )
-    )
-  }, [visible, lang, t])
+    // One pin per location, with every promotion that is valid there
+    const pins = new Map<string, CampusMapItem>()
+    visible.forEach((card, position) => {
+      const link = {
+        to: getPerksPromotionPath(lang, card.partner.slug, card.id),
+        label: card.title,
+        onClick: () =>
+          analytics.perks.cardClicked({
+            promotionId: card.id,
+            partnerSlug: card.partner.slug,
+            position,
+            from: 'map',
+            soldOut: card.soldOut
+          })
+      }
+      for (const item of perkMapItems(card.partner, card.locations)) {
+        const pin = pins.get(item.key)
+        pins.set(item.key, {
+          ...item,
+          links: [...(pin?.links ?? []), link]
+        })
+      }
+    })
+    return [...pins.values()]
+  }, [visible, lang])
 
   const hasFilters =
     filters.category !== null ||
