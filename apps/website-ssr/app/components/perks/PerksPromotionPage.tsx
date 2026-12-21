@@ -33,7 +33,8 @@ export function PerksPromotionPage({
   const lang = useLang()
   const { promotion, decision, student } = page
   const { partner } = promotion
-  const state = perkState(decision, student)
+  const ended = promotion.lifecycle === 'ended'
+  const state = perkState(decision, student, promotion.lifecycle)
 
   // D33: one event per page view, with the state the student found it in.
   const openedRef = useRef(false)
@@ -122,10 +123,16 @@ export function PerksPromotionPage({
                   {t('card.online')}
                 </span>
               )}
-              {promotion.expiresAt && (
-                <PerkEndLabel expiresAt={promotion.expiresAt} now={now} />
+              {ended ? (
+                <span className="font-medium text-foreground">
+                  {t('promotion.ended_button')}
+                </span>
+              ) : (
+                promotion.expiresAt && (
+                  <PerkEndLabel expiresAt={promotion.expiresAt} now={now} />
+                )
               )}
-              {promotion.soldOut ? (
+              {ended ? null : promotion.soldOut ? (
                 <span className="font-medium text-foreground">
                   {t('card.sold_out')}
                 </span>
