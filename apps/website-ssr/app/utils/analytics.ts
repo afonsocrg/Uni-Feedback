@@ -1840,7 +1840,7 @@ export const analytics = {
 
     /** A promotion opened from the list (`list`) or a map pin's popup (`map`). */
     cardClicked: (props: {
-      promotionId: number
+      promotionId: string
       partnerSlug: string
       position: number
       from: 'list' | 'map'
@@ -1856,7 +1856,7 @@ export const analytics = {
      * between the list and a claim. `threshold` is the points it needs.
      */
     opened: (props: {
-      promotionId: number
+      promotionId: string
       partnerSlug: string
       threshold: number
       state: PerkState
@@ -1867,7 +1867,7 @@ export const analytics = {
      * student coming back to their code (D73).
      */
     claimed: (props: {
-      promotionId: number
+      promotionId: string
       partnerSlug: string
       isNew: boolean
       surface: PerkSurface
@@ -1875,21 +1875,25 @@ export const analytics = {
 
     /** "Usar" refused or failed: the reason the page showed. */
     claimFailed: (props: {
-      promotionId: number
+      promotionId: string
       partnerSlug: string
       reason: PerkClaimFailure
     }) => trackEvent('perk_claim_failed', props),
 
     /** The code card opened full screen (to show at the counter). */
     codeShown: (props: {
-      promotionId: number
+      promotionId: string
       partnerSlug: string
       surface: PerkSurface
     }) => trackEvent('perk_code_shown', props),
 
+    /** "Os meus códigos" on the profile opened, with how many codes it has. */
+    codesViewed: (props: { codeCount: number }) =>
+      trackEvent('perk_codes_viewed', props),
+
     /** The partner's booking, shop or WhatsApp link (D32: no redirect). */
     actionClicked: (props: {
-      promotionId: number
+      promotionId: string
       partnerSlug: string
       surface: PerkSurface
     }) => trackEvent('perk_action_clicked', props)

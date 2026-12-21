@@ -33,7 +33,7 @@ function failureReason(error: unknown): PerkClaimFailure {
  * the uses left as of now. A refusal (it sold out meanwhile) is a toast, and
  * the page reloads its data so the button shows the new state.
  */
-export function useClaimPerk(promotionId: number, partnerSlug: string) {
+export function useClaimPerk(promotionId: string, partnerSlug: string) {
   const { t } = useTranslation('perks')
   const revalidator = useRevalidator()
   const [card, setCard] = useState<PerkCodeCard | null>(null)

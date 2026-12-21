@@ -307,6 +307,10 @@
     "delete_confirm_btn": "Delete Account",
     "toast_deleted": "Your account has been deleted successfully",
     "toast_delete_failed": "Failed to delete account. Please try again.",
+    "tab_journey_short": "Journey",
+    "tab_feedback_short": "Feedback",
+    "tab_codes_short": "Codes",
+    "tab_codes": "My codes",
     "tab_journey": "My journey",
     "journey": {
       "why": "The chat will know which courses to look for, so you don't have to tell it every time. All your information stays anonymous.",

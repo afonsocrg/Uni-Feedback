@@ -23,7 +23,7 @@ export class ClaimPromotion extends OpenAPIRoute {
     description:
       'Claims a promotion for the logged-in student and returns their code card. Idempotent: an existing claim returns the same card.',
     request: {
-      params: z.object({ id: z.coerce.number().int().positive() })
+      params: z.object({ id: z.string() })
     },
     responses: {
       '200': { description: "The student's code card" },
@@ -38,7 +38,9 @@ export class ClaimPromotion extends OpenAPIRoute {
     const { user } = await requireAuth(c)
     const { params } = await this.getValidatedData<typeof this.schema>()
 
-    const result = await perks.claimPromotion(user.id, params.id)
+    const promotionId = await perks.findPromotionId(params.id)
+    if (promotionId === null) throw new NotFoundError('Promotion not found')
+    const result = await perks.claimPromotion(user.id, promotionId)
     switch (result.result) {
       case 'claimed': {
         if (result.isNew) {

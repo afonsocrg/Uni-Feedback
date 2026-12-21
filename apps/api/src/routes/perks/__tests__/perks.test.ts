@@ -1,4 +1,4 @@
-import { database, perks } from '@uni-feedback/db'
+import { database } from '@uni-feedback/db'
 import { claims } from '@uni-feedback/db/schema'
 import { eq } from 'drizzle-orm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -21,7 +21,7 @@ const env = {
   R2_BUCKET_NAME: 'uni-feedback-private'
 }
 
-const claim = (promotionId: number, cookie?: string) =>
+const claim = (promotionId: string, cookie?: string) =>
   app.request(
     `/perks/promotions/${promotionId}/claim`,
     { method: 'POST', headers: cookie ? { Cookie: cookie } : {} },
@@ -51,7 +51,7 @@ describe('perks routes', () => {
     it('needs a logged-in student', async () => {
       await withTestDb(async () => {
         const promotion = await createPromotion()
-        expect((await claim(promotion.id)).status).toBe(401)
+        expect((await claim(promotion.publicId)).status).toBe(401)
       })
     })
 
@@ -69,8 +69,8 @@ describe('perks routes', () => {
         })
         const { cookie } = await student()
 
-        const first = await claim(promotion.id, cookie)
-        const second = await claim(promotion.id, cookie)
+        const first = await claim(promotion.publicId, cookie)
+        const second = await claim(promotion.publicId, cookie)
 
         expect(first.status).toBe(200)
         expect(second.status).toBe(200)
@@ -81,7 +81,7 @@ describe('perks routes', () => {
         expect(b.card).toEqual(a.card)
         expect(a.card).toMatchObject({
           promotion: {
-            id: promotion.id,
+            id: promotion.publicId,
             title: promotion.title,
             howToRedeem: promotion.howToRedeem,
             lifecycle: 'active'
@@ -111,7 +111,7 @@ describe('perks routes', () => {
         })
         const { cookie } = await student()
 
-        const res = await claim(promotion.id, cookie)
+        const res = await claim(promotion.publicId, cookie)
         const { card } = await res.json()
 
         expect(card.code).toBe('UNIFEEDBACK15')
@@ -130,32 +130,38 @@ describe('perks routes', () => {
         const draft = await createPromotion({ status: 'draft' })
         const full = await createPromotion({ maxClaims: 1 })
         const [rich, other] = [await student(60), await student(60)]
-        await claim(full.id, other.cookie)
+        await claim(full.publicId, other.cookie)
 
         const answer = async (res: Response) => ({
           status: res.status,
           body: await res.json()
         })
 
-        expect(await answer(await claim(locked.id, rich.cookie))).toMatchObject(
-          {
-            status: 403,
-            body: { data: { reason: 'locked', pointsNeeded: 90 } }
-          }
-        )
-        expect(await answer(await claim(ended.id, rich.cookie))).toMatchObject({
+        expect(
+          await answer(await claim(locked.publicId, rich.cookie))
+        ).toMatchObject({
+          status: 403,
+          body: { data: { reason: 'locked', pointsNeeded: 90 } }
+        })
+        expect(
+          await answer(await claim(ended.publicId, rich.cookie))
+        ).toMatchObject({
           status: 409,
           body: { data: { reason: 'ended' } }
         })
-        expect(await answer(await claim(draft.id, rich.cookie))).toMatchObject({
+        expect(
+          await answer(await claim(draft.publicId, rich.cookie))
+        ).toMatchObject({
           status: 409,
           body: { data: { reason: 'unavailable' } }
         })
-        expect(await answer(await claim(full.id, rich.cookie))).toMatchObject({
+        expect(
+          await answer(await claim(full.publicId, rich.cookie))
+        ).toMatchObject({
           status: 409,
           body: { data: { reason: 'sold_out' } }
         })
-        expect((await claim(999999, rich.cookie)).status).toBe(404)
+        expect((await claim('nao-existe', rich.cookie)).status).toBe(404)
       })
     })
 
@@ -163,13 +169,13 @@ describe('perks routes', () => {
       await withTestDb(async () => {
         const promotion = await createPromotion()
         const { user, cookie } = await student()
-        await claim(promotion.id, cookie)
+        await claim(promotion.publicId, cookie)
         await database()
           .update(claims)
           .set({ revokedAt: new Date(), revokedReason: 'farming' })
           .where(eq(claims.userId, user.id))
 
-        const res = await claim(promotion.id, cookie)
+        const res = await claim(promotion.publicId, cookie)
 
         expect(res.status).toBe(403)
         expect(await res.json()).toMatchObject({ data: { reason: 'revoked' } })
@@ -184,7 +190,7 @@ describe('perks routes', () => {
         sharedImageKey: 'a1b2c3/voucher.png'
       })
       const owner = await student()
-      const res = await claim(promotion.id, owner.cookie)
+      const res = await claim(promotion.publicId, owner.cookie)
       const { card } = await res.json()
       return { owner, claimId: card.claimId as number }
     }
@@ -211,7 +217,9 @@ describe('perks routes', () => {
         const { owner, claimId } = await claimedImage()
         const stranger = await student()
         const plain = await createPromotion()
-        const { card } = await (await claim(plain.id, owner.cookie)).json()
+        const { card } = await (
+          await claim(plain.publicId, owner.cookie)
+        ).json()
 
         expect((await image(claimId)).status).toBe(401)
         expect((await image(claimId, stranger.cookie)).status).toBe(404)
@@ -226,14 +234,40 @@ describe('perks routes', () => {
     })
   })
 
-  it("never lists another student's claims", async () => {
-    await withTestDb(async () => {
-      const promotion = await createPromotion()
-      const [a, b] = [await student(), await student()]
-      await claim(promotion.id, a.cookie)
+  describe('GET /perks/claims', () => {
+    const list = (cookie?: string) =>
+      app.request(
+        '/perks/claims',
+        { headers: cookie ? { Cookie: cookie } : {} },
+        env
+      )
 
-      expect(await perks.getStudentClaims(a.user.id)).toHaveLength(1)
-      expect(await perks.getStudentClaims(b.user.id)).toHaveLength(0)
+    it('needs a logged-in student', async () => {
+      await withTestDb(async () => {
+        expect((await list()).status).toBe(401)
+      })
+    })
+
+    it("lists the student's own codes, never another's nor a revoked one", async () => {
+      await withTestDb(async () => {
+        const [kept, revoked] = [
+          await createPromotion(),
+          await createPromotion()
+        ]
+        const [a, b] = [await student(), await student()]
+        await claim(kept.publicId, a.cookie)
+        await claim(revoked.publicId, a.cookie)
+        await database()
+          .update(claims)
+          .set({ revokedAt: new Date() })
+          .where(eq(claims.promotionId, revoked.id))
+
+        const mine = await (await list(a.cookie)).json()
+        expect(
+          mine.claims.map((c: { promotion: { id: string } }) => c.promotion.id)
+        ).toEqual([kept.publicId])
+        expect(await (await list(b.cookie)).json()).toEqual({ claims: [] })
+      })
     })
   })
 
@@ -255,7 +289,7 @@ describe('perks routes', () => {
       TELEGRAM_BOT_TOKEN: 'test-token',
       TELEGRAM_CHAT_ID: '1'
     }
-    const claimWithTelegram = (promotionId: number, cookie: string) =>
+    const claimWithTelegram = (promotionId: string, cookie: string) =>
       app.request(
         `/perks/promotions/${promotionId}/claim`,
         { method: 'POST', headers: { Cookie: cookie } },
@@ -277,8 +311,8 @@ describe('perks routes', () => {
         })
         const { user, cookie } = await student(60)
 
-        await claimWithTelegram(promotion.id, cookie)
-        await claimWithTelegram(promotion.id, cookie) // "Ver código": no message
+        await claimWithTelegram(promotion.publicId, cookie)
+        await claimWithTelegram(promotion.publicId, cookie) // "Ver código": no message
 
         expect(telegram).toHaveLength(1)
         expect(telegram[0]).toContain('PERK CLAIMED')
@@ -297,7 +331,7 @@ describe('perks routes', () => {
         const promotion = await createPromotion()
         const { cookie } = await student(60)
 
-        const res = await claimWithTelegram(promotion.id, cookie)
+        const res = await claimWithTelegram(promotion.publicId, cookie)
 
         expect(res.status).toBe(200)
         expect((await res.json()).isNew).toBe(true)

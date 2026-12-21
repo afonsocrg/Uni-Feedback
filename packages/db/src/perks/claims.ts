@@ -40,6 +40,17 @@ export type ClaimResult =
   | { result: 'revoked' }
   | Exclude<ClaimDecision, { result: 'can_claim' } | { result: 'claimed' }>
 
+/** The promotion behind a `public_id` (the claim API's parameter). */
+export async function findPromotionId(
+  publicId: string
+): Promise<number | null> {
+  const [row] = await database()
+    .select({ id: promotions.id })
+    .from(promotions)
+    .where(eq(promotions.publicId, publicId))
+  return row?.id ?? null
+}
+
 /**
  * Claim a promotion for a student, in one transaction:
  * 1. lock the promotion row, so claims of one promotion run one at a time
@@ -179,7 +190,8 @@ export interface CodeCard {
   claimId: number
   claimedAt: Date
   promotion: {
-    id: number
+    /** `promotions.public_id` */
+    id: string
     title: string
     badge: string
     howToRedeem: string
@@ -237,7 +249,7 @@ async function selectCodeCards(
       claimId: claims.id,
       claimedAt: claims.createdAt,
       claimCode: claims.code,
-      promotionId: promotions.id,
+      promotionId: promotions.publicId,
       title: promotions.title,
       badge: promotions.badge,
       howToRedeem: promotions.howToRedeem,

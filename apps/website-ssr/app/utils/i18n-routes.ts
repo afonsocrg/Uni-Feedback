@@ -65,14 +65,15 @@ export function getSafeRedirect(value: string | null | undefined) {
 /** Profile tabs, each addressable at /perfil/<segment>. */
 // 'giveaway' was retired with the campaign; old /perfil/giveaway links and saved
 // tab preferences fall back to the default below.
-export const PROFILE_TABS = ['journey', 'feedback'] as const
+export const PROFILE_TABS = ['journey', 'feedback', 'codes'] as const
 export type ProfileTab = (typeof PROFILE_TABS)[number]
 export const DEFAULT_PROFILE_TAB: ProfileTab = 'journey'
 
 /** URL segment per tab and language. The tab id itself is never in the URL. */
 const PROFILE_TAB_SEGMENTS: Record<ProfileTab, Record<Lang, string>> = {
   journey: { pt: 'percurso', en: 'journey' },
-  feedback: { pt: 'feedback', en: 'feedback' }
+  feedback: { pt: 'feedback', en: 'feedback' },
+  codes: { pt: 'codigos', en: 'codes' }
 }
 
 export function isProfileTab(value: unknown): value is ProfileTab {
@@ -333,7 +334,7 @@ export function getPerksPartnerListPath(
 export function getPerksPromotionPath(
   lang: Lang,
   partnerSlug: string,
-  promotionId: number
+  promotionId: string
 ): string {
   return `${getLocalePath('perks', lang)}/${partnerSlug}/${promotionId}`
 }

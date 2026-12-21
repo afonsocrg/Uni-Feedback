@@ -16,11 +16,14 @@ import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { QRCode } from 'react-qr-code'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 import { useLang } from '~/hooks'
 import { analytics, captureError, type PerkSurface } from '~/utils/analytics'
+import { getPerksPromotionPath } from '~/utils/i18n-routes'
 import { localizeLongText, localizeShortCopy } from '~/utils/perksContent'
 import { LocalizedText } from '../common/LocalizedText'
+import { codeStatus } from './codeStatus'
 
 /**
  * The student's code (U8, D40, D47, D50), full screen on phones because it's
@@ -73,8 +76,7 @@ function CodeCardContent({
 
   useScreenAwake()
 
-  // Uses are only known for our codes: partners confirm those with us.
-  const usedUp = isOurs && card.usesLeft === 0
+  const usedUp = codeStatus(card) === 'used_up'
   const totalUses =
     card.usesLeft === null ? null : card.usesLeft + card.redemptionCount
 
@@ -148,6 +150,16 @@ function CodeCardContent({
       )}
 
       <p className="text-sm text-muted-foreground">{t('code.personal')}</p>
+
+      {surface === 'profile_codes' && (
+        // Its rules and where: the page this card opens from otherwise
+        <Link
+          to={getPerksPromotionPath(lang, partner.slug, promotion.id)}
+          className="text-sm font-medium text-primaryBlue underline-offset-4 hover:underline"
+        >
+          {t('code.see_promotion')}
+        </Link>
+      )}
     </DialogContent>
   )
 }

@@ -35,7 +35,8 @@ import {
   CheckPerkCode,
   ClaimPromotion,
   ConfirmPerkCode,
-  GetClaimImage
+  GetClaimImage,
+  ListPerkClaims
 } from './perks'
 import { router as profileRouter } from './profile/router'
 import { AppError, NotFoundError, handleError } from './utils'
@@ -100,9 +101,10 @@ router.post('/feedback/:id/helpful', AddHelpfulVote)
 router.delete('/feedback/:id/helpful', RemoveHelpfulVote)
 router.post('/feedback/:id/report', ReportFeedback)
 
-// Perks: writes and the private image only; the pages read through the shared
-// functions in @uni-feedback/db (perks P9).
+// Perks: writes, the private image and the profile's codes; the perks pages
+// read through the shared functions in @uni-feedback/db (perks P9).
 router.post('/perks/promotions/:id/claim', ClaimPromotion)
+router.get('/perks/claims', ListPerkClaims)
 router.get('/perks/claims/:id/image', GetClaimImage)
 router.post('/perks/validate/check', CheckPerkCode)
 router.post('/perks/validate/confirm', ConfirmPerkCode)

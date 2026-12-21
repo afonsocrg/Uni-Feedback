@@ -307,6 +307,10 @@
     "delete_confirm_btn": "Eliminar Conta",
     "toast_deleted": "A tua conta foi eliminada com sucesso",
     "toast_delete_failed": "Falha ao eliminar a conta. Tenta novamente.",
+    "tab_journey_short": "Percurso",
+    "tab_feedback_short": "Feedback",
+    "tab_codes_short": "Códigos",
+    "tab_codes": "Os meus códigos",
     "tab_journey": "O meu percurso",
     "journey": {
       "why": "O chat vai saber que cadeiras procurar, para não teres de lhe dizer sempre o teu curso. Toda a tua informação continua anónima.",

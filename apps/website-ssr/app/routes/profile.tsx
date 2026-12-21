@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@uni-feedback/ui'
-import { MessageSquare, Route as RouteIcon } from 'lucide-react'
+import { MessageSquare, Route as RouteIcon, Ticket } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate, useParams } from 'react-router'
@@ -11,9 +11,14 @@ import {
   ProfileUserInfo
 } from '~/components'
 import { ProfileJourneyTab } from '~/components/journey'
+import { ProfileCodesTab } from '~/components/perks/ProfileCodesTab'
 import { ReferralShareButtons } from '~/components/referral/ReferralShareButtons'
-import { useRequiredAuth } from '~/hooks'
-import { useProfileFeedback, useProfileStats } from '~/hooks/queries'
+import { useRequiredAuth, useShowPerksEntryPoints } from '~/hooks'
+import {
+  usePerkCodes,
+  useProfileFeedback,
+  useProfileStats
+} from '~/hooks/queries'
 import { STORAGE_KEYS } from '~/utils/constants'
 import {
   DEFAULT_PROFILE_TAB,
@@ -21,7 +26,8 @@ import {
   getProfilePath,
   getProfileTabFromSegment,
   getProfileTabSegment,
-  isProfileTab
+  isProfileTab,
+  type ProfileTab
 } from '~/utils/i18n-routes'
 import { buildMeta, metaT } from '~/utils/meta'
 import type { Route } from './+types/profile'
@@ -36,6 +42,17 @@ export function meta({ location, matches }: Route.MetaArgs) {
     // none of them get indexed.
     robots: 'noindex, nofollow'
   })
+}
+
+/** Three full names don't fit on a phone: "Percurso" there, "O meu percurso" on wider screens. */
+function TabLabel({ tab }: { tab: ProfileTab }) {
+  const { t } = useTranslation('feedback')
+  return (
+    <>
+      <span className="sm:hidden">{t(`profile.tab_${tab}_short`)}</span>
+      <span className="hidden sm:inline">{t(`profile.tab_${tab}`)}</span>
+    </>
+  )
 }
 
 export default function ProfilePage() {
@@ -88,6 +105,15 @@ export default function ProfilePage() {
   const { data: feedbackData, isLoading: isFeedbackLoading } =
     useProfileFeedback()
 
+  const perkCodes = usePerkCodes()
+  const showPerksEntryPoints = useShowPerksEntryPoints()
+  // Before the launch, only students who already have a code see the tab
+  // (or whoever opens its address).
+  const showCodesTab =
+    showPerksEntryPoints ||
+    activeTab === 'codes' ||
+    (perkCodes.data?.claims.length ?? 0) > 0
+
   const stats = statsData?.stats
 
   // Show skeleton on initial load
@@ -125,16 +151,30 @@ export default function ProfilePage() {
           <TabsList className="mb-4">
             <TabsTrigger value="journey">
               <RouteIcon className="size-4" />
-              <span>{t('profile.tab_journey')}</span>
+              <TabLabel tab="journey" />
             </TabsTrigger>
             <TabsTrigger value="feedback">
               <MessageSquare className="size-4" />
-              <span>{t('profile.tab_feedback')}</span>
+              <TabLabel tab="feedback" />
             </TabsTrigger>
+            {showCodesTab && (
+              <TabsTrigger value="codes">
+                <Ticket className="size-4" />
+                <TabLabel tab="codes" />
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="journey">
             <ProfileJourneyTab />
+          </TabsContent>
+
+          <TabsContent value="codes">
+            <ProfileCodesTab
+              claims={perkCodes.data?.claims}
+              isError={perkCodes.isError}
+              onRetry={() => void perkCodes.refetch()}
+            />
           </TabsContent>
 
           <TabsContent value="feedback">

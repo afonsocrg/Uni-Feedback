@@ -118,7 +118,8 @@
     "retry": "Tentar de novo",
     "action_whatsapp": "Enviar mensagem no WhatsApp",
     "action_site": "Abrir o site de {{partner}}",
-    "personal": "Este código é teu. Não o partilhes: é assim que os parceiros continuam a oferecer vantagens."
+    "personal": "Este código é teu. Não o partilhes: é assim que os parceiros continuam a oferecer vantagens.",
+    "see_promotion": "Ver as regras da vantagem"
   },
   "claim_failed": {
     "locked": "Ainda não tens pontos suficientes para esta vantagem.",
@@ -128,5 +129,12 @@
     "sold_out": "Esta vantagem esgotou.",
     "not_found": "Esta vantagem já não existe.",
     "error": "Algo correu mal. Tenta de novo."
+  },
+  "codes": {
+    "empty": "Ainda não tens códigos. Quando usares uma vantagem, o código fica guardado aqui.",
+    "see_perks": "Ver vantagens",
+    "see_all_perks": "Ver todas as vantagens",
+    "used_up": "Já usado",
+    "load_failed": "Não conseguimos carregar os teus códigos."
   }
 }

@@ -10,7 +10,8 @@ import {
   serial,
   text,
   timestamp,
-  unique
+  unique,
+  uniqueIndex
 } from 'drizzle-orm/pg-core'
 import { users } from './user'
 
@@ -146,6 +147,10 @@ export const promotions = perksSchema.table(
   'promotions',
   {
     id: serial('id').primaryKey(),
+    /** The promotion in URLs and the API; `id` never leaves the server. */
+    publicId: text('public_id')
+      .notNull()
+      .default(sql`left(gen_random_uuid()::text, 8)`),
     partnerId: integer('partner_id')
       .notNull()
       .references(() => partners.id),
@@ -193,6 +198,7 @@ export const promotions = perksSchema.table(
     updatedAt: updatedAt()
   },
   (t) => [
+    uniqueIndex('promotions_public_id_idx').on(t.publicId),
     index('promotions_partner_id_idx').on(t.partnerId),
     index('promotions_level_id_idx').on(t.levelId),
     check(

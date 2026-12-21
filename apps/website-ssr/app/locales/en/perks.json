@@ -118,7 +118,8 @@
     "retry": "Try again",
     "action_whatsapp": "Send a WhatsApp message",
     "action_site": "Open {{partner}}'s website",
-    "personal": "This code is yours. Please don't share it: that's how partners keep offering perks."
+    "personal": "This code is yours. Please don't share it: that's how partners keep offering perks.",
+    "see_promotion": "See the perk's rules"
   },
   "claim_failed": {
     "locked": "You don't have enough points for this perk yet.",
@@ -128,5 +129,12 @@
     "sold_out": "This perk has sold out.",
     "not_found": "This perk no longer exists.",
     "error": "Something went wrong. Try again."
+  },
+  "codes": {
+    "empty": "You don't have any codes yet. When you use a perk, its code is kept here.",
+    "see_perks": "See perks",
+    "see_all_perks": "See all perks",
+    "used_up": "Already used",
+    "load_failed": "We couldn't load your codes."
   }
 }

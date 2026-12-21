@@ -56,16 +56,13 @@ export async function loadPerksList(request: Request, lang: Lang) {
 
 /**
  * `/vantagens/:parceiro/:promocao`; null renders the perks "not found" page.
- * A malformed id is null too.
  */
 export async function loadPerksPromotion(
   request: Request,
   lang: Lang,
   partnerSlug: string,
-  promotionIdParam: string
+  promotionId: string
 ) {
-  const promotionId = Number(promotionIdParam)
-  if (!Number.isSafeInteger(promotionId) || promotionId <= 0) return null
   const userId = await getCurrentUserId(request)
   const page = await perks.getPromotionPage(
     partnerSlug,

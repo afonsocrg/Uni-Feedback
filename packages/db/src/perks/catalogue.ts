@@ -67,7 +67,8 @@ export interface PublicLevel {
 
 /** A catalogue card (D52): no student state on it. */
 export interface PromotionCard {
-  id: number
+  /** `promotions.public_id`: what URLs, the claim API and analytics use. */
+  id: string
   title: string
   badge: string
   /** English copy; null falls back to the Portuguese (content_translation). */
@@ -123,6 +124,7 @@ const publicLocationColumns = {
 
 interface PromotionRow {
   id: number
+  publicId: string
   partnerId: number
   status: PromotionStatus
   title: string
@@ -147,6 +149,7 @@ interface PromotionRow {
 
 const promotionColumns = {
   id: promotions.id,
+  publicId: promotions.publicId,
   partnerId: promotions.partnerId,
   status: promotions.status,
   title: promotions.title,
@@ -320,7 +323,7 @@ function toCard(row: PromotionRow, extras: Extras): PromotionCard {
   if (!partner) throw new Error(`perks: partner ${row.partnerId} not loaded`)
   const { remaining, soldOut } = extras.availabilityOf(row)
   return {
-    id: row.id,
+    id: row.publicId,
     title: row.title,
     badge: row.badge,
     titleEn: row.titleEn,
@@ -337,16 +340,20 @@ function toCard(row: PromotionRow, extras: Extras): PromotionCard {
   }
 }
 
+/** Infinity - Infinity is NaN, which is no answer for a sort. */
+const compareEnds = (a: number, b: number) => (a === b ? 0 : a - b)
+
 /**
  * Cards in the order the list shows them: available first, then sold out
- * (greyed, still listed: D52); the soonest to end first; newest last.
+ * (greyed, still listed: D52); the soonest to end first; newest last (the
+ * rows come oldest first, and the sort is stable).
  */
 function sortCards(cards: PromotionCard[]): PromotionCard[] {
   const end = (card: PromotionCard) =>
     card.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY
   return cards.sort(
     (a, b) =>
-      Number(a.soldOut) - Number(b.soldOut) || end(a) - end(b) || a.id - b.id
+      Number(a.soldOut) - Number(b.soldOut) || compareEnds(end(a), end(b))
   )
 }
 
@@ -355,14 +362,16 @@ async function listedCards(
   partnerId?: number
 ): Promise<PromotionCard[]> {
   const rows = (
-    await selectPromotions().where(
-      partnerId === undefined
-        ? eq(promotions.status, 'active')
-        : and(
-            eq(promotions.status, 'active'),
-            eq(promotions.partnerId, partnerId)
-          )
-    )
+    await selectPromotions()
+      .where(
+        partnerId === undefined
+          ? eq(promotions.status, 'active')
+          : and(
+              eq(promotions.status, 'active'),
+              eq(promotions.partnerId, partnerId)
+            )
+      )
+      .orderBy(asc(promotions.id))
   ).filter((row) => promotionLifecycle(row, now) === 'active')
   const extras = await loadExtras(rows)
   return sortCards(rows.map((row) => toCard(row, extras)))
@@ -450,13 +459,16 @@ export interface PromotionPage {
  */
 export async function getPromotionPage(
   partnerSlug: string,
-  promotionId: number,
+  /** `public_id` */
+  promotionId: string,
   now: Date = new Date(),
   userId?: number
 ): Promise<PromotionPage | null> {
   const [row] = await selectPromotions()
     .innerJoin(partners, eq(partners.id, promotions.partnerId))
-    .where(and(eq(promotions.id, promotionId), eq(partners.slug, partnerSlug)))
+    .where(
+      and(eq(promotions.publicId, promotionId), eq(partners.slug, partnerSlug))
+    )
   if (!row) return null
 
   const [claim, perkPoints] =

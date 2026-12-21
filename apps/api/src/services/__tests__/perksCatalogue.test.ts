@@ -85,7 +85,7 @@ describe('perks catalogue', () => {
 
         const { promotions } = await perks.listPromotions(NOW)
 
-        expect(promotions.map((card) => card.id)).toEqual([listed.id])
+        expect(promotions.map((card) => card.id)).toEqual([listed.publicId])
       })
     })
 
@@ -110,18 +110,27 @@ describe('perks catalogue', () => {
         await perks.claimPromotion(b.id, full.id, NOW)
 
         const { promotions } = await perks.listPromotions(NOW)
-        const card = (id: number) => promotions.find((c) => c.id === id)
+        const card = (id: string) => promotions.find((c) => c.id === id)
 
-        expect(card(capped.id)).toMatchObject({ remaining: 2, soldOut: false })
-        expect(card(uncapped.id)).toMatchObject({
+        expect(card(capped.publicId)).toMatchObject({
+          remaining: 2,
+          soldOut: false
+        })
+        expect(card(uncapped.publicId)).toMatchObject({
           remaining: null,
           soldOut: false
         })
         // 9 under the cap, but only 1 code left.
-        expect(card(pool.id)).toMatchObject({ remaining: 1, soldOut: false })
-        expect(card(full.id)).toMatchObject({ remaining: 0, soldOut: true })
+        expect(card(pool.publicId)).toMatchObject({
+          remaining: 1,
+          soldOut: false
+        })
+        expect(card(full.publicId)).toMatchObject({
+          remaining: 0,
+          soldOut: true
+        })
         // Sold out stays listed, last.
-        expect(promotions.at(-1)?.id).toBe(full.id)
+        expect(promotions.at(-1)?.id).toBe(full.publicId)
       })
     })
 
@@ -173,17 +182,17 @@ describe('perks catalogue', () => {
         await createLevel({ rank: 2, minPoints: 150 })
 
         const list = await perks.listPromotions(NOW)
-        const card = (id: number) => list.promotions.find((c) => c.id === id)
+        const card = (id: string) => list.promotions.find((c) => c.id === id)
 
-        expect(card(everywhere.id)?.locations.map((l) => l.id)).toEqual([
+        expect(card(everywhere.publicId)?.locations.map((l) => l.id)).toEqual([
           parque.id,
           baixa.id
         ])
-        expect(card(onlyBaixa.id)?.locations.map((l) => l.id)).toEqual([
+        expect(card(onlyBaixa.publicId)?.locations.map((l) => l.id)).toEqual([
           baixa.id
         ])
-        expect(card(everywhere.id)?.categories).toEqual(['desporto'])
-        expect(card(shared.id)?.categories).toEqual([])
+        expect(card(everywhere.publicId)?.categories).toEqual(['desporto'])
+        expect(card(shared.publicId)?.categories).toEqual([])
         expect(list.categories.map((c) => c.slug)).toEqual([
           'desporto',
           'cinema'
@@ -240,7 +249,11 @@ describe('perks catalogue', () => {
           rulesEn: '- Once per student.'
         })
 
-        const page = await perks.getPromotionPage('keep', promotion.id, NOW)
+        const page = await perks.getPromotionPage(
+          'keep',
+          promotion.publicId,
+          NOW
+        )
         const { promotions } = await perks.listPromotions(NOW)
 
         expect(page?.promotion).toMatchObject({
@@ -257,7 +270,11 @@ describe('perks catalogue', () => {
       await withTestDb(async () => {
         const { promotion } = await setup()
 
-        const page = await perks.getPromotionPage('keep', promotion.id, NOW)
+        const page = await perks.getPromotionPage(
+          'keep',
+          promotion.publicId,
+          NOW
+        )
 
         expect(page?.promotion.rules).toBe(promotion.rules)
         expect(page?.promotion.howToRedeem).toBe(promotion.howToRedeem)
@@ -280,11 +297,17 @@ describe('perks catalogue', () => {
         })
 
         expect(
-          await perks.getPromotionPage('outro', promotion.id, NOW)
+          await perks.getPromotionPage('outro', promotion.publicId, NOW)
         ).toBeNull()
-        expect(await perks.getPromotionPage('keep', draft.id, NOW)).toBeNull()
-        expect(await perks.getPromotionPage('keep', ended.id, NOW)).toBeNull()
-        expect(await perks.getPromotionPage('keep', 999999, NOW)).toBeNull()
+        expect(
+          await perks.getPromotionPage('keep', draft.publicId, NOW)
+        ).toBeNull()
+        expect(
+          await perks.getPromotionPage('keep', ended.publicId, NOW)
+        ).toBeNull()
+        expect(
+          await perks.getPromotionPage('keep', 'nao-existe', NOW)
+        ).toBeNull()
       })
     })
 
@@ -307,29 +330,31 @@ describe('perks catalogue', () => {
         ]
         await perks.claimPromotion(other.id, soldOut.id, NOW)
 
-        const page = (id: number, userId: number) =>
+        const page = (id: string, userId: number) =>
           perks.getPromotionPage('keep', id, NOW, userId)
 
-        expect((await page(promotion.id, rich.id))?.decision).toEqual({
+        expect((await page(promotion.publicId, rich.id))?.decision).toEqual({
           result: 'can_claim'
         })
-        expect((await page(promotion.id, rich.id))?.student).toMatchObject({
+        expect(
+          (await page(promotion.publicId, rich.id))?.student
+        ).toMatchObject({
           points: 60,
           claim: null
         })
-        expect((await page(promotion.id, poor.id))?.decision).toEqual({
+        expect((await page(promotion.publicId, poor.id))?.decision).toEqual({
           result: 'locked',
           pointsNeeded: 30
         })
-        expect((await page(level2.id, rich.id))?.decision).toEqual({
+        expect((await page(level2.publicId, rich.id))?.decision).toEqual({
           result: 'locked',
           pointsNeeded: 90
         })
-        expect((await page(soldOut.id, rich.id))?.decision).toEqual({
+        expect((await page(soldOut.publicId, rich.id))?.decision).toEqual({
           result: 'sold_out'
         })
         // The student who got the last one still sees their code button.
-        expect((await page(soldOut.id, other.id))?.decision).toEqual({
+        expect((await page(soldOut.publicId, other.id))?.decision).toEqual({
           result: 'claimed'
         })
       })
@@ -352,7 +377,7 @@ describe('perks catalogue', () => {
         const later = new Date(NOW.getTime() + 2 * DAY)
         const page = await perks.getPromotionPage(
           'keep',
-          promotion.id,
+          promotion.publicId,
           later,
           user.id
         )
@@ -367,7 +392,7 @@ describe('perks catalogue', () => {
         })
         // Nobody else reaches it once it ended.
         expect(
-          await perks.getPromotionPage('keep', promotion.id, later)
+          await perks.getPromotionPage('keep', promotion.publicId, later)
         ).toBeNull()
         expect(JSON.stringify(page)).not.toContain(claimed.claim.code ?? '-')
       })
@@ -386,7 +411,7 @@ describe('perks catalogue', () => {
 
         const listed = await perks.getPromotionPage(
           'keep',
-          promotion.id,
+          promotion.publicId,
           NOW,
           user.id
         )
@@ -397,7 +422,7 @@ describe('perks catalogue', () => {
           .set({ status: 'paused' })
           .where(eq(promotions.id, promotion.id))
         expect(
-          await perks.getPromotionPage('keep', promotion.id, NOW, user.id)
+          await perks.getPromotionPage('keep', promotion.publicId, NOW, user.id)
         ).toBeNull()
       })
     })

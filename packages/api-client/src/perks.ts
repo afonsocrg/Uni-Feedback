@@ -1,4 +1,4 @@
-import { apiPost } from './utils'
+import { apiGet, apiPost } from './utils'
 
 /**
  * The student's code card (perks D40, D50), as the claim API answers it.
@@ -9,7 +9,8 @@ export type PerkCodeCard = {
   claimId: number
   claimedAt: string
   promotion: {
-    id: number
+    /** The promotion's public id, as in its URL */
+    id: string
     title: string
     badge: string
     howToRedeem: string
@@ -53,11 +54,16 @@ export type ClaimPromotionResponse = {
  * `data.pointsNeeded`), `revoked`, `ended`, `unavailable` or `sold_out`.
  */
 export async function claimPromotion(
-  promotionId: number
+  promotionId: string
 ): Promise<ClaimPromotionResponse> {
   return apiPost<ClaimPromotionResponse>(
     `/perks/promotions/${promotionId}/claim`
   )
+}
+
+/** The logged-in student's codes, newest first ("Os meus códigos"). */
+export async function getPerkClaims(): Promise<{ claims: PerkCodeCard[] }> {
+  return apiGet<{ claims: PerkCodeCard[] }>('/perks/claims')
 }
 
 /** Where the code card loads a shared image from (the API redirects). */
