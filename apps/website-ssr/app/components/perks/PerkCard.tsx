@@ -34,10 +34,11 @@ export function PerkEndLabel({
 }
 
 /**
- * A promotion in the list (D52, V6 as amended): the partner's logo (the
- * promotion's photo is for its own page), partner, title, badge,
- * "Online", when it ends, "Restam N" when capped, "Esgotado" greyed but
- * listed. No student state: the promotion page has that.
+ * A promotion in the list (D52, V6 as amended): the partner's logo the card's
+ * full height (the promotion's photo is for its own page), partner, title,
+ * badge, "Online", when it ends, "Restam N códigos" when capped, "Esgotado"
+ * greyed but listed. No student state, and no points (Afonso, 2026-12-21: the
+ * promotion page has both).
  */
 export function PerkCard({
   card,
@@ -59,7 +60,7 @@ export function PerkCard({
       to={getPerksPromotionPath(lang, card.partner.slug, card.id)}
       onClick={onClick}
       className={cn(
-        'group flex w-full gap-4 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primaryBlue/40',
+        'group flex w-full overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primaryBlue/40',
         card.soldOut && 'opacity-60'
       )}
     >
@@ -67,10 +68,11 @@ export function PerkCard({
         logo={card.partner.logoUrl}
         name={card.partner.name}
         shortName={card.partner.name}
-        size="md"
+        size="lg"
         decorative
+        className="h-auto min-h-24 w-24 self-stretch rounded-none border-0 border-r p-2 sm:w-28"
       />
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 p-4">
         <div className="flex items-start justify-between gap-3">
           <p className="truncate text-sm text-muted-foreground">
             {card.partner.name}
@@ -89,7 +91,6 @@ export function PerkCard({
           {card.title}
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <span>{t('card.points', { count: card.minPoints })}</span>
           {card.isOnline && (
             <span className="inline-flex items-center gap-1">
               <Globe className="size-3" aria-hidden="true" />

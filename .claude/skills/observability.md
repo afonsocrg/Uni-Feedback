@@ -147,7 +147,7 @@ Every link to `/vantagens` from another page fires `perk_entry_point_clicked{sou
 (`footer`, `points_page`, `profile`, `feedback_success`, `giveaway`) and sits behind
 `SHOW_PERKS_ENTRY_POINTS`. After a review that unlocks something, `perk_unlock_shown{count}`
 is the denominator of the `feedback_success` clicks. The giveaway page's partner tiles are
-`perk_card_clicked{from: 'giveaway'}`.
+`perk_card_clicked{from: 'giveaway'}`; the other perks at the bottom of a promotion page are `from: 'related'`.
 
 ## The partner's validation page
 

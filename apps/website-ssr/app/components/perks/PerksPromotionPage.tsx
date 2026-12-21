@@ -1,5 +1,16 @@
-import { ArrowLeft, ExternalLink, Globe } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { cn } from '@uni-feedback/ui'
+import {
+  ArrowLeft,
+  CalendarClock,
+  ExternalLink,
+  Globe,
+  MapPin,
+  QrCode,
+  ScrollText,
+  Ticket,
+  Unlock
+} from 'lucide-react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang } from '~/hooks'
@@ -10,17 +21,63 @@ import { CampusMap } from '../common/campusMap'
 import { LocalizedText } from '../common/LocalizedText'
 import { SchoolLogo } from '../common/SchoolLogo'
 import { PerkAction } from './PerkAction'
-import { PerkEndLabel } from './PerkCard'
+import { PerkCard, PerkEndLabel } from './PerkCard'
 import { PerkCodeCard } from './PerkCodeCard'
 import { perkMapItems } from './perkMapItems'
 import { perkState } from './perkState'
 import { useClaimPerk } from './useClaimPerk'
 
+/** One fact of the status row: points, end, codes left. */
+function Fact({
+  icon: Icon,
+  strong = false,
+  children
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  strong?: boolean
+  children: ReactNode
+}) {
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm',
+        strong ? 'font-medium text-foreground' : 'text-muted-foreground'
+      )}
+    >
+      <Icon className="size-4" aria-hidden="true" />
+      {children}
+    </span>
+  )
+}
+
+/** A block of the page's body: "Condições", "Como usar", "Onde". */
+function Block({
+  icon: Icon,
+  title,
+  children
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  title: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rounded-xl border border-border bg-card p-5">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+        <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
+        {title}
+      </h2>
+      {children}
+    </section>
+  )
+}
+
 /**
- * `/vantagens/:parceiro/:promocao` (plan step 15, D52): the promotion's
- * badge, title, points, end and spots left; the one action by state; its
- * rules, how to use it, and where (a map of its locations, or "Online").
- * On wide screens the action sits on the right and stays in view.
+ * `/vantagens/:parceiro/:promocao` (plan step 15, D52; layout by Afonso,
+ * 2026-12-21): first the partner's logo with the title beside it, and the
+ * partner and its site under the title; then a row of facts (badge, points,
+ * end, codes left); then the conditions, how to use it and where, each in
+ * its own block. The action sits on the right on wide screens and stays in
+ * view; on phones it comes before the blocks. Other perks close the page.
  */
 export function PerksPromotionPage({
   page,
@@ -31,7 +88,7 @@ export function PerksPromotionPage({
 }) {
   const { t } = useTranslation('perks')
   const lang = useLang()
-  const { promotion, decision, student } = page
+  const { promotion, decision, student, related } = page
   const { partner } = promotion
   const ended = promotion.lifecycle === 'ended'
   const state = perkState(decision, student, promotion.lifecycle)
@@ -80,67 +137,72 @@ export function PerksPromotionPage({
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0">
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4 md:gap-5">
               <SchoolLogo
                 logo={partner.logoUrl}
                 name={partner.name}
                 shortName={partner.name}
-                size="md"
+                size="lg"
                 decorative
+                className="size-20 p-1.5 md:size-24"
               />
-              <div>
-                <p className="font-medium">{partner.name}</p>
-                {partner.website && (
-                  <a
-                    href={partner.website}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-                  >
-                    {t('promotion.website')}
-                    <ExternalLink className="size-3.5" aria-hidden="true" />
-                  </a>
-                )}
+              <div className="min-w-0">
+                <h1
+                  lang={promotion.copyLang}
+                  className="text-2xl font-semibold text-balance md:text-3xl"
+                >
+                  {promotion.title}
+                </h1>
+                <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <span className="font-medium">{partner.name}</span>
+                  {partner.website && (
+                    <a
+                      href={partner.website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
+                    >
+                      {t('promotion.website')}
+                      <ExternalLink className="size-3.5" aria-hidden="true" />
+                    </a>
+                  )}
+                </p>
               </div>
             </div>
-            <span
-              lang={promotion.copyLang}
-              className="mt-5 inline-block rounded-md bg-primary/10 px-2.5 py-1 text-lg font-semibold text-primaryBlue"
-            >
-              {promotion.badge}
-            </span>
-            <h1
-              lang={promotion.copyLang}
-              className="mt-2 text-2xl font-semibold md:text-3xl"
-            >
-              {promotion.title}
-            </h1>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span>{t('card.points', { count: promotion.minPoints })}</span>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span
+                lang={promotion.copyLang}
+                className="rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primaryBlue"
+              >
+                {promotion.badge}
+              </span>
+              <Fact icon={Unlock}>
+                {t('promotion.points', { count: promotion.minPoints })}
+              </Fact>
               {promotion.isOnline && (
-                <span className="inline-flex items-center gap-1">
-                  <Globe className="size-4" aria-hidden="true" />
-                  {t('card.online')}
-                </span>
+                <Fact icon={Globe}>{t('card.online')}</Fact>
               )}
               {ended ? (
-                <span className="font-medium text-foreground">
+                <Fact icon={CalendarClock} strong>
                   {t('promotion.ended_button')}
-                </span>
+                </Fact>
               ) : (
                 promotion.expiresAt && (
-                  <PerkEndLabel expiresAt={promotion.expiresAt} now={now} />
+                  <Fact icon={CalendarClock}>
+                    <PerkEndLabel expiresAt={promotion.expiresAt} now={now} />
+                  </Fact>
                 )
               )}
               {ended ? null : promotion.soldOut ? (
-                <span className="font-medium text-foreground">
+                <Fact icon={Ticket} strong>
                   {t('card.sold_out')}
-                </span>
+                </Fact>
               ) : (
                 promotion.remaining !== null && (
-                  <span>
+                  <Fact icon={Ticket}>
                     {t('card.remaining', { count: promotion.remaining })}
-                  </span>
+                  </Fact>
                 )
               )}
             </div>
@@ -148,45 +210,69 @@ export function PerksPromotionPage({
             {/* On phones the action comes before the details */}
             <div className="mt-6 lg:hidden">{action}</div>
 
-            <section className="mt-8">
-              <h2 className="mb-2 text-lg font-semibold">
-                {t('promotion.rules')}
-              </h2>
-              <LocalizedText text={promotion.rules} />
-            </section>
-            <section className="mt-8">
-              <h2 className="mb-2 text-lg font-semibold">
-                {t('promotion.how_to_redeem')}
-              </h2>
-              <LocalizedText text={promotion.howToRedeem} />
-            </section>
-            <section className="mt-8">
-              <h2 className="mb-3 text-lg font-semibold">
-                {t('promotion.where')}
-              </h2>
-              {mapItems.length > 0 ? (
-                <CampusMap
-                  items={mapItems}
-                  labels={{
-                    mapLabel: t('promotion.map_label', {
-                      partner: partner.name
-                    }),
-                    hint: t('list.map_hint'),
-                    listToggle: (count) => t('list.map_list_toggle', { count })
-                  }}
-                />
-              ) : (
-                <p className="text-muted-foreground">
-                  {t('promotion.online_only')}
-                </p>
-              )}
-            </section>
+            <div className="mt-8 space-y-4">
+              <Block icon={ScrollText} title={t('promotion.rules')}>
+                <LocalizedText text={promotion.rules} />
+              </Block>
+              <Block icon={QrCode} title={t('promotion.how_to_redeem')}>
+                <LocalizedText text={promotion.howToRedeem} />
+              </Block>
+              <Block icon={MapPin} title={t('promotion.where')}>
+                {mapItems.length > 0 ? (
+                  // The addresses fold under the map: beside it, one card
+                  // next to a big map looked lost (Afonso, 2026-12-21)
+                  <CampusMap
+                    items={mapItems}
+                    listCollapsed
+                    labels={{
+                      mapLabel: t('promotion.map_label', {
+                        partner: partner.name
+                      }),
+                      hint: t('list.map_hint'),
+                      listToggle: (count) =>
+                        t('list.map_list_toggle', { count })
+                    }}
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {t('promotion.online_only')}
+                  </p>
+                )}
+              </Block>
+            </div>
           </div>
 
           <aside className="hidden lg:block">
             <div className="sticky top-20">{action}</div>
           </aside>
         </div>
+
+        {related.length > 0 && (
+          <section className="mt-12 border-t border-border pt-8">
+            <h2 className="mb-4 text-xl font-semibold">
+              {t('promotion.related')}
+            </h2>
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {related.map((other, position) => (
+                <li key={other.id} className="flex">
+                  <PerkCard
+                    card={other}
+                    now={now}
+                    onClick={() =>
+                      analytics.perks.cardClicked({
+                        promotionId: other.id,
+                        partnerSlug: other.partner.slug,
+                        position,
+                        from: 'related',
+                        soldOut: other.soldOut
+                      })
+                    }
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   )

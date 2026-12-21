@@ -72,12 +72,15 @@ export async function loadPerksPromotion(
   promotionId: string
 ) {
   const userId = await getCurrentUserId(request)
-  const page = await perks.getPromotionPage(
-    partnerSlug,
-    promotionId,
-    new Date(),
-    userId ?? undefined
-  )
+  const [page, list] = await Promise.all([
+    perks.getPromotionPage(
+      partnerSlug,
+      promotionId,
+      new Date(),
+      userId ?? undefined
+    ),
+    perks.listPromotions()
+  ])
   if (!page) return null
   const { rules, rulesEn, howToRedeem, howToRedeemEn, ...promotion } =
     page.promotion
@@ -90,8 +93,35 @@ export async function loadPerksPromotion(
       lifecycle: promotion.lifecycle,
       rules: localizeLongText(lang, rules, rulesEn),
       howToRedeem: localizeLongText(lang, howToRedeem, howToRedeemEn)
-    }
+    },
+    related: relatedPromotions(list.promotions, promotion).map((card) =>
+      localizeCard(lang, card)
+    )
   }
+}
+
+/**
+ * The perks at the bottom of a promotion page (Afonso, 2026-12-21): the same
+ * partner's first, then the same category's, then any other, in the list's
+ * order. Only ones a student can still get.
+ */
+export function relatedPromotions(
+  all: perks.PromotionCard[],
+  current: Pick<perks.PromotionCard, 'id' | 'partner' | 'categories'>,
+  limit = 3
+): perks.PromotionCard[] {
+  const closeness = (card: perks.PromotionCard) =>
+    card.partner.slug === current.partner.slug
+      ? 2
+      : card.categories.some((slug) => current.categories.includes(slug))
+        ? 1
+        : 0
+  return all
+    .filter((card) => card.id !== current.id && !card.soldOut)
+    .map((card, position) => ({ card, position, rank: closeness(card) }))
+    .sort((a, b) => b.rank - a.rank || a.position - b.position)
+    .slice(0, limit)
+    .map(({ card }) => card)
 }
 
 export type PerkPromotionPage = NonNullable<

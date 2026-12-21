@@ -1,5 +1,3 @@
-import { Button } from '@uni-feedback/ui'
-import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang } from '~/hooks'
@@ -13,8 +11,8 @@ export interface PerksStudentPoints {
 }
 
 /**
- * The top of `/vantagens` (plan step 14, Q26): the title, a link to how perks
- * work, and one short line under it. Signed in: the student's perk points and
+ * The top of `/vantagens` (plan step 14, Q26): the title, then one short
+ * line ending in a link to how perks work (Afonso, 2026-12-21: not a button). Signed in: the student's perk points and
  * what the next threshold needs; signed out: who perks are for (Essence 6, 7).
  * Kept to one line on purpose (Afonso, 2026-12-20: the card it replaced took
  * too much room above the perks); the explaining lives on the linked page.
@@ -50,19 +48,17 @@ export function PerksHeader({
   }
 
   return (
-    <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-      <div>
-        <h1 className="text-2xl font-semibold md:text-3xl">
-          {t('list.title')}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">{line}</p>
-      </div>
-      <Button variant="outline" size="sm" asChild className="self-start">
-        <Link to={getLocalePath('perks-how', lang)}>
-          <Info className="size-4" aria-hidden="true" />
+    <div className="mb-6">
+      <h1 className="text-2xl font-semibold md:text-3xl">{t('list.title')}</h1>
+      <p className="mt-1 text-muted-foreground">
+        {line}{' '}
+        <Link
+          to={getLocalePath('perks-how', lang)}
+          className="font-medium whitespace-nowrap text-primaryBlue underline-offset-4 hover:underline"
+        >
           {t('list.how_it_works')}
         </Link>
-      </Button>
+      </p>
     </div>
   )
 }

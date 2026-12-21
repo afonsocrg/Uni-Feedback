@@ -1878,7 +1878,7 @@ export const analytics = {
       promotionId: string
       partnerSlug: string
       position: number
-      from: 'list' | 'map' | 'giveaway'
+      from: 'list' | 'map' | 'giveaway' | 'related'
       soldOut: boolean
     }) => trackEvent('perk_card_clicked', props),
 

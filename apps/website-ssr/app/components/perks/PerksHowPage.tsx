@@ -1,5 +1,5 @@
 import { Button } from '@uni-feedback/ui'
-import { CalendarRange, QrCode, ScrollText, Store, Unlock } from 'lucide-react'
+import { CalendarRange, QrCode, ScrollText, Unlock } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -13,14 +13,16 @@ const linkClass =
 function Step({
   icon: Icon,
   title,
+  id,
   children
 }: {
   icon: React.ComponentType<{ className?: string }>
   title: string
+  id?: string
   children: ReactNode
 }) {
   return (
-    <section className="flex gap-4">
+    <section id={id} className="flex scroll-mt-24 gap-4">
       <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
         <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
       </div>
@@ -58,12 +60,11 @@ function windowDates(countsSince: Date, lang: string) {
 }
 
 /**
- * `/vantagens/como-funciona` (Afonso, 2026-12-20, Q30): how perks work, in
- * five short steps, starting from the perks themselves and then how points
- * unlock them, with a link to `/pontos` for how to earn them (`/pontos` links
- * back where it says what points are for). Thresholds and dates come from the
- * data, never from the copy; "Que pontos contam" states the rule, then what
- * it means today.
+ * `/vantagens/como-funciona` (Afonso, 2026-12-20, Q30; reordered 2026-12-21):
+ * why perks exist, then how points unlock them (with a link to `/pontos`),
+ * using a code, that each perk has its own conditions, and last which points
+ * count, in detail. Thresholds and dates come from the data, never from the
+ * copy; "Que pontos contam" states the rule, then what it means today.
  */
 export function PerksHowPage({
   thresholds,
@@ -86,6 +87,7 @@ export function PerksHowPage({
   }, [points])
 
   const dates = windowDates(countsSince, lang)
+  const windowId = lang === 'en' ? 'which-points-count' : 'que-pontos-contam'
 
   return (
     <div className="container mx-auto px-4 py-10 md:py-16">
@@ -101,21 +103,6 @@ export function PerksHowPage({
         )}
 
         <div className="mt-10 space-y-8">
-          <Step icon={Store} title={t('how.perks_title')}>
-            <p>
-              <Trans
-                t={t}
-                i18nKey="how.perks_body"
-                components={[
-                  <Link
-                    key="perks"
-                    to={getLocalePath('perks', lang)}
-                    className={linkClass}
-                  />
-                ]}
-              />
-            </p>
-          </Step>
           <Step icon={Unlock} title={t('how.unlock_title')}>
             {thresholds.length > 0 && (
               <p>
@@ -126,6 +113,15 @@ export function PerksHowPage({
                 })}
               </p>
             )}
+            <p>
+              <Trans
+                t={t}
+                i18nKey="how.unlock_recent"
+                components={[
+                  <a key="window" href={`#${windowId}`} className={linkClass} />
+                ]}
+              />
+            </p>
             <p>{t('how.unlock_not_spent')}</p>
             <p>
               <Trans
@@ -145,16 +141,20 @@ export function PerksHowPage({
             <p>{t('how.use_body')}</p>
             <p>{t('how.use_personal')}</p>
           </Step>
-          <Step icon={CalendarRange} title={t('how.window_title')}>
+          <Step icon={ScrollText} title={t('how.conditions_title')}>
+            <p>{t('how.conditions_body')}</p>
+          </Step>
+          <Step
+            icon={CalendarRange}
+            title={t('how.window_title')}
+            id={windowId}
+          >
             <p className="font-medium text-foreground">
               {t('how.window_rule')}
             </p>
             <p>{t('how.window_today', dates)}</p>
             <p>{t('how.window_profile')}</p>
             <p>{t('how.window_codes')}</p>
-          </Step>
-          <Step icon={ScrollText} title={t('how.rules_title')}>
-            <p>{t('how.rules_body')}</p>
           </Step>
         </div>
 
