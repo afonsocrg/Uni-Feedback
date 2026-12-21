@@ -37,6 +37,11 @@ function lisbonDay(at: Date): number {
   return Date.UTC(get('year'), get('month') - 1, get('day')) / 86_400_000
 }
 
+/** Whether an instant falls on today's date in Lisbon. */
+export function isLisbonToday(at: Date): boolean {
+  return lisbonDay(at) === lisbonDay(new Date())
+}
+
 /**
  * Whole Lisbon days from `now` to the end: 0 is "ends today", 1 "tomorrow".
  * Null for a promotion with no end.

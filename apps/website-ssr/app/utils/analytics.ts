@@ -401,6 +401,25 @@ export type PerkState =
   | 'ended'
   | 'unavailable'
 
+/** What the partner's validation page answered for a code (perks D38). */
+export type PerkValidationResult =
+  | 'valid'
+  | 'used_up'
+  | 'revoked'
+  | 'ended'
+  | 'invalid'
+
+/** How the partner entered the code. */
+export type PerkValidationMethod = 'scan' | 'manual'
+
+/** Why the camera didn't start. `unsupported` is also a page without HTTPS. */
+export type PerkScannerFailure =
+  | 'denied'
+  | 'no_camera'
+  | 'in_use'
+  | 'unsupported'
+  | 'other'
+
 /** Why a claim was refused (the claim API's `reason`). */
 export type PerkClaimFailure =
   | 'locked'
@@ -1896,7 +1915,42 @@ export const analytics = {
       promotionId: string
       partnerSlug: string
       surface: PerkSurface
-    }) => trackEvent('perk_action_clicked', props)
+    }) => trackEvent('perk_action_clicked', props),
+
+    /**
+     * The partner's validation page (`/vantagens/validar`, D62), used by staff,
+     * not students. Never put the code or the link's secret in a property.
+     * `hasLink` false: opened without the partner's link.
+     */
+    validationOpened: (props: { hasLink: boolean }) =>
+      trackEvent('perk_validation_opened', props),
+
+    /** A code checked, with the API's answer. */
+    validationChecked: (props: {
+      result: PerkValidationResult
+      method: PerkValidationMethod
+    }) => trackEvent('perk_validation_checked', props),
+
+    /** "Confirmar" recorded a use. The database holds the exact counts. */
+    validationConfirmed: (props: { method: PerkValidationMethod }) =>
+      trackEvent('perk_validation_confirmed', props),
+
+    /**
+     * A check or a confirmation that didn't go through: too many attempts, no
+     * network, or refused at confirm (`refused`: another store got there first).
+     */
+    validationFailed: (props: {
+      step: 'check' | 'confirm'
+      reason: 'rate_limited' | 'refused' | 'error'
+      method: PerkValidationMethod
+    }) => trackEvent('perk_validation_failed', props),
+
+    /** The camera is on (after the permission prompt). */
+    scannerStarted: () => trackEvent('perk_scanner_started'),
+
+    /** The camera didn't start; the page points to the typed code. */
+    scannerFailed: (props: { reason: PerkScannerFailure }) =>
+      trackEvent('perk_scanner_failed', props)
   },
 
   navigation: {

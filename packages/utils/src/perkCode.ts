@@ -35,3 +35,19 @@ export function normalizePerkCode(input: string): string | null {
 export function formatPerkCode(code: string): string {
   return `${code.slice(0, 3)}-${code.slice(3)}`
 }
+
+/**
+ * The code in what a scanner read: a bare code (what our QR holds), or any text
+ * containing one, such as a link ending in it. The last match wins, because a
+ * link carries its code at the end. Null when there is none.
+ */
+export function extractPerkCode(text: string): string | null {
+  const whole = normalizePerkCode(text)
+  if (whole) return whole
+  const words = text.split(/[^A-Za-z0-9-]+/).reverse()
+  for (const word of words) {
+    const code = normalizePerkCode(word)
+    if (code) return code
+  }
+  return null
+}

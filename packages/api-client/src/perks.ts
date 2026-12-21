@@ -70,3 +70,53 @@ export async function getPerkClaims(): Promise<{ claims: PerkCodeCard[] }> {
 export function claimImagePath(claimId: number): string {
   return `/perks/claims/${claimId}/image`
 }
+
+export type PerkLastUse = {
+  at: string
+  /** The label of the partner link that confirmed it ("Loja Campo Grande"). */
+  where: string
+}
+
+/** What the partner's validation page learns about a code (perks D35, D38). */
+export type PerkCodeAnswer =
+  | { result: 'invalid' }
+  | { result: 'revoked' }
+  | { result: 'used_up'; lastUse: PerkLastUse }
+  | { result: 'ended' }
+  | {
+      result: 'valid'
+      title: string
+      /** This would be (or, once confirmed, was) use number `useNumber`. */
+      useNumber: number
+      /** Null: unlimited. */
+      usesPerStudent: number | null
+      lastUse: PerkLastUse | null
+    }
+
+/**
+ * The partner's validation page: no session, so no cookies and no refresh. The
+ * link's secret goes in the body, never in the URL (perks D35). Over the limit,
+ * both throw a `MeicFeedbackAPIError` with status 429.
+ */
+export async function checkPerkCode(
+  secret: string,
+  code: string
+): Promise<PerkCodeAnswer> {
+  return apiPost<PerkCodeAnswer>(
+    '/perks/validate/check',
+    { secret, code },
+    { requiresAuth: false }
+  )
+}
+
+/** Record a use. `recorded` false: refused meanwhile, for the `result` given. */
+export async function confirmPerkCode(
+  secret: string,
+  code: string
+): Promise<PerkCodeAnswer & { recorded: boolean }> {
+  return apiPost<PerkCodeAnswer & { recorded: boolean }>(
+    '/perks/validate/confirm',
+    { secret, code },
+    { requiresAuth: false }
+  )
+}

@@ -39,6 +39,10 @@ import {
 
 import { detectLang, getEquivalentPath } from '~/utils/i18n-routes'
 import { recordPathname } from '~/utils/navigationHistory'
+import {
+  isPartnerValidationPath,
+  VALIDATION_POSTHOG_CONFIG
+} from '~/utils/partnerValidation'
 import { getRequestOrigin } from '~/utils/request'
 import type { Route } from './+types/root'
 import { LandingLayout } from './components/landing'
@@ -69,7 +73,6 @@ export const links: Route.LinksFunction = () => [
     sizes: '180x180',
     href: `/apple-touch-icon.png?v=${FAVICON_VERSION}`
   },
-  { rel: 'manifest', href: `/site.webmanifest?v=${FAVICON_VERSION}` },
   { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
   {
     rel: 'preconnect',
@@ -197,7 +200,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
     | undefined
   const theme = rootData?.theme ?? _ssrTheme
   // From the URL, not shared state: concurrent SSR requests can't leak into it.
-  const lang = detectLang(useLocation().pathname)
+  const { pathname } = useLocation()
+  const lang = detectLang(pathname)
+  const isPartnerValidation = isPartnerValidationPath(pathname)
 
   const envScript =
     typeof process !== 'undefined'
@@ -227,7 +232,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
-        <HreflangLinks />
+        {/* The partner's validation page has neither: added to a home screen,
+            a manifest or a canonical URL could replace its link and lose the
+            secret after the # (perks D62). */}
+        {!isPartnerValidation && (
+          <>
+            <link
+              rel="manifest"
+              href={`/site.webmanifest?v=${FAVICON_VERSION}`}
+            />
+            <HreflangLinks />
+          </>
+        )}
         {envScript && (
           <script
             dangerouslySetInnerHTML={{ __html: envScript }}
@@ -306,7 +322,10 @@ export default function App() {
           capture_exceptions: true,
           defaults: '2025-05-24',
           // Events fired before init (every mount event on a full page load)
-          loaded: flushPendingAnalytics
+          loaded: flushPendingAnalytics,
+          // Last, so it wins: its URL holds a partner's secret
+          ...(isPartnerValidationPath(window.location.pathname) &&
+            VALIDATION_POSTHOG_CONFIG)
         })
         console.log('[PostHog] Successfully initialized')
       } catch (error) {
@@ -318,6 +337,8 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    // Clarity records the screen and the URL: never on the partner's page
+    if (isPartnerValidationPath(window.location.pathname)) return
     if (typeof window !== 'undefined' && !import.meta.env.DEV) {
       const windowEnv = (
         window as typeof window & { ENV?: Record<string, string> }

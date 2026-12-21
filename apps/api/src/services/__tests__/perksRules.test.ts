@@ -1,5 +1,6 @@
 import { perks } from '@uni-feedback/db'
 import {
+  extractPerkCode,
   formatPerkCode,
   generatePerkCode,
   normalizePerkCode,
@@ -315,5 +316,19 @@ describe('perk codes', () => {
 
   it('formats as 3-3', () => {
     expect(formatPerkCode('7K3P2M')).toBe('7K3-P2M')
+  })
+})
+
+describe('extractPerkCode (what the partner page scanner read)', () => {
+  it.each([
+    ['7K3P2M', '7K3P2M'],
+    [' 7k3-p2m\n', '7K3P2M'],
+    ['https://uni-feedback.com/r/7K3P2M', '7K3P2M'],
+    ['https://uni-feedback.com/r/7K3-P2M?x=1', '7K3P2M'],
+    ['Code: 7K3-P2M', '7K3P2M'],
+    ['https://uni-feedback.com/vantagens', null],
+    ['', null]
+  ])('%j -> %j', (text, expected) => {
+    expect(extractPerkCode(text)).toBe(expected)
   })
 })

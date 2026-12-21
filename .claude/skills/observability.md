@@ -141,6 +141,17 @@ landing funnel.
   `chat` only shows when chat entry points are on; `back` only when there is
   history to go back to.
 
+## The partner's validation page
+
+`/vantagens/validar#<secret>` is used by perk partners' staff, and its URL holds a
+secret. There `root.tsx` skips Clarity and starts PostHog with
+`VALIDATION_POSTHOG_CONFIG` (`app/utils/partnerValidation.ts`): only our own events, URLs
+cut at the `#`, nothing stored, no pageviews, autocapture or automatic exception capture.
+Never put the secret or a student's code in an event, an error's context or a log. Events:
+`perk_validation_opened` -> `perk_validation_checked{result, method}` ->
+`perk_validation_confirmed{method}`, plus `perk_validation_failed`,
+`perk_scanner_started` and `perk_scanner_failed{reason}`.
+
 ## Funnels we care about (product monitoring)
 
 Think in **funnels and flows**, not isolated clicks. When you touch a flow,
