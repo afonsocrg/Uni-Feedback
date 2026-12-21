@@ -543,6 +543,24 @@ function CampusMapCanvas({
           bounds,
           fitBoundsOptions: fitOptions,
           cooperativeGestures: true,
+          // The library's own texts are English only
+          locale: {
+            'Map.Title': t('campus_map.map_title'),
+            'NavigationControl.ZoomIn': t('campus_map.zoom_in'),
+            'NavigationControl.ZoomOut': t('campus_map.zoom_out'),
+            'AttributionControl.ToggleAttribution': t(
+              'campus_map.toggle_attribution'
+            ),
+            'CooperativeGesturesHandler.WindowsHelpText': t(
+              'campus_map.zoom_hint_windows'
+            ),
+            'CooperativeGesturesHandler.MacHelpText': t(
+              'campus_map.zoom_hint_mac'
+            ),
+            'CooperativeGesturesHandler.MobileHelpText': t(
+              'campus_map.move_hint_touch'
+            )
+          },
           attributionControl: { compact: true },
           dragRotate: false,
           pitchWithRotate: false
