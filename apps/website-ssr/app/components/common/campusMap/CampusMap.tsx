@@ -678,7 +678,9 @@ function CampusMapCanvas({
   }, [active, ready])
 
   return (
-    <div className="relative h-80 w-full overflow-hidden rounded-xl border border-border bg-muted md:h-[26rem]">
+    // `isolate`: MapLibre's own layers (the "use two fingers" screen is at
+    // z-index 99999) stay inside the map, under the sticky header
+    <div className="relative isolate h-80 w-full overflow-hidden rounded-xl border border-border bg-muted md:h-[26rem]">
       <div
         ref={containerRef}
         role="region"
