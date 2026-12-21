@@ -75,7 +75,7 @@
     "give_feedback_cta": "Pronto para partilhar a tua experiência? <0>Dar feedback</0>",
     "check_points": "Podes verificar os teus pontos atuais na tua <0>página de perfil</0>",
     "perks_title": "Para que servem os pontos",
-    "perks_desc": "Os pontos desbloqueiam <0>vantagens</0>: promoções em negócios perto da faculdade, só para quem dá feedback. <1>Como funcionam as vantagens</1>",
+    "perks_desc": "Os pontos desbloqueiam <0>vantagens</0>: descontos em comida, desporto, cinema e mais, só para quem dá feedback. <1>Como funcionam as vantagens</1>",
     "giveaway_school_year_note": "Todo o feedback te dá pontos, seja de que ano for. Para o sorteio do <0>giveaway</0>, só contam os pontos de feedback a cadeiras que tiveste em {{schoolYear}}.",
     "categories_title": "Categorias de feedback",
     "categories_desc": "Procuramos estas quatro coisas porque são o que os alunos realmente se preocupam. Menciona-as naturalmente no teu feedback para desbloquear pontos bónus. Abrange todas as quatro para obter um bónus extra de 3 pontos!",
@@ -215,7 +215,7 @@
     "cta_subtitle_drawing": "As opiniões que escrevemos ficam online, de graça, para quem estiver a escolher cadeiras. E a tua continua a fazer falta.",
     "cta_button": "Dá Feedback",
     "perks_title": "Parceiros e vantagens",
-    "perks_subtitle": "Isto não faz parte do sorteio: os pontos que ganhas a dar feedback também desbloqueiam promoções em negócios perto da faculdade.",
+    "perks_subtitle": "Isto não faz parte do sorteio: os pontos que ganhas a dar feedback também desbloqueiam descontos em comida, desporto, cinema e mais.",
     "perks_see_all": "Ver todas as vantagens"
   },
   "giveaway_results": {

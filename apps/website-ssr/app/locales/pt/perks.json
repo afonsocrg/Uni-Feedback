@@ -1,7 +1,7 @@
 {
   "meta": {
     "list_title": "Vantagens para quem dá feedback | Uni Feedback",
-    "list_description": "Promoções em negócios perto da faculdade, para os alunos que partilham a opinião sobre as cadeiras no Uni Feedback.",
+    "list_description": "Descontos em comida, desporto, cinema e mais, para quem dá feedback sobre as cadeiras no Uni Feedback.",
     "promotion_title": "{{title}} em {{partner}} | Uni Feedback",
     "validate_title": "Validar código | Uni Feedback",
     "not_found_title": "Parceiro não encontrado | Uni Feedback"
@@ -12,7 +12,7 @@
   },
   "list": {
     "title": "Ganha descontos a dar feedback",
-    "intro": "Promoções em negócios perto da faculdade, para quem ajuda outros alunos.",
+    "intro": "Descontos em comida, desporto, cinema e mais, para quem ajuda outros alunos.",
     "points_one": "Tens {{count}} ponto para vantagens.",
     "points_other": "Tens {{count}} pontos para vantagens.",
     "next_first_one": "Falta {{count}} ponto para desbloqueares as primeiras vantagens.",
@@ -54,9 +54,9 @@
   },
   "how": {
     "meta_title": "Como funcionam as vantagens | Uni Feedback",
-    "meta_description": "Dás feedback sobre as cadeiras, ganhas pontos, e os pontos desbloqueiam promoções em negócios perto da faculdade.",
+    "meta_description": "Dás feedback sobre as cadeiras, ganhas pontos, e os pontos desbloqueiam descontos em comida, desporto, cinema e mais.",
     "title": "Como funcionam as vantagens",
-    "intro": "Queremos recompensar quem ajuda outros alunos. Por isso, juntámo-nos a negócios perto da faculdade que oferecem descontos a quem dá feedback no Uni Feedback.",
+    "intro": "Queremos recompensar quem ajuda outros alunos. Por isso, damos descontos em comida, desporto, cinema, trajes, experiências e mais a quem dá feedback no Uni Feedback.",
     "unlock_title": "Ganha pontos para as desbloquear",
     "unlock_body_one": "Ganhas pontos a dar feedback sobre as cadeiras que fizeste. Cada vantagem pede um número de pontos: todas pedem {{first}}.",
     "unlock_body_other": "Ganhas pontos a dar feedback sobre as cadeiras que fizeste. Cada vantagem pede um número de pontos: há vantagens a partir de {{first}} pontos e outras a partir de {{last}}.",
@@ -65,7 +65,7 @@
     "use_body": "Quando desbloqueias uma vantagem, carrega em \"Usar\" na página dela. Recebes um código só teu, com um QR, que te dá a promoção. Mostra-o no balcão, ou segue as instruções da vantagem (algumas são online).",
     "use_personal": "O código é teu. Não o partilhes: é assim que os parceiros continuam a oferecer vantagens.",
     "window_title": "Que pontos contam",
-    "window_codes": "Os códigos que já tens continuam a funcionar, mesmo que os teus pontos desçam.",
+    "window_codes": "Os códigos que já tens continuam a funcionar, mesmo depois de a contagem avançar.",
     "your_points_one": "Tens {{count}} ponto para vantagens.",
     "your_points_other": "Tens {{count}} pontos para vantagens.",
     "your_points_zero": "Ainda não tens pontos para vantagens.",
@@ -75,9 +75,7 @@
     "window_rule": "Contam todos os pontos que ganhaste nos dois últimos semestres.",
     "window_today": "Hoje, isso quer dizer os pontos que ganhaste desde {{since}}. A {{change}}, a contagem avança e passam a contar os pontos desde {{next}}.",
     "window_profile": "Por isso, os pontos para vantagens podem ser menos do que os do teu perfil.",
-    "unlock_recent": "Contam os pontos que ganhaste recentemente. <0>Vê abaixo quais</0>.",
-    "conditions_title": "Cada vantagem tem as suas condições",
-    "conditions_body": "Até quando dura, quantas vezes a podes usar e, às vezes, quantos códigos há. Está tudo na página de cada vantagem."
+    "unlock_recent": "Contam os pontos que ganhaste recentemente. <0>Vê abaixo quais</0>."
   },
   "promotion": {
     "rules": "Condições",
@@ -106,7 +104,8 @@
     "website": "Site",
     "map_label": "Mapa de {{partner}}",
     "related": "Outras vantagens",
-    "points": "Pede {{count}} pontos"
+    "unlocks_at": "Desbloqueia com {{count}} pontos",
+    "claimed_body": "Já tens o teu código."
   },
   "code": {
     "qr_label": "QR do teu código",

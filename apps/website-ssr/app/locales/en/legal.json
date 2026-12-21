@@ -75,7 +75,7 @@
     "give_feedback_cta": "Ready to share your experience? <0>Give feedback</0>",
     "check_points": "You can check your current points on your <0>profile page</0>",
     "perks_title": "What points are for",
-    "perks_desc": "Points unlock <0>perks</0>: deals at places near campus, only for students who give feedback. <1>How perks work</1>",
+    "perks_desc": "Points unlock <0>perks</0>: discounts on food, sports, cinema and more, only for students who give feedback. <1>How perks work</1>",
     "giveaway_school_year_note": "All feedback earns you points, whatever year the course is from. For the <0>giveaway</0> draw, only points from feedback on courses you took in {{schoolYear}} count.",
     "categories_title": "Feedback categories",
     "categories_desc": "We look for these four things because they're what students actually care about. Mention them naturally in your feedback to unlock bonus points. Cover all four to get an extra 3-point bonus!",
@@ -215,7 +215,7 @@
     "cta_subtitle_drawing": "The reviews we wrote stay online, for free, for anyone picking courses. And yours is still missing.",
     "cta_button": "Give Feedback",
     "perks_title": "Partners and perks",
-    "perks_subtitle": "This isn't part of the draw: the points you earn by giving feedback also unlock deals at places near campus.",
+    "perks_subtitle": "This isn't part of the draw: the points you earn by giving feedback also unlock discounts on food, sports, cinema and more.",
     "perks_see_all": "See all perks"
   },
   "giveaway_results": {

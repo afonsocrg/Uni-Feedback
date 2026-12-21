@@ -1,5 +1,5 @@
 import { Button } from '@uni-feedback/ui'
-import { CalendarRange, QrCode, ScrollText, Unlock } from 'lucide-react'
+import { CalendarRange, QrCode, Unlock } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -62,8 +62,8 @@ function windowDates(countsSince: Date, lang: string) {
 /**
  * `/vantagens/como-funciona` (Afonso, 2026-12-20, Q30; reordered 2026-12-21):
  * why perks exist, then how points unlock them (with a link to `/pontos`),
- * using a code, that each perk has its own conditions, and last which points
- * count, in detail. Thresholds and dates come from the data, never from the
+ * using a code, and last which points count, in detail. Each perk's
+ * conditions are on its own page, not here (Afonso, 2026-12-21). Thresholds and dates come from the data, never from the
  * copy; "Que pontos contam" states the rule, then what it means today.
  */
 export function PerksHowPage({
@@ -140,9 +140,6 @@ export function PerksHowPage({
           <Step icon={QrCode} title={t('how.use_title')}>
             <p>{t('how.use_body')}</p>
             <p>{t('how.use_personal')}</p>
-          </Step>
-          <Step icon={ScrollText} title={t('how.conditions_title')}>
-            <p>{t('how.conditions_body')}</p>
           </Step>
           <Step
             icon={CalendarRange}

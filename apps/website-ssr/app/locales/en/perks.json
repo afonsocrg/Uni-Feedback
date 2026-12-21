@@ -1,7 +1,7 @@
 {
   "meta": {
     "list_title": "Perks for students who give feedback | Uni Feedback",
-    "list_description": "Deals at places near campus, for students who share their opinion on their courses on Uni Feedback.",
+    "list_description": "Discounts on food, sports, cinema and more, for students who give feedback on their courses on Uni Feedback.",
     "promotion_title": "{{title}} at {{partner}} | Uni Feedback",
     "validate_title": "Validate a code | Uni Feedback",
     "not_found_title": "Partner not found | Uni Feedback"
@@ -12,7 +12,7 @@
   },
   "list": {
     "title": "Get discounts for giving feedback",
-    "intro": "Deals at places near campus, for students who help other students.",
+    "intro": "Discounts on food, sports, cinema and more, for students who help other students.",
     "points_one": "You have {{count}} point for perks.",
     "points_other": "You have {{count}} points for perks.",
     "next_first_one": "{{count}} more point to unlock your first perks.",
@@ -54,9 +54,9 @@
   },
   "how": {
     "meta_title": "How perks work | Uni Feedback",
-    "meta_description": "Give feedback on your courses, earn points, and points unlock deals at places near campus.",
+    "meta_description": "Give feedback on your courses, earn points, and points unlock discounts on food, sports, cinema and more.",
     "title": "How perks work",
-    "intro": "We want to reward students who help other students. So we teamed up with places near campus that give discounts to students who give feedback on Uni Feedback.",
+    "intro": "We want to reward students who help other students. So we give discounts on food, sports, cinema, academic dress, experiences and more to students who give feedback on Uni Feedback.",
     "unlock_title": "Earn points to unlock them",
     "unlock_body_one": "You earn points by giving feedback on the courses you took. Each perk needs a number of points: all of them need {{first}}.",
     "unlock_body_other": "You earn points by giving feedback on the courses you took. Each perk needs a number of points: some start at {{first}} points and others at {{last}}.",
@@ -65,7 +65,7 @@
     "use_body": "Once you unlock a perk, press \"Use\" on its page. You get a code of your own, with a QR, that gives you the deal. Show it at the counter, or follow the perk's instructions (some are online).",
     "use_personal": "The code is yours. Please don't share it: that's how partners keep offering perks.",
     "window_title": "Which points count",
-    "window_codes": "Codes you already have keep working, even if your points go down.",
+    "window_codes": "Codes you already have keep working, even after the count moves on.",
     "your_points_one": "You have {{count}} point for perks.",
     "your_points_other": "You have {{count}} points for perks.",
     "your_points_zero": "You don't have points for perks yet.",
@@ -75,9 +75,7 @@
     "window_rule": "Every point you earned in the last two semesters counts.",
     "window_today": "Today, that means the points you earned since {{since}}. On {{change}}, the count moves on and points since {{next}} count.",
     "window_profile": "So your points for perks can be fewer than the ones on your profile.",
-    "unlock_recent": "The points you earned recently count. <0>See which below</0>.",
-    "conditions_title": "Each perk has its own conditions",
-    "conditions_body": "Until when it lasts, how many times you can use it and, sometimes, how many codes there are. It's all on each perk's page."
+    "unlock_recent": "The points you earned recently count. <0>See which below</0>."
   },
   "promotion": {
     "rules": "Conditions",
@@ -106,7 +104,8 @@
     "website": "Website",
     "map_label": "Map of {{partner}}",
     "related": "More perks",
-    "points": "Needs {{count}} points"
+    "unlocks_at": "Unlocks at {{count}} points",
+    "claimed_body": "You already have your code."
   },
   "code": {
     "qr_label": "QR of your code",

@@ -10,11 +10,14 @@ import { getLocalePath, getReviewPath } from '~/utils/i18n-routes'
 type StudentState = perks.PromotionStudentState
 
 /**
- * The promotion page's one action, by state (plan step 15, D52, D73):
- * logged out ("Entra para desbloquear", the auth dialog with `trigger:
- * perks`), locked (points needed, "Dar feedback", how to earn points),
- * available ("Usar"), claimed ("Ver código", uses left), used up, sold out,
- * ended. "Usar" and "Ver código" are the same action: claim, show the code.
+ * The promotion page's one action, by state (plan step 15, D52, D73): a strip
+ * under the page's header, the message on the left and the button on the
+ * right (stacked on phones; Afonso, 2026-12-21: a column beside the page took
+ * too much room). Logged out ("Entra para desbloquear", the auth dialog with
+ * `trigger: perks`), locked (points needed, "Dar feedback", how to earn
+ * points), available ("Usar"), claimed ("Ver código", uses left), used up,
+ * sold out, ended. "Usar" and "Ver código" are the same action: claim, show
+ * the code.
  */
 export function PerkAction({
   state,
@@ -36,8 +39,10 @@ export function PerkAction({
   const revalidator = useRevalidator()
   const linkClass =
     'font-medium text-primaryBlue underline-offset-4 hover:underline'
-  const body = (text: string) => (
-    <p className="text-sm text-muted-foreground">{text}</p>
+  const howLink = (
+    <Link to={getLocalePath('perks-how', lang)} className={linkClass}>
+      {t('promotion.how_it_works')}
+    </Link>
   )
   const disabled = (label: string) => (
     <Button className="w-full" size="lg" disabled>
@@ -45,135 +50,118 @@ export function PerkAction({
     </Button>
   )
 
-  let content: React.ReactNode
+  let message: React.ReactNode = null
+  let controls: React.ReactNode = null
   switch (state) {
     case 'logged_out':
-      content = (
-        <>
-          {body(t('promotion.logged_out_body', { count: minPoints }))}
-          <AuthenticatedButton
-            className="w-full"
-            size="lg"
-            // Signed in: the loader runs again and the button shows their state
-            onClick={() => revalidator.revalidate()}
-            authModalProps={{
-              trigger: 'perks',
-              title: t('promotion.logged_out_dialog_title'),
-              description: t('promotion.logged_out_dialog_description')
-            }}
-          >
-            {t('promotion.logged_out_button')}
-          </AuthenticatedButton>
-        </>
+      message = t('promotion.logged_out_body', { count: minPoints })
+      controls = (
+        <AuthenticatedButton
+          className="w-full"
+          size="lg"
+          // Signed in: the loader runs again and the button shows their state
+          onClick={() => revalidator.revalidate()}
+          authModalProps={{
+            trigger: 'perks',
+            title: t('promotion.logged_out_dialog_title'),
+            description: t('promotion.logged_out_dialog_description')
+          }}
+        >
+          {t('promotion.logged_out_button')}
+        </AuthenticatedButton>
       )
       break
     case 'locked':
-      content = (
+      message = (
         <>
-          <p className="font-medium text-foreground">
+          <span className="font-medium text-foreground">
             {t('promotion.locked_body', {
               min: minPoints,
               points: student?.points ?? 0
             })}
-          </p>
-          <Button asChild className="w-full" size="lg">
-            <Link to={getReviewPath(lang, 'perks')}>
-              {t('promotion.locked_give_feedback')}
-            </Link>
-          </Button>
+          </span>{' '}
           <Link to={getLocalePath('points', lang)} className={linkClass}>
             {t('promotion.locked_how_to_earn')}
           </Link>
         </>
       )
+      controls = (
+        <Button asChild className="w-full" size="lg">
+          <Link to={getReviewPath(lang, 'perks')}>
+            {t('promotion.locked_give_feedback')}
+          </Link>
+        </Button>
+      )
       break
     case 'available':
-      content = (
-        <>
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={onShowCode}
-            disabled={busy}
-          >
-            {t('promotion.available_button')}
-          </Button>
-          {body(t('promotion.available_body'))}
-        </>
+      message = t('promotion.available_body')
+      controls = (
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={onShowCode}
+          disabled={busy}
+        >
+          {t('promotion.available_button')}
+        </Button>
       )
       break
     case 'claimed': {
       const usesLeft = student?.claim?.usesLeft ?? null
-      content = (
-        <>
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={onShowCode}
-            disabled={busy}
-          >
-            {t('promotion.claimed_button')}
-          </Button>
-          {usesLeft !== null &&
-            usesPerStudent !== null &&
-            usesPerStudent > 1 &&
-            body(
-              t('promotion.uses_left', {
-                left: usesLeft,
-                total: usesPerStudent
-              })
-            )}
-        </>
+      message =
+        usesLeft !== null && usesPerStudent !== null && usesPerStudent > 1
+          ? t('promotion.uses_left', { left: usesLeft, total: usesPerStudent })
+          : t('promotion.claimed_body')
+      controls = (
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={onShowCode}
+          disabled={busy}
+        >
+          {t('promotion.claimed_button')}
+        </Button>
       )
       break
     }
     case 'used_up':
-      content = (
-        <>
-          <p className="font-medium text-foreground">
-            {t('promotion.used_up_body')}
-          </p>
-          <Button
-            className="w-full"
-            size="lg"
-            variant="outline"
-            onClick={onShowCode}
-            disabled={busy}
-          >
-            {t('promotion.claimed_button')}
-          </Button>
-        </>
+      message = (
+        <span className="font-medium text-foreground">
+          {t('promotion.used_up_body')}
+        </span>
+      )
+      controls = (
+        <Button
+          className="w-full"
+          size="lg"
+          variant="outline"
+          onClick={onShowCode}
+          disabled={busy}
+        >
+          {t('promotion.claimed_button')}
+        </Button>
       )
       break
     case 'sold_out':
-      content = (
-        <>
-          {disabled(t('promotion.sold_out_button'))}
-          {body(t('promotion.sold_out_body'))}
-        </>
-      )
+      message = t('promotion.sold_out_body')
+      controls = disabled(t('promotion.sold_out_button'))
       break
     case 'ended':
-      content = (
-        <>
-          {disabled(t('promotion.ended_button'))}
-          {body(t('promotion.ended_body'))}
-        </>
-      )
+      message = t('promotion.ended_body')
+      controls = disabled(t('promotion.ended_button'))
       break
     case 'unavailable':
-      content = body(t('promotion.unavailable_body'))
+      message = t('promotion.unavailable_body')
       break
   }
 
   return (
-    <div className="space-y-3 rounded-xl border border-border bg-card p-4 md:p-5">
-      {content}
-      <div className="border-t border-border pt-3 text-sm">
-        <Link to={getLocalePath('perks-how', lang)} className={linkClass}>
-          {t('promotion.how_it_works')}
-        </Link>
+    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
+      <div className="space-y-1 text-sm text-muted-foreground">
+        <p>{message}</p>
+        <p>{howLink}</p>
       </div>
+      {controls && <div className="shrink-0 sm:w-56">{controls}</div>}
     </div>
   )
 }
