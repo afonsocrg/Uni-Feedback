@@ -14,6 +14,14 @@ import { getCurrentUserId } from './auth.server'
  * (claim, validation) and the private image.
  */
 
+/**
+ * Whether to link to the perks pages (D77), from this server's environment.
+ * Components read it with `useShowPerksEntryPoints`.
+ */
+export function perksEntryPointsOn(): boolean {
+  return process.env.SHOW_PERKS_ENTRY_POINTS === 'true'
+}
+
 function localizeCard(lang: Lang, card: perks.PromotionCard) {
   return {
     ...localizeShortCopy(lang, card),
@@ -104,4 +112,22 @@ export async function loadPerksHow(request: Request) {
     countsSince: perks.perkWindowStart(new Date()),
     points: student?.points ?? null
   }
+}
+
+/** `/pontos`: the thresholds, lowest first; none while the links are off. */
+export async function loadPerkThresholds(): Promise<number[]> {
+  if (!perksEntryPointsOn()) return []
+  return (await perks.getLevels()).map((level) => level.minPoints)
+}
+
+/**
+ * The giveaway page's partners (U5): every listed promotion a student can
+ * still get; none while the links are off.
+ */
+export async function loadGiveawayPerks(lang: Lang): Promise<PerkCard[]> {
+  if (!perksEntryPointsOn()) return []
+  const { promotions } = await perks.listPromotions()
+  return promotions
+    .filter((card) => !card.soldOut)
+    .map((card) => localizeCard(lang, card))
 }

@@ -141,6 +141,14 @@ landing funnel.
   `chat` only shows when chat entry points are on; `back` only when there is
   history to go back to.
 
+## Links to perks
+
+Every link to `/vantagens` from another page fires `perk_entry_point_clicked{source}`
+(`footer`, `points_page`, `profile`, `feedback_success`, `giveaway`) and sits behind
+`SHOW_PERKS_ENTRY_POINTS`. After a review that unlocks something, `perk_unlock_shown{count}`
+is the denominator of the `feedback_success` clicks. The giveaway page's partner tiles are
+`perk_card_clicked{from: 'giveaway'}`.
+
 ## The partner's validation page
 
 `/vantagens/validar#<secret>` is used by perk partners' staff, and its URL holds a

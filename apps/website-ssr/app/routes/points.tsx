@@ -1,7 +1,9 @@
-import { Info, PenSquare, Users } from 'lucide-react'
+import { Info, PenSquare, Trophy, Users, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useLang, useShowPerksEntryPoints } from '~/hooks'
+import { loadPerkThresholds } from '~/lib/perks.server'
 import { analytics, getPageName } from '~/utils/analytics'
 import {
   FEEDBACK_CATEGORIES,
@@ -20,7 +22,39 @@ export function meta({ location, matches }: Route.MetaArgs) {
   })
 }
 
-export default function PointsPage() {
+/** The perks thresholds; no query while the links to perks are off. */
+export async function loader() {
+  return { thresholds: await loadPerkThresholds() }
+}
+
+function EarnLine({
+  icon: Icon,
+  title,
+  value,
+  children
+}: {
+  icon: LucideIcon
+  title: string
+  value: string
+  children: ReactNode
+}) {
+  return (
+    <li className="flex gap-4">
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
+        <Icon aria-hidden="true" className="size-5 text-muted-foreground" />
+      </div>
+      <div className="text-muted-foreground">
+        <h3 className="mb-1 text-lg font-semibold text-foreground">
+          {title} <span className="text-primaryBlue">{value}</span>
+        </h3>
+        {children}
+      </div>
+    </li>
+  )
+}
+
+export default function PointsPage({ loaderData }: Route.ComponentProps) {
+  const { thresholds } = loaderData
   const { t } = useTranslation('legal')
   const { t: tFeedback } = useTranslation('feedback')
   const lang = useLang()
@@ -48,10 +82,6 @@ export default function PointsPage() {
     }
   }
 
-  const giveFeedbackPoints = t('points.give_feedback_points', {
-    returnObjects: true
-  }) as string[]
-
   return (
     <div className="container mx-auto px-4 py-16 md:py-18">
       <div className="mx-auto max-w-3xl">
@@ -75,40 +105,32 @@ export default function PointsPage() {
             {t('points.how_to_earn')}
           </h2>
 
-          <div className="grid gap-12 md:grid-cols-2">
-            {/* Give Feedback */}
-            <div>
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-full bg-muted">
-                  <PenSquare className="size-5 text-muted-foreground" />
-                </div>
-                <h3 className="text-xl font-semibold">
-                  {t('points.give_feedback_title')}
-                </h3>
-              </div>
-              <p className="text-muted-foreground">
+          <ul className="space-y-8">
+            <EarnLine
+              icon={PenSquare}
+              title={t('points.earn_feedback_title')}
+              value={t('points.earn_feedback_value')}
+            >
+              <p>
                 <Trans
-                  i18nKey="points.give_feedback_desc"
+                  i18nKey="points.earn_feedback_desc"
                   ns="legal"
                   components={[
                     <Link
+                      key="guidelines"
                       to={getLocalePath('guidelines', lang)}
                       className="font-medium underline hover:text-foreground"
                     />
                   ]}
                 />
               </p>
-              <ul className="mt-2 ml-4 list-disc space-y-1 text-muted-foreground mb-3">
-                {giveFeedbackPoints.map((point, i) => (
-                  <li key={i}>{point}</li>
-                ))}
-              </ul>
-              <p className="text-muted-foreground">
+              <p className="mt-2">
                 <Trans
                   i18nKey="points.give_feedback_cta"
                   ns="legal"
                   components={[
                     <Link
+                      key="review"
                       to={getReviewPath(lang, 'points')}
                       className="font-medium text-primary hover:underline"
                       onClick={() => {
@@ -121,32 +143,52 @@ export default function PointsPage() {
                   ]}
                 />
               </p>
-            </div>
-
-            {/* Invite Friends */}
-            <div>
-              <div className="mb-4 flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-full bg-muted">
-                  <Users className="size-5 text-muted-foreground" />
-                </div>
-                <h3 className="text-xl font-semibold">
-                  {t('points.invite_title')}
-                </h3>
-              </div>
-              <p className="text-muted-foreground">{t('points.invite_desc')}</p>
-              <p className="text-muted-foreground mt-2">
+            </EarnLine>
+            <EarnLine
+              icon={Trophy}
+              title={t('points.earn_bonus_title')}
+              value={t('points.earn_bonus_value')}
+            >
+              <p>{t('points.earn_bonus_desc')}</p>
+            </EarnLine>
+            <EarnLine
+              icon={Users}
+              title={t('points.earn_invite_title')}
+              value={t('points.earn_invite_value')}
+            >
+              <p>
                 <Trans
-                  i18nKey="points.invite_from_profile"
+                  i18nKey="points.earn_invite_desc"
                   ns="legal"
                   components={[
                     <Link
+                      key="profile"
                       to={getLocalePath('profile', lang)}
                       className="font-medium text-primary hover:underline"
                     />
                   ]}
                 />
               </p>
-            </div>
+            </EarnLine>
+          </ul>
+
+          {/* Profile points and giveaway entries are not the same thing. Say
+              so here, next to how points are earned, not only on the rules. */}
+          <div className="mt-8 flex items-start gap-3 rounded-xl border border-tint-amber-border bg-tint-amber p-4">
+            <Info className="mt-0.5 size-5 shrink-0 text-tint-amber-fg" />
+            <p className="text-sm text-tint-amber-fg">
+              <Trans
+                i18nKey="points.giveaway_school_year_note"
+                ns="legal"
+                components={[
+                  <Link
+                    key="giveaway"
+                    to={getLocalePath('giveaway', lang)}
+                    className="font-medium underline"
+                  />
+                ]}
+              />
+            </p>
           </div>
 
           <div className="mt-8 text-center">
@@ -179,6 +221,11 @@ export default function PointsPage() {
                   <Link
                     key="perks"
                     to={getLocalePath('perks', lang)}
+                    onClick={() =>
+                      analytics.perks.entryPointClicked({
+                        source: 'points_page'
+                      })
+                    }
                     className="font-medium text-primary hover:underline"
                   />,
                   <Link
@@ -189,57 +236,20 @@ export default function PointsPage() {
                 ]}
               />
             </p>
+            {thresholds.length > 0 && (
+              <p className="mt-3 text-muted-foreground">
+                {t('points.perks_thresholds', {
+                  count: thresholds.length,
+                  first: thresholds[0],
+                  last: thresholds[thresholds.length - 1]
+                })}
+              </p>
+            )}
+            <p className="mt-3 text-muted-foreground">
+              {t('points.perks_window')}
+            </p>
           </section>
         )}
-
-        {/* Giveaway Bonus Points (time-limited) */}
-        <section className="mb-16">
-          <div className="rounded-2xl border border-primary/20 bg-primary/5 p-6 md:p-8">
-            <div className="mb-4 flex items-center gap-3">
-              <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
-                {t('points.giveaway_bonus_badge')}
-              </span>
-            </div>
-            <h2 className="mb-2 text-2xl font-semibold">
-              {t('points.giveaway_bonus_title')}
-            </h2>
-            <p className="mb-6 text-muted-foreground">
-              <Trans
-                i18nKey="points.giveaway_bonus_desc"
-                ns="legal"
-                components={[
-                  <Link
-                    to={getLocalePath('giveaway', lang)}
-                    className="font-medium text-primary hover:underline"
-                  />
-                ]}
-              />
-            </p>
-
-            {/* Profile points and giveaway entries are not the same thing.
-                Say so here, next to the bonuses, not only on the rules page. */}
-            <div className="mb-6 flex items-start gap-3 rounded-xl border border-tint-amber-border bg-tint-amber p-4">
-              <Info className="mt-0.5 size-5 shrink-0 text-tint-amber-fg" />
-              <p className="text-sm text-tint-amber-fg">
-                {t('points.giveaway_school_year_note')}
-              </p>
-            </div>
-
-            <div>
-              <div>
-                <p className="font-medium">
-                  {t('points.giveaway_bonus_quality_label')}{' '}
-                  <span className="text-primary">
-                    {t('points.giveaway_bonus_quality_value')}
-                  </span>
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {t('points.giveaway_bonus_quality_desc')}
-                </p>
-              </div>
-            </div>
-          </div>
-        </section>
 
         {/* Feedback Categories */}
         <section id="feedback-categories" className="mb-16">

@@ -87,7 +87,9 @@ export function LandingFooter() {
           ? [
               {
                 href: getLocalePath('perks', lang),
-                label: t('footer.links.perks')
+                label: t('footer.links.perks'),
+                onClick: () =>
+                  analytics.perks.entryPointClicked({ source: 'footer' })
               }
             ]
           : []),

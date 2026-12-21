@@ -132,7 +132,11 @@
     "invite_copy": "Copy link",
     "invite_copied": "Copied!",
     "invite_share": "Share",
-    "points_breakdown": "{{feedback}} for your feedback + {{bonus}} invite bonus"
+    "points_breakdown": "{{feedback}} for your feedback + {{bonus}} invite bonus",
+    "perks_unlocked_one": "You unlocked {{count}} perk",
+    "perks_unlocked_other": "You unlocked {{count}} perks",
+    "perks_unlocked_zero": "You unlocked 0 perks",
+    "see_perks": "See perks"
   },
   "share": {
     "whatsapp_message": "Have you used Uni Feedback? It's where we can see anonymous reviews of our courses, really handy for knowing what we're getting into. Join with my link: {{link}}",
@@ -347,6 +351,9 @@
       "error_generic": "Couldn't save. Try again.",
       "remove_error": "Couldn't remove it. Try again.",
       "dot_label": "Tell us your degree"
-    }
+    },
+    "perk_points_one": "{{count}} point for perks",
+    "perk_points_other": "{{count}} points for perks",
+    "perk_points_zero": "You don't have points for perks yet"
   }
 }

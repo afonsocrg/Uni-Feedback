@@ -1,6 +1,6 @@
 import { requireAuth } from '@middleware'
 import { PointService } from '@services/pointService'
-import { database } from '@uni-feedback/db'
+import { database, perks } from '@uni-feedback/db'
 import { feedback, pointRegistry } from '@uni-feedback/db/schema'
 import { OpenAPIRoute } from 'chanfana'
 import { and, count, eq, inArray, sum } from 'drizzle-orm'
@@ -23,7 +23,8 @@ export class GetUserStats extends OpenAPIRoute {
                 feedbackPoints: z.number(),
                 referralCount: z.number(),
                 referralPoints: z.number(),
-                bonusPoints: z.number()
+                bonusPoints: z.number(),
+                perkPoints: z.number()
               })
             })
           }
@@ -100,6 +101,9 @@ export class GetUserStats extends OpenAPIRoute {
       )
     const bonusPoints = bonusPointsResult[0]?.value || 0
 
+    // What counts for perks: the last two six-month windows, not the lifetime
+    const { points: perkPoints } = await perks.getPerkPoints(userId)
+
     return Response.json({
       stats: {
         totalPoints,
@@ -107,7 +111,8 @@ export class GetUserStats extends OpenAPIRoute {
         feedbackPoints,
         referralCount,
         referralPoints,
-        bonusPoints
+        bonusPoints,
+        perkPoints
       }
     })
   }

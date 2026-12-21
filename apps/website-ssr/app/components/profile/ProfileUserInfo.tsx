@@ -8,7 +8,8 @@ import {
 import { HelpCircle, User } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useLang } from '~/hooks'
+import { useLang, useShowPerksEntryPoints } from '~/hooks'
+import { analytics } from '~/utils/analytics'
 import { getLocalePath } from '~/utils/i18n-routes'
 
 type ProfileStats = UserStatsResponse['stats']
@@ -30,6 +31,7 @@ export function ProfileUserInfo({
 }) {
   const { t } = useTranslation('feedback')
   const lang = useLang()
+  const showPerksEntryPoints = useShowPerksEntryPoints()
 
   return (
     <div className="flex items-center gap-4">
@@ -114,6 +116,17 @@ export function ProfileUserInfo({
           <p className="text-sm text-muted-foreground">
             {t('profile.stats_failed')}
           </p>
+        )}
+        {showPerksEntryPoints && stats && (
+          <Link
+            to={getLocalePath('perks', lang)}
+            onClick={() =>
+              analytics.perks.entryPointClicked({ source: 'profile' })
+            }
+            className="text-sm font-medium text-primaryBlue underline-offset-4 hover:underline"
+          >
+            {t('profile.perk_points', { count: stats.perkPoints })}
+          </Link>
         )}
       </div>
     </div>

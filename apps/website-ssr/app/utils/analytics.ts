@@ -412,6 +412,14 @@ export type PerkValidationResult =
 /** How the partner entered the code. */
 export type PerkValidationMethod = 'scan' | 'manual'
 
+/** Where a link to the perks list is (all behind SHOW_PERKS_ENTRY_POINTS). */
+export type PerkEntryPoint =
+  | 'footer'
+  | 'points_page'
+  | 'profile'
+  | 'feedback_success'
+  | 'giveaway'
+
 /** Why the camera didn't start. `unsupported` is also a page without HTTPS. */
 export type PerkScannerFailure =
   | 'denied'
@@ -1833,6 +1841,14 @@ export const analytics = {
    * count distinct students.
    */
   perks: {
+    /** A link to `/vantagens` from another page: where students come from. */
+    entryPointClicked: (props: { source: PerkEntryPoint }) =>
+      trackEvent('perk_entry_point_clicked', props),
+
+    /** "Desbloqueaste N vantagens" shown after a review. */
+    unlockShown: (props: { count: number }) =>
+      trackEvent('perk_unlock_shown', props),
+
     /** A load of `/vantagens`. Denominator of the whole funnel. */
     listViewed: (props: { isAuthenticated: boolean; promotionCount: number }) =>
       trackEvent('perk_list_viewed', props),
@@ -1857,12 +1873,12 @@ export const analytics = {
     mapToggled: (props: { open: boolean; pinCount: number }) =>
       trackEvent('perk_map_toggled', props),
 
-    /** A promotion opened from the list (`list`) or a map pin's popup (`map`). */
+    /** A promotion opened from the list (`list`), a map pin's popup (`map`), or the giveaway page. */
     cardClicked: (props: {
       promotionId: string
       partnerSlug: string
       position: number
-      from: 'list' | 'map'
+      from: 'list' | 'map' | 'giveaway'
       soldOut: boolean
     }) => trackEvent('perk_card_clicked', props),
 

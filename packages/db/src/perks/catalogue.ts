@@ -554,3 +554,33 @@ export async function getPromotionPage(
     student
   }
 }
+
+/**
+ * How many promotions a gain in perk points just unlocked (the screen after a
+ * review, U4 and D53): listed, not sold out, needing more than the student had
+ * and no more than they have. Ones they already claimed aren't news.
+ */
+export async function countNewlyUnlocked(
+  userId: number,
+  pointsBefore: number,
+  pointsAfter: number,
+  now: Date = new Date()
+): Promise<number> {
+  if (pointsAfter <= pointsBefore) return 0
+  const [cards, claimed] = await Promise.all([
+    listedCards(now),
+    database()
+      .select({ publicId: promotions.publicId })
+      .from(claims)
+      .innerJoin(promotions, eq(promotions.id, claims.promotionId))
+      .where(eq(claims.userId, userId))
+  ])
+  const claimedIds = new Set(claimed.map((row) => row.publicId))
+  return cards.filter(
+    (card) =>
+      !card.soldOut &&
+      card.minPoints > pointsBefore &&
+      card.minPoints <= pointsAfter &&
+      !claimedIds.has(card.id)
+  ).length
+}

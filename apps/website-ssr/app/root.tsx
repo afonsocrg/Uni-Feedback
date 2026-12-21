@@ -26,6 +26,7 @@ import { NotFound } from '~/components'
 import { useSmoothHashLinks } from '~/hooks/useSmoothHashLinks'
 import type { Lang } from '~/i18n/config'
 import { getI18n } from '~/i18n/config'
+import { perksEntryPointsOn } from '~/lib/perks.server'
 import { AuthProvider } from '~/providers/AuthProvider'
 import { AuthRefreshProvider } from '~/providers/AuthRefreshProvider'
 import { ThemeProvider } from '~/providers/ThemeProvider'
@@ -106,7 +107,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   // screen on its own.
   const showChatEntryPoints = process.env.SHOW_CHAT_ENTRY_POINTS === 'true'
   // Whether to link to the perks pages. See `useShowPerksEntryPoints`.
-  const showPerksEntryPoints = process.env.SHOW_PERKS_ENTRY_POINTS === 'true'
+  const showPerksEntryPoints = perksEntryPointsOn()
   return {
     lang,
     theme,

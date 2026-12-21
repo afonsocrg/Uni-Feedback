@@ -157,6 +157,7 @@ export default function CourseSpecificFeedbackPage({
     undefined
   )
   const [referralBonusEarned, setReferralBonusEarned] = useState<number>(0)
+  const [perksUnlocked, setPerksUnlocked] = useState(0)
   const [submittedCourseId, setSubmittedCourseId] = useState<
     number | undefined
   >(undefined)
@@ -219,6 +220,7 @@ export default function CourseSpecificFeedbackPage({
 
       setPointsEarned(response.pointsEarned)
       setReferralBonusEarned(response.referralBonusEarned ?? 0)
+      setPerksUnlocked(response.perksUnlocked ?? 0)
       setSubmittedCourseId(values.courseId)
       setSubmittedFeedbackId(response.feedbackId)
       toast.success(t('form.toast_submitted'))
@@ -356,6 +358,7 @@ export default function CourseSpecificFeedbackPage({
     setIsEditSuccess(false)
     setPointsEarned(undefined)
     setReferralBonusEarned(0)
+    setPerksUnlocked(0)
     setSubmittedCourseId(undefined)
     setSubmittedFeedbackId(undefined)
     setDuplicateFeedback(null)
@@ -371,6 +374,7 @@ export default function CourseSpecificFeedbackPage({
   //   ?preview=success              -> default (20 pts, 2 recommendations)
   //   ?preview=success&bonus=15     -> show the invite-bonus banner
   //   ?preview=success&recs=0       -> "all reviewed" branch
+  //   ?preview=success&perks=3      -> perks unlocked by the review
   if (import.meta.env.DEV && searchParams.get('preview') === 'success') {
     const recCount = Number(searchParams.get('recs') ?? '2')
     const mockRecommendations: FeedbackRecommendation[] = Array.from(
@@ -385,6 +389,7 @@ export default function CourseSpecificFeedbackPage({
       <SubmitFeedbackSuccess
         pointsEarned={Number(searchParams.get('points') ?? '20')}
         referralBonusEarned={Number(searchParams.get('bonus') ?? '0')}
+        perksUnlocked={Number(searchParams.get('perks') ?? '0')}
         referralCode={user?.referralCode ?? 'PREVIEW1'}
         courseId={course.id}
         recommendations={mockRecommendations}
@@ -403,6 +408,7 @@ export default function CourseSpecificFeedbackPage({
         key={`success-${course.id}`}
         pointsEarned={pointsEarned}
         referralBonusEarned={referralBonusEarned}
+        perksUnlocked={perksUnlocked}
         referralCode={user?.referralCode ?? null}
         courseId={submittedCourseId}
         recommendations={recommendations}

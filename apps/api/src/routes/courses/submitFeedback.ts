@@ -1,7 +1,7 @@
 import { requireAuth } from '@middleware'
 import { AIService, PointService, StatsService } from '@services'
 import { sendCourseReviewReceived } from '@services/telegram'
-import { database, getDegreeReviewerDomains } from '@uni-feedback/db'
+import { database, getDegreeReviewerDomains, perks } from '@uni-feedback/db'
 import {
   courses,
   degrees,
@@ -211,6 +211,9 @@ export class SubmitFeedback extends OpenAPIRoute {
 
     const feedbackId = insertResult[0].id
 
+    // For "Desbloqueaste N vantagens" below (best-effort)
+    const perkPointsBefore = await perkPointsOrNull(userId)
+
     // Award points for feedback submission (best-effort)
     let feedbackPoints = 0
     try {
@@ -279,6 +282,8 @@ export class SubmitFeedback extends OpenAPIRoute {
       // Continue - feedback was saved, points can be fixed later
     }
 
+    const perksUnlocked = await countPerksUnlocked(userId, perkPointsBefore)
+
     // Best-effort: the feedback is saved, a failed notification must not turn
     // the response into a 500 (the student would retry and get a 409).
     try {
@@ -320,9 +325,40 @@ export class SubmitFeedback extends OpenAPIRoute {
       {
         message: 'Feedback submitted successfully',
         feedbackId: feedbackId,
-        pointsEarned: feedbackPoints
+        pointsEarned: feedbackPoints,
+        perksUnlocked
       },
       { status: 201 }
     )
+  }
+}
+
+/** The student's perk points; null when they can't be read. */
+async function perkPointsOrNull(userId: number): Promise<number | null> {
+  try {
+    return (await perks.getPerkPoints(userId)).points
+  } catch (error) {
+    console.error('[perks] Failed to read perk points:', userId, error)
+    return null
+  }
+}
+
+/**
+ * How many perks this review unlocked, whatever gave the points (the review,
+ * the invite bonus, the five complete reviews bonus). Never fails the
+ * submission: 0 when unknown.
+ */
+async function countPerksUnlocked(
+  userId: number,
+  before: number | null
+): Promise<number> {
+  if (before === null) return 0
+  const after = await perkPointsOrNull(userId)
+  if (after === null) return 0
+  try {
+    return await perks.countNewlyUnlocked(userId, before, after)
+  } catch (error) {
+    console.error('[perks] Failed to count unlocked perks:', userId, error)
+    return 0
   }
 }

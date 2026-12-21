@@ -123,6 +123,8 @@ export interface UserStatsResponse {
     referralCount: number
     referralPoints: number
     bonusPoints: number
+    /** Points that count for perks: the last two semesters. */
+    perkPoints: number
   }
 }
 

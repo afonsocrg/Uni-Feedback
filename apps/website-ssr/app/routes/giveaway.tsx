@@ -5,6 +5,7 @@ import {
   GiveawayDrawingStats,
   GiveawayFAQSection,
   GiveawayHeroSection,
+  GiveawayPerksSection,
   GiveawayPointsSection,
   GiveawayPrizesSection,
   GiveawayResultsDegrees,
@@ -13,6 +14,7 @@ import {
 } from '~/components/giveaway'
 import { i18n } from '~/i18n/config'
 import { getClosedGiveawayResults } from '~/lib/giveawayResults.server'
+import { loadGiveawayPerks } from '~/lib/perks.server'
 import { detectLang } from '~/utils/i18n-routes'
 import { buildMeta } from '~/utils/meta'
 import { getRequestOrigin } from '~/utils/request'
@@ -40,9 +42,12 @@ export async function loader({ request }: Route.LoaderArgs) {
   const requested = import.meta.env.DEV ? url.searchParams.get('phase') : null
   const override = GIVEAWAY_PHASES.find((candidate) => candidate === requested)
   const phase = override ?? getGiveawayPhase()
-  const results = phase === 'active' ? null : await getClosedGiveawayResults()
+  const [results, perks] = await Promise.all([
+    phase === 'active' ? null : getClosedGiveawayResults(),
+    loadGiveawayPerks(lang)
+  ])
 
-  return { origin, lang, phase, results }
+  return { origin, lang, phase, results, perks }
 }
 
 /**
@@ -83,7 +88,7 @@ export function meta({ loaderData }: Route.MetaArgs) {
 }
 
 export default function GiveawayPage({ loaderData }: Route.ComponentProps) {
-  const { phase, results } = loaderData
+  const { phase, results, perks } = loaderData
 
   return (
     <>
@@ -131,6 +136,9 @@ export default function GiveawayPage({ loaderData }: Route.ComponentProps) {
           )
         )}
       </div>
+
+      {/* Apart from the raffle, and in every phase: perks don't end with it */}
+      {perks.length > 0 && <GiveawayPerksSection perks={perks} />}
 
       <GiveawayFAQSection />
       <GiveawayCTASection phase={phase} />

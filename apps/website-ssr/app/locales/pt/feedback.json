@@ -132,7 +132,11 @@
     "invite_copy": "Copiar link",
     "invite_copied": "Copiado!",
     "invite_share": "Partilhar",
-    "points_breakdown": "{{feedback}} pelo teu feedback + {{bonus}} de bónus de convite"
+    "points_breakdown": "{{feedback}} pelo teu feedback + {{bonus}} de bónus de convite",
+    "perks_unlocked_one": "Desbloqueaste {{count}} vantagem",
+    "perks_unlocked_other": "Desbloqueaste {{count}} vantagens",
+    "perks_unlocked_zero": "Desbloqueaste 0 vantagens",
+    "see_perks": "Ver vantagens"
   },
   "share": {
     "whatsapp_message": "Já usaste o Uni Feedback? É onde vemos reviews anónimas das nossas cadeiras, dá imenso jeito para saber no que nos estamos a meter. Entra pelo meu link: {{link}}",
@@ -347,6 +351,9 @@
       "error_generic": "Não foi possível guardar. Tenta outra vez.",
       "remove_error": "Não foi possível remover. Tenta outra vez.",
       "dot_label": "Indica o teu curso"
-    }
+    },
+    "perk_points_one": "{{count}} ponto para vantagens",
+    "perk_points_other": "{{count}} pontos para vantagens",
+    "perk_points_zero": "Ainda não tens pontos para vantagens"
   }
 }

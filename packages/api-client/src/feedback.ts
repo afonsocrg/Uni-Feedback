@@ -31,6 +31,8 @@ export type CreateFeedbackResponse = {
   /** Points the referee just earned for accepting an invite (their first
    * feedback). 0 when not applicable. */
   referralBonusEarned?: number
+  /** Perks the points from this review unlocked. */
+  perksUnlocked?: number
 }
 
 export type FeedbackCategories = {

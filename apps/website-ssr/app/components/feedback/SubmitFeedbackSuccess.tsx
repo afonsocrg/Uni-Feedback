@@ -1,5 +1,6 @@
 import { type FeedbackRecommendation } from '@uni-feedback/api-client'
 import {
+  Button,
   Separator,
   Skeleton,
   Tooltip,
@@ -7,11 +8,11 @@ import {
   TooltipProvider,
   TooltipTrigger
 } from '@uni-feedback/ui'
-import { ChevronRight, HelpCircle } from 'lucide-react'
+import { ChevronRight, HelpCircle, Unlock } from 'lucide-react'
 import { useEffect } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { useLang } from '~/hooks'
+import { useLang, useShowPerksEntryPoints } from '~/hooks'
 import { analytics } from '~/utils/analytics'
 import {
   getCourseFeedbackPath,
@@ -31,6 +32,8 @@ interface FeedbackSubmitSuccessProps {
   /** Points the user just earned for accepting an invite (their first
    * feedback). When greater than 0, the reward shows a feedback/bonus breakdown. */
   referralBonusEarned?: number
+  /** Perks this review's points unlocked; shown once perks have launched. */
+  perksUnlocked?: number
 }
 
 export function SubmitFeedbackSuccess({
@@ -40,7 +43,8 @@ export function SubmitFeedbackSuccess({
   isLoadingRecommendations = false,
   onSubmitAnother,
   referralCode = null,
-  referralBonusEarned = 0
+  referralBonusEarned = 0,
+  perksUnlocked = 0
 }: FeedbackSubmitSuccessProps) {
   const lang = useLang()
   const { t } = useTranslation('feedback')
@@ -52,6 +56,7 @@ export function SubmitFeedbackSuccess({
   const hasReferralBonus = referralBonusEarned > 0
 
   const hasRecommendations = recommendations.length > 0
+  const showUnlocked = useShowPerksEntryPoints() && perksUnlocked > 0
 
   // Anchor the post-submission funnel: the success screen was shown. Branches
   // out from here are the share buttons and the "give another" / browse links.
@@ -62,6 +67,7 @@ export function SubmitFeedbackSuccess({
       hasReferralCode: !!referralCode,
       referralBonusEarned
     })
+    if (showUnlocked) analytics.perks.unlockShown({ count: perksUnlocked })
     // Fire once per success screen (component is keyed by course, so it
     // remounts for a new submission).
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,6 +118,30 @@ export function SubmitFeedbackSuccess({
                     })}
                   </p>
                 )}
+              </div>
+            )}
+
+            {showUnlocked && (
+              <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+                <p className="flex items-center justify-center gap-2 font-semibold text-foreground">
+                  <Unlock
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-primaryBlue"
+                  />
+                  {t('success.perks_unlocked', { count: perksUnlocked })}
+                </p>
+                <Button asChild variant="outline">
+                  <Link
+                    to={getLocalePath('perks', lang)}
+                    onClick={() =>
+                      analytics.perks.entryPointClicked({
+                        source: 'feedback_success'
+                      })
+                    }
+                  >
+                    {t('success.see_perks')}
+                  </Link>
+                </Button>
               </div>
             )}
 
