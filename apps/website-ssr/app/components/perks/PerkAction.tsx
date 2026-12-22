@@ -10,14 +10,13 @@ import { getLocalePath, getReviewPath } from '~/utils/i18n-routes'
 type StudentState = perks.PromotionStudentState
 
 /**
- * The promotion page's one action, by state (plan step 15, D52, D73): a strip
- * in "Como usar", the message on the left and the button on the right
- * (stacked on phones; Afonso, 2026-12-21, 22). "Usar" is the only verb:
- * logged out it opens the auth dialog ("Faz login para usar vantagens", with
- * `trigger: perks`), locked (points needed, "Dar feedback", how to earn
- * points), available ("Usar"), claimed ("Ver código", uses left), used up,
- * sold out, ended. "Usar" and "Ver código" are the same action: claim, show
- * the code.
+ * The promotion page's one action, by state (plan step 15, D52, D73): the end
+ * of "Como usar", as plain text with the button under it, not a card (Afonso,
+ * 2026-12-22). Logged out ("Fazer login" opens the auth dialog, with
+ * `trigger: perks`, to see if they can use the perk), locked (points needed,
+ * "Ganhar pontos"), available ("Usar"), claimed ("Ver código", uses left),
+ * used up, sold out, ended. "Usar" and "Ver código" are the same action:
+ * claim, show the code.
  */
 export function PerkAction({
   state,
@@ -40,8 +39,12 @@ export function PerkAction({
   const linkClass =
     'font-medium text-primaryBlue underline-offset-4 hover:underline'
   const howLink = (
-    <Link to={getLocalePath('perks-how', lang)} className={linkClass}>
-      {t('promotion.how_it_works')}
+    <Link
+      to={getLocalePath('perks-how', lang)}
+      className={linkClass}
+      aria-label={t('promotion.learn_more_label')}
+    >
+      {t('promotion.learn_more')}
     </Link>
   )
   const disabled = (label: string) => (
@@ -67,7 +70,7 @@ export function PerkAction({
             description: t('promotion.logged_out_dialog_description')
           }}
         >
-          {t('promotion.available_button')}
+          {t('promotion.logged_out_button')}
         </AuthenticatedButton>
       )
       break
@@ -89,7 +92,7 @@ export function PerkAction({
       )
       break
     case 'available':
-      message = t('promotion.available_body')
+      message = t('promotion.available_body', { min: minPoints })
       controls = (
         <Button
           className="w-full"
@@ -151,12 +154,11 @@ export function PerkAction({
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between md:p-5">
-      <div className="space-y-1 text-sm text-muted-foreground">
-        <p>{message}</p>
-        <p>{howLink}</p>
-      </div>
-      {controls && <div className="shrink-0 sm:w-56">{controls}</div>}
+    <div className="space-y-4">
+      <p className="max-w-prose text-muted-foreground">
+        {message} {howLink}
+      </p>
+      {controls && <div className="sm:w-56">{controls}</div>}
     </div>
   )
 }

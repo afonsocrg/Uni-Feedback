@@ -1,12 +1,5 @@
 import { Button, cn } from '@uni-feedback/ui'
-import {
-  ArrowLeft,
-  Clock,
-  ExternalLink,
-  Globe,
-  Ticket,
-  Unlock
-} from 'lucide-react'
+import { ArrowLeft, Clock, Globe, Ticket } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -16,6 +9,7 @@ import { analytics } from '~/utils/analytics'
 import { getLocalePath } from '~/utils/i18n-routes'
 import { CampusMap } from '../common/campusMap'
 import { LocalizedText } from '../common/LocalizedText'
+import { OfficialLinks } from '../common/OfficialLinks'
 import { SchoolLogo } from '../common/SchoolLogo'
 import { PerkAction } from './PerkAction'
 import { PerkCard, PerkEndLabel } from './PerkCard'
@@ -24,7 +18,7 @@ import { perkMapItems } from './perkMapItems'
 import { perkState } from './perkState'
 import { useClaimPerk } from './useClaimPerk'
 
-/** One fact under the title: points, end, codes left. */
+/** One fact under the title: online, end, vouchers left. */
 function Fact({
   icon: Icon,
   strong = false,
@@ -59,10 +53,10 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * `/vantagens/:parceiro/:promocao` (plan step 15, D52; layout by Afonso,
- * 2026-12-21, 22): one column. The partner's logo, and beside it the badge
- * above the title, the partner and its site, and the facts (points, end,
- * vouchers left). Then how to use it, with the action; the conditions; where.
- * Other perks close the page.
+ * 2026-12-21, 22): one column. The partner and its site; under them the logo,
+ * and beside it the badge above the title and the facts (end, vouchers left).
+ * Then how to use it, with the points it takes and the action; the
+ * conditions; where. Other perks close the page.
  */
 export function PerksPromotionPage({
   page,
@@ -109,72 +103,64 @@ export function PerksPromotionPage({
           {t('promotion.back')}
         </Link>
 
-        <div className="flex gap-4 md:gap-6">
+        {/* The partner on top, as the promotion's owner; then the logo, with
+            the badge, the title and the facts beside it. The empty last row
+            takes the logo's extra height (Afonso, 2026-12-22). */}
+        <div className="grid grid-cols-[auto_minmax(0,1fr)] grid-rows-[repeat(4,auto)_1fr] gap-x-4 md:gap-x-6">
+          <div className="col-span-2 mb-3 flex items-center gap-2">
+            <span className="font-medium">{partner.name}</span>
+            <OfficialLinks
+              name={partner.name}
+              website={partner.website}
+              links={[]}
+              // flex: an inline link sits above the name's middle
+              className="mt-0 [&_a]:flex"
+            />
+          </div>
           <SchoolLogo
             logo={partner.logoUrl}
             name={partner.name}
             shortName={partner.name}
             size="lg"
             decorative
-            className="size-20 p-1.5 md:size-32 md:p-2"
+            className="row-span-4 size-20 p-1.5 md:size-32 md:p-2"
           />
-          <div className="min-w-0">
-            <span
-              lang={promotion.copyLang}
-              className="mb-1.5 inline-block rounded-md bg-primary/10 px-2 py-0.5 text-sm font-semibold text-primaryBlue md:text-base"
-            >
-              {promotion.badge}
-            </span>
-            <h1
-              lang={promotion.copyLang}
-              className="text-2xl font-semibold text-balance md:text-3xl"
-            >
-              {promotion.title}
-            </h1>
-            <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
-              <span className="font-medium">{partner.name}</span>
-              {partner.website && (
-                <a
-                  href={partner.website}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground hover:underline"
-                >
-                  {t('promotion.website')}
-                  <ExternalLink className="size-3.5" aria-hidden="true" />
-                </a>
-              )}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <Fact icon={Unlock}>
-                {t('promotion.unlocks_at', { count: promotion.minPoints })}
+          <span
+            lang={promotion.copyLang}
+            className="col-start-2 mb-1.5 justify-self-start rounded-md bg-primary/10 px-2 py-0.5 text-sm font-semibold text-primaryBlue md:text-base"
+          >
+            {promotion.badge}
+          </span>
+          <h1
+            lang={promotion.copyLang}
+            className="col-start-2 text-2xl font-semibold text-balance md:text-3xl"
+          >
+            {promotion.title}
+          </h1>
+          <div className="col-start-2 mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground empty:hidden md:mt-3">
+            {promotion.isOnline && <Fact icon={Globe}>{t('card.online')}</Fact>}
+            {ended ? (
+              <Fact icon={Clock} strong>
+                {t('promotion.ended_button')}
               </Fact>
-              {promotion.isOnline && (
-                <Fact icon={Globe}>{t('card.online')}</Fact>
-              )}
-              {ended ? (
-                <Fact icon={Clock} strong>
-                  {t('promotion.ended_button')}
+            ) : (
+              promotion.expiresAt && (
+                <Fact icon={Clock}>
+                  <PerkEndLabel expiresAt={promotion.expiresAt} now={now} />
                 </Fact>
-              ) : (
-                promotion.expiresAt && (
-                  <Fact icon={Clock}>
-                    <PerkEndLabel expiresAt={promotion.expiresAt} now={now} />
-                  </Fact>
-                )
-              )}
-              {ended ? null : promotion.soldOut ? (
-                <Fact icon={Ticket} strong>
-                  {t('card.sold_out')}
+              )
+            )}
+            {ended ? null : promotion.soldOut ? (
+              <Fact icon={Ticket} strong>
+                {t('card.sold_out')}
+              </Fact>
+            ) : (
+              promotion.remaining !== null && (
+                <Fact icon={Ticket}>
+                  {t('card.remaining', { count: promotion.remaining })}
                 </Fact>
-              ) : (
-                promotion.remaining !== null && (
-                  <Fact icon={Ticket}>
-                    {t('card.remaining', { count: promotion.remaining })}
-                  </Fact>
-                )
-              )}
-            </div>
+              )
+            )}
           </div>
         </div>
 

@@ -24,7 +24,8 @@ const ICONS: Record<EntityLinkKind, ComponentType<{ className?: string }>> = {
 
 /**
  * A school's website and official profiles as a row of icons, in the header
- * of the university and faculty pages. Only reviewed links reach here.
+ * of the university and faculty pages; also a perk partner's website. Only
+ * reviewed links reach here.
  */
 export function OfficialLinks({
   name,
@@ -33,12 +34,12 @@ export function OfficialLinks({
   onClick,
   className
 }: {
-  /** The school's short name, for the accessible labels */
+  /** The school's (or partner's) short name, for the accessible labels */
   name: string
   /** Its own website, shown first as a globe */
   website?: string | null
   links: { kind: EntityLinkKind; url: string }[]
-  onClick: (target: EntityLinkKind | 'official_site') => void
+  onClick?: (target: EntityLinkKind | 'official_site') => void
   className?: string
 }) {
   const { t } = useTranslation()
@@ -72,7 +73,7 @@ export function OfficialLinks({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => onClick(key)}
+            onClick={() => onClick?.(key)}
             aria-label={label}
             title={label}
             className="inline-flex items-center justify-center text-muted-foreground transition-colors hover:text-foreground/80"
