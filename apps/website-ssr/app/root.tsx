@@ -32,6 +32,7 @@ import { AuthRefreshProvider } from '~/providers/AuthRefreshProvider'
 import { ThemeProvider } from '~/providers/ThemeProvider'
 import { userPreferences } from '~/utils'
 import { captureError, flushPendingAnalytics } from '~/utils/analytics'
+import { dropForeignExceptions } from '~/utils/exceptionNoise'
 import {
   getThemeFromCookie,
   type ResolvedTheme,
@@ -321,6 +322,7 @@ export default function App() {
           // window.onerror (React Router catches them), so ErrorBoundary
           // reports those itself.
           capture_exceptions: true,
+          before_send: dropForeignExceptions,
           defaults: '2025-05-24',
           // Events fired before init (every mount event on a full page load)
           loaded: flushPendingAnalytics,

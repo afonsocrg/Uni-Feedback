@@ -1,5 +1,6 @@
 import {
   BadRequestError,
+  InternalServerError,
   TooManyRequestsError
 } from '@routes/utils/errorHandling'
 import { AuthService, EmailService } from '@services'
@@ -37,6 +38,16 @@ export class RequestOtp extends OpenAPIRoute {
       },
       '400': {
         description: 'Invalid email domain',
+        content: {
+          'application/json': {
+            schema: z.object({
+              error: z.string()
+            })
+          }
+        }
+      },
+      '500': {
+        description: 'The code could not be sent',
         content: {
           'application/json': {
             schema: z.object({
@@ -97,7 +108,15 @@ export class RequestOtp extends OpenAPIRoute {
 
     // Send OTP email
     const emailService = new EmailService(env)
-    await emailService.sendOtpEmail(normalizedEmail, otpToken.otp)
+    try {
+      await emailService.sendOtpEmail(normalizedEmail, otpToken.otp)
+    } catch {
+      // Already logged and reported by EmailService
+      await authService.clearOtpRateLimit(normalizedEmail)
+      throw new InternalServerError(
+        'We could not send the verification code. Please try again.'
+      )
+    }
 
     // Return success
     return Response.json({

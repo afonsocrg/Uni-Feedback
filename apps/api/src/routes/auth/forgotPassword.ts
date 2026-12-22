@@ -50,12 +50,17 @@ export class ForgotPassword extends OpenAPIRoute {
       // Send password reset email
       const dashboardUrl = env.DASHBOARD_URL
       const emailService = new EmailService(env)
-      await emailService.sendPasswordResetEmail(
-        email,
-        user.username,
-        resetToken.token,
-        dashboardUrl
-      )
+      try {
+        await emailService.sendPasswordResetEmail(
+          email,
+          user.username,
+          resetToken.token,
+          dashboardUrl
+        )
+      } catch {
+        // Already logged and reported by EmailService. An error response here
+        // would reveal that the account exists.
+      }
     }
 
     // Always return success to prevent email enumeration

@@ -132,11 +132,18 @@ export function OtpInputStage({
       } else if (result.retryAfterSeconds) {
         setCooldownSeconds(result.retryAfterSeconds)
         setError(result.error)
+      } else {
+        analytics.auth.failed({
+          step: 'otp_request',
+          errorType: 'api_error',
+          trigger
+        })
+        setError(result.error || t('auth.toast_send_failed'))
       }
     } catch (error) {
       console.error('OTP resend error:', error)
     }
-  }, [email, requestOtp])
+  }, [email, requestOtp, t, trigger])
 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault()

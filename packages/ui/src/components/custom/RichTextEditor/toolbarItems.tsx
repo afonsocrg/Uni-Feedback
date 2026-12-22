@@ -1,4 +1,4 @@
-import type { Editor } from '@tiptap/react'
+import { useEditorState, type Editor } from '@tiptap/react'
 import {
   Bold,
   Heading2,
@@ -31,28 +31,44 @@ export interface ToolbarItem {
 /**
  * The single definition of the editor's formatting actions, shared by the
  * floating bubble menu and the inline toolbar so the two can never drift.
+ *
+ * Subscribes to which formats are active at the cursor and nothing else, so a
+ * toolbar re-renders when a button lights up or goes out, not on every
+ * keystroke.
  */
-export function getToolbarItems(editor: Editor): ToolbarItem[] {
+export function useToolbarItems(editor: Editor): ToolbarItem[] {
+  const active = useEditorState({
+    editor,
+    selector: ({ editor }): Record<ToolbarFormat, boolean> => ({
+      bold: editor.isActive('bold'),
+      italic: editor.isActive('italic'),
+      heading2: editor.isActive('heading', { level: 2 }),
+      heading3: editor.isActive('heading', { level: 3 }),
+      bulletList: editor.isActive('bulletList'),
+      orderedList: editor.isActive('orderedList')
+    })
+  })
+
   return [
     {
       format: 'bold',
       title: 'Bold',
       icon: <Bold className="size-4" />,
-      isActive: editor.isActive('bold'),
+      isActive: active.bold,
       run: () => editor.chain().focus().toggleBold().run()
     },
     {
       format: 'italic',
       title: 'Italic',
       icon: <Italic className="size-4" />,
-      isActive: editor.isActive('italic'),
+      isActive: active.italic,
       run: () => editor.chain().focus().toggleItalic().run()
     },
     {
       format: 'heading2',
       title: 'Heading 2',
       icon: <Heading2 className="size-4" />,
-      isActive: editor.isActive('heading', { level: 2 }),
+      isActive: active.heading2,
       run: () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
       startsGroup: true
     },
@@ -60,14 +76,14 @@ export function getToolbarItems(editor: Editor): ToolbarItem[] {
       format: 'heading3',
       title: 'Heading 3',
       icon: <Heading3 className="size-4" />,
-      isActive: editor.isActive('heading', { level: 3 }),
+      isActive: active.heading3,
       run: () => editor.chain().focus().toggleHeading({ level: 3 }).run()
     },
     {
       format: 'bulletList',
       title: 'Bullet List',
       icon: <List className="size-4" />,
-      isActive: editor.isActive('bulletList'),
+      isActive: active.bulletList,
       run: () => editor.chain().focus().toggleBulletList().run(),
       startsGroup: true
     },
@@ -75,7 +91,7 @@ export function getToolbarItems(editor: Editor): ToolbarItem[] {
       format: 'orderedList',
       title: 'Ordered List',
       icon: <ListOrdered className="size-4" />,
-      isActive: editor.isActive('orderedList'),
+      isActive: active.orderedList,
       run: () => editor.chain().focus().toggleOrderedList().run()
     }
   ]

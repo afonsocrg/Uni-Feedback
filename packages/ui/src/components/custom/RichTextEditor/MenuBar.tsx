@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/react'
 import * as React from 'react'
 import { cn } from '../../../utils'
-import { getToolbarItems, type ToolbarFormat } from './toolbarItems'
+import { useToolbarItems, type ToolbarFormat } from './toolbarItems'
 
 interface MenuBarProps {
   editor: Editor
@@ -15,6 +15,8 @@ interface MenuBarProps {
  * formatted. This makes the affordance visible before they start typing.
  */
 export function MenuBar({ editor, onFormat, className }: MenuBarProps) {
+  const items = useToolbarItems(editor)
+
   return (
     <div
       className={cn(
@@ -24,7 +26,7 @@ export function MenuBar({ editor, onFormat, className }: MenuBarProps) {
       // The wrapper focuses the editor on click; the toolbar is not the text area.
       onClick={(e) => e.stopPropagation()}
     >
-      {getToolbarItems(editor).map((item) => (
+      {items.map((item) => (
         <React.Fragment key={item.format}>
           {item.startsGroup && <ToolbarDivider />}
           <ToolbarButton

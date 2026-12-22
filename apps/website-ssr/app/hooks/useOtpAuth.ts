@@ -49,9 +49,10 @@ export function useOtpAuth() {
             error: error.message
           }
         }
+        // On a server error the caller shows its own translated message
         return {
           success: false,
-          error: error.message
+          error: (error.status ?? 0) >= 500 ? undefined : error.message
         }
       }
       return {

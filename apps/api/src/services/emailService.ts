@@ -3,6 +3,7 @@ import { emailPreferences, users } from '@uni-feedback/db/schema'
 import { randomBytes } from 'crypto'
 import { eq, inArray } from 'drizzle-orm'
 import { Resend } from 'resend'
+import { maskEmail } from '../utils/maskEmail'
 import { perkRedemptionEmail } from './perkEmails'
 import { sendEmailStatusNotification } from './telegram'
 
@@ -140,8 +141,10 @@ export class EmailService {
     }
 
     try {
-      await this.resend.emails.send(params)
-      console.log(`✅ Email sent successfully to ${params.to}`)
+      // Resend returns its errors instead of throwing them
+      const { error } = await this.resend.emails.send(params)
+      if (error) throw new Error(`${error.name}: ${error.message}`)
+      console.log(`✅ Email sent successfully to ${maskEmail(params.to)}`)
     } catch (error) {
       console.error('❌ Failed to send email:', error)
 
@@ -153,7 +156,7 @@ export class EmailService {
         error: error instanceof Error ? error.message : String(error)
       })
 
-      throw new Error(`Failed to send email to ${params.to}`)
+      throw new Error(`Failed to send email to ${maskEmail(params.to)}`)
     }
   }
 
@@ -246,7 +249,7 @@ export class EmailService {
     for (const user of usersWithPrefs) {
       // Skip unsubscribed users
       if (user.subscribedReminders === false) {
-        console.log(`⏭️  Skipping ${user.email} (unsubscribed)`)
+        console.log(`⏭️  Skipping ${maskEmail(user.email)} (unsubscribed)`)
         result.skipped++
         continue
       }
