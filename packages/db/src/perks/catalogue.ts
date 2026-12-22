@@ -5,6 +5,7 @@ import {
   claims,
   levels,
   partnerCodes,
+  partnerLinks,
   partnerLocations,
   partners,
   promotions,
@@ -12,6 +13,7 @@ import {
   promotionsPartnerLocations,
   redemptions,
   type CodeSource,
+  type EntityLinkKind,
   type PromotionStatus
 } from '../schema'
 import { getPerkPoints } from './points'
@@ -37,6 +39,12 @@ export interface PublicPartner {
   name: string
   logoUrl: string
   website: string | null
+}
+
+/** One of a partner's profiles (Instagram, Facebook, ...). */
+export interface PublicPartnerLink {
+  kind: EntityLinkKind
+  url: string
 }
 
 export interface PublicLocation {
@@ -94,6 +102,8 @@ export interface PromotionCard {
 }
 
 export interface PromotionDetail extends PromotionCard {
+  /** The partner's profiles, in the order the icons show. */
+  partnerLinks: PublicPartnerLink[]
   /** Markdown. */
   rules: string
   howToRedeem: string
@@ -316,6 +326,29 @@ async function loadExtras(rows: PromotionRow[]) {
   }
 }
 
+/** The order the icons show in: what students open first. */
+const PARTNER_LINK_ORDER: EntityLinkKind[] = [
+  'instagram',
+  'tiktok',
+  'facebook',
+  'youtube',
+  'x',
+  'linkedin'
+]
+
+async function loadPartnerLinks(
+  partnerId: number
+): Promise<PublicPartnerLink[]> {
+  const rows = await database()
+    .select({ kind: partnerLinks.kind, url: partnerLinks.url })
+    .from(partnerLinks)
+    .where(eq(partnerLinks.partnerId, partnerId))
+  return rows.sort(
+    (a, b) =>
+      PARTNER_LINK_ORDER.indexOf(a.kind) - PARTNER_LINK_ORDER.indexOf(b.kind)
+  )
+}
+
 type Extras = Awaited<ReturnType<typeof loadExtras>>
 
 function toCard(row: PromotionRow, extras: Extras): PromotionCard {
@@ -493,7 +526,10 @@ export async function getPromotionPage(
   const keptByClaim = claim !== undefined && claim.revokedAt === null
   if (lifecycle !== 'active' && !keptByClaim) return null
 
-  const extras = await loadExtras([row])
+  const [extras, links] = await Promise.all([
+    loadExtras([row]),
+    loadPartnerLinks(row.partnerId)
+  ])
   const card = toCard(row, extras)
   const { claimCount, freeCodes } = extras.availabilityOf(row)
 
@@ -542,6 +578,7 @@ export async function getPromotionPage(
   return {
     promotion: {
       ...card,
+      partnerLinks: links,
       rules: row.rules,
       howToRedeem: row.howToRedeem,
       rulesEn: row.rulesEn,

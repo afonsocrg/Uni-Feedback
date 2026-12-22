@@ -24,8 +24,8 @@ const ICONS: Record<EntityLinkKind, ComponentType<{ className?: string }>> = {
 
 /**
  * A school's website and official profiles as a row of icons, in the header
- * of the university and faculty pages; also a perk partner's website. Only
- * reviewed links reach here.
+ * of the university and faculty pages; also a perk partner's, on its
+ * promotion pages. Only reviewed links of a school reach here.
  */
 export function OfficialLinks({
   name,

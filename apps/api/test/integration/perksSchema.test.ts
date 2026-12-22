@@ -2,6 +2,7 @@ import { database } from '@uni-feedback/db'
 import {
   claims,
   partnerCodes,
+  partnerLinks,
   promotions,
   type NewPromotion
 } from '@uni-feedback/db/schema'
@@ -51,6 +52,22 @@ describe('perks schema', () => {
 
       const rows = await database().select().from(promotions)
       expect(rows.map((row) => row.id)).toEqual([promotion.id])
+    })
+  })
+
+  it('partner links take one full https URL per known network', async () => {
+    await withTestDb(async () => {
+      const { id: partnerId } = await createPartner()
+      const insert = (kind: string, url: string) => () =>
+        database()
+          .insert(partnerLinks)
+          .values({ partnerId, kind: kind as 'instagram', url })
+      const url = 'https://www.instagram.com/keep/'
+
+      expect(await errorCode(insert('instagram', url))).toBe('no error')
+      expect(await errorCode(insert('instagram', url))).toBe('23505')
+      expect(await errorCode(insert('facebook', '@keep'))).toBe('23514')
+      expect(await errorCode(insert('myspace', url))).toBe('23514')
     })
   })
 

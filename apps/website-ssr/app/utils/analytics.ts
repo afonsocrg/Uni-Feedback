@@ -412,6 +412,16 @@ export type PerkValidationResult =
 /** How the partner entered the code. */
 export type PerkValidationMethod = 'scan' | 'manual'
 
+/** A partner's site or one of its profiles, on the promotion page. */
+export type PerkPartnerLinkTarget =
+  | 'official_site'
+  | 'linkedin'
+  | 'x'
+  | 'tiktok'
+  | 'instagram'
+  | 'facebook'
+  | 'youtube'
+
 /** Where a link to the perks list is (all behind SHOW_PERKS_ENTRY_POINTS). */
 export type PerkEntryPoint =
   | 'footer'
@@ -1932,6 +1942,13 @@ export const analytics = {
       partnerSlug: string
       surface: PerkSurface
     }) => trackEvent('perk_action_clicked', props),
+
+    /** The partner's site or one of its profiles, beside its name. */
+    partnerLinkClicked: (props: {
+      promotionId: string
+      partnerSlug: string
+      target: PerkPartnerLinkTarget
+    }) => trackEvent('perk_partner_link_clicked', props),
 
     /**
      * The partner's validation page (`/vantagens/validar`, D62), used by staff,

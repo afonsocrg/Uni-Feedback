@@ -53,7 +53,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * `/vantagens/:parceiro/:promocao` (plan step 15, D52; layout by Afonso,
- * 2026-12-21, 22): one column. The partner and its site; under them the logo,
+ * 2026-12-21, 22): one column. The partner, its site and profiles; under them the logo,
  * and beside it the badge above the title and the facts (end, vouchers left).
  * Then how to use it, with the points it takes and the action; the
  * conditions; where. Other perks close the page.
@@ -112,7 +112,14 @@ export function PerksPromotionPage({
             <OfficialLinks
               name={partner.name}
               website={partner.website}
-              links={[]}
+              links={promotion.partnerLinks}
+              onClick={(target) =>
+                analytics.perks.partnerLinkClicked({
+                  promotionId: promotion.id,
+                  partnerSlug: partner.slug,
+                  target
+                })
+              }
               // flex: an inline link sits above the name's middle
               className="mt-0 [&_a]:flex"
             />

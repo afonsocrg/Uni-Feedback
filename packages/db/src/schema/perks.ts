@@ -13,6 +13,7 @@ import {
   unique,
   uniqueIndex
 } from 'drizzle-orm/pg-core'
+import type { EntityLinkKind } from './entityLink'
 import { users } from './user'
 
 // Perks: partner promotions students unlock with their points. A student
@@ -63,6 +64,32 @@ export const partners = perksSchema.table('partners', {
   createdAt: createdAt(),
   updatedAt: updatedAt()
 })
+
+/**
+ * A partner's profiles (Instagram, Facebook, ...), one per network, shown as
+ * icons on its promotion pages. The website stays in `partners.website`.
+ * Migration 0076.
+ */
+export const partnerLinks = perksSchema.table(
+  'partner_links',
+  {
+    partnerId: integer('partner_id')
+      .notNull()
+      .references(() => partners.id, { onDelete: 'cascade' }),
+    kind: text('kind').$type<EntityLinkKind>().notNull(),
+    url: text('url').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt()
+  },
+  (t) => [
+    primaryKey({ name: 'partner_links_pk', columns: [t.partnerId, t.kind] }),
+    check(
+      'partner_links_valid_kind',
+      sql`${t.kind} IN ('linkedin', 'x', 'tiktok', 'instagram', 'facebook', 'youtube')`
+    ),
+    check('partner_links_valid_url', sql`${t.url} LIKE 'https://%'`)
+  ]
+)
 
 export const partnerLocations = perksSchema.table(
   'partner_locations',

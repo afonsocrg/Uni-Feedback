@@ -3,6 +3,7 @@ import {
   categories,
   claims,
   partnerCodes,
+  partnerLinks,
   partnerLocations,
   promotions,
   promotionsCategories,
@@ -241,6 +242,43 @@ describe('perks catalogue', () => {
       })
       return { partner, promotion }
     }
+
+    it("gives the partner's own profiles, in the order the icons show", async () => {
+      await withTestDb(async () => {
+        const { partner, promotion } = await setup()
+        const other = await createPartner()
+        await database()
+          .insert(partnerLinks)
+          .values([
+            {
+              partnerId: partner.id,
+              kind: 'linkedin',
+              url: 'https://www.linkedin.com/company/keep/'
+            },
+            {
+              partnerId: partner.id,
+              kind: 'instagram',
+              url: 'https://www.instagram.com/keep/'
+            },
+            {
+              partnerId: other.id,
+              kind: 'facebook',
+              url: 'https://www.facebook.com/other/'
+            }
+          ])
+
+        const page = await perks.getPromotionPage(
+          'keep',
+          promotion.publicId,
+          NOW
+        )
+
+        expect(page?.promotion.partnerLinks).toEqual([
+          { kind: 'instagram', url: 'https://www.instagram.com/keep/' },
+          { kind: 'linkedin', url: 'https://www.linkedin.com/company/keep/' }
+        ])
+      })
+    })
 
     it('gives the English copy next to the Portuguese, null when missing', async () => {
       await withTestDb(async () => {
