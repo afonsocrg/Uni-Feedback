@@ -35,7 +35,9 @@
     "points_zero": "You don't have points for perks yet.",
     "count_zero": "0 perks",
     "show_map": "Show on map",
-    "show_list": "Show list"
+    "show_list": "Show list",
+    "filter_category": "Category",
+    "all_categories": "All categories"
   },
   "card": {
     "online": "Online",
@@ -44,25 +46,23 @@
     "ends_in_one": "Ends in {{count}} day",
     "ends_in_other": "Ends in {{count}} days",
     "ends_on": "Until {{date}}",
-    "remaining_one": "{{count}} code left",
-    "remaining_other": "{{count}} codes left",
+    "remaining_one": "{{count}} voucher left",
+    "remaining_other": "{{count}} vouchers left",
     "sold_out": "Sold out",
     "points_one": "{{count}} point",
     "points_other": "{{count}} points",
     "points_zero": "0 points",
-    "remaining_zero": "0 codes left"
+    "remaining_zero": "0 vouchers left"
   },
   "how": {
     "meta_title": "How perks work | Uni Feedback",
     "meta_description": "Give feedback on your courses, earn points, and points unlock discounts on food, sports, cinema and more.",
     "title": "How perks work",
-    "intro": "We want to reward students who help other students. So we give discounts on food, sports, cinema, academic dress, experiences and more to students who give feedback on Uni Feedback.",
-    "unlock_title": "Earn points to unlock them",
+    "intro": "We want to reward students who help other students. So we give discounts to students who contribute to Uni Feedback.",
     "unlock_body_one": "You earn points by giving feedback on the courses you took. Each perk needs a number of points: all of them need {{first}}.",
     "unlock_body_other": "You earn points by giving feedback on the courses you took. Each perk needs a number of points: some start at {{first}} points and others at {{last}}.",
-    "unlock_not_spent": "Using a perk doesn't spend points.",
-    "use_title": "Use your code",
-    "use_body": "Once you unlock a perk, press \"Use\" on its page. You get a code of your own, with a QR, that gives you the deal. Show it at the counter, or follow the perk's instructions (some are online).",
+    "use_title": "Use it",
+    "use_body": "On the perk's page, press \"Use\". You get a code of your own, with a QR: show it at the counter, or follow the perk's instructions (some are online).",
     "use_personal": "The code is yours. Please don't share it: that's how partners keep offering perks.",
     "window_title": "Which points count",
     "window_codes": "Codes you already have keep working, even after the count moves on.",
@@ -75,7 +75,10 @@
     "window_rule": "Every point you earned in the last two semesters counts.",
     "window_today": "Today, that means the points you earned since {{since}}. On {{change}}, the count moves on and points since {{next}} count.",
     "window_profile": "So your points for perks can be fewer than the ones on your profile.",
-    "unlock_recent": "The points you earned recently count. <0>See which below</0>."
+    "unlock_recent": "The points you earned recently count. <0>See which below</0>.",
+    "contribute_title": "Contribute to Uni Feedback",
+    "choose_title": "Choose a perk",
+    "choose_body": "Look at the perks you've unlocked and pick the one you want. Using a perk doesn't spend points: you can use every one you've unlocked. <0>See perks</0>"
   },
   "promotion": {
     "rules": "Conditions",
@@ -83,15 +86,12 @@
     "where": "Where",
     "online_only": "Online: use it on the partner's website or social media.",
     "how_it_works": "How do perks work?",
-    "logged_out_body": "This perk needs {{count}} points, which you earn by giving feedback on your courses.",
-    "logged_out_button": "Log in to unlock",
+    "logged_out_body": "To use this perk, you need {{count}} points, which you earn by giving feedback on your courses.",
     "logged_out_dialog_title": "Log in to use perks",
     "logged_out_dialog_description": "Use your university email. Then you'll see your points and the perks you've unlocked.",
-    "locked_body": "You need {{min}} points (you have {{points}}).",
-    "locked_give_feedback": "Give feedback",
-    "locked_how_to_earn": "How to earn points",
+    "locked_body": "To use this perk, you need {{min}} points (you have {{points}}).",
     "available_button": "Use",
-    "available_body": "You get a code of your own.",
+    "available_body": "You have the points to use this perk.",
     "claimed_button": "Show code",
     "uses_left": "{{left}} of {{total}} uses left.",
     "used_up_body": "You've already used this perk.",
@@ -106,7 +106,8 @@
     "related": "More perks",
     "unlocks_at": "Unlocks at {{count}} points",
     "claimed_body": "You already have your code.",
-    "see_all": "See all perks"
+    "see_all": "See all perks",
+    "locked_earn_points": "Earn points"
   },
   "code": {
     "qr_label": "QR of your code",

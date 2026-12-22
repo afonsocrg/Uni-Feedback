@@ -1,4 +1,12 @@
-import { Button, cn } from '@uni-feedback/ui'
+import {
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  cn
+} from '@uni-feedback/ui'
 import { Globe, Hourglass, List, Map as MapIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -59,6 +67,9 @@ function FilterToggle({
   )
 }
 
+/** The category dropdown's "every category" entry (Radix wants a value). */
+const ALL_CATEGORIES = 'all'
+
 /** `?map=1`: the map in place of the grid. Not a filter: clearing keeps it. */
 const MAP_PARAM = 'map'
 
@@ -74,7 +85,8 @@ const LISBON_AREA: [[number, number], [number, number]] = [
 
 /**
  * `/vantagens` (plan step 14): a one-line header, search and filters (state in
- * the URL), and the promotions as a card grid. "Ver no mapa", in the search
+ * the URL; the categories in one dropdown, Afonso 2026-12-22: seven chips were
+ * too noisy), and the promotions as a card grid. "Ver no mapa", in the search
  * field, swaps the grid for a map of the filtered promotions' locations
  * (Afonso, 2026-12-20: a grid, with the map on demand, replaced the list
  * beside a map). One pin per partner location (V2); no distance and no
@@ -298,29 +310,45 @@ export function PerksListPage({
           <FilterRow
             filters={
               <>
-                {usedCategories.map((category) => {
-                  const active = filters.category === category.slug
-                  return (
-                    <FilterToggle
-                      key={category.slug}
-                      label={category.name}
-                      icon={categoryIcon(category.icon)}
-                      active={active}
-                      onClick={() =>
-                        toggle(
-                          'category',
-                          {
-                            ...filters,
-                            query,
-                            category: active ? null : category.slug
-                          },
-                          category.slug,
-                          !active
-                        )
-                      }
-                    />
-                  )
-                })}
+                <Select
+                  value={filters.category ?? ALL_CATEGORIES}
+                  onValueChange={(value) => {
+                    const category = value === ALL_CATEGORIES ? null : value
+                    toggle(
+                      'category',
+                      { ...filters, query, category },
+                      category ?? filters.category,
+                      category !== null
+                    )
+                  }}
+                >
+                  <SelectTrigger
+                    aria-label={t('list.filter_category')}
+                    className={cn(
+                      'h-auto rounded-full px-3 py-1 text-sm shadow-none',
+                      filters.category &&
+                        'border-primaryBlue/30 bg-primary/10 text-primaryBlue'
+                    )}
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ALL_CATEGORIES}>
+                      {t('list.all_categories')}
+                    </SelectItem>
+                    {usedCategories.map((category) => {
+                      const Icon = categoryIcon(category.icon)
+                      return (
+                        <SelectItem key={category.slug} value={category.slug}>
+                          {Icon && (
+                            <Icon className="size-4" aria-hidden="true" />
+                          )}
+                          {category.name}
+                        </SelectItem>
+                      )
+                    })}
+                  </SelectContent>
+                </Select>
                 <FilterToggle
                   label={t('list.filter_online')}
                   icon={Globe}
@@ -356,7 +384,11 @@ export function PerksListPage({
           {t('list.count', { count: visible.length })}
         </p>
 
-        {mapOpen && mapItems.length > 0 ? map : list}
+        {/* About two rows of cards: a filter that leaves one row, or none,
+            doesn't pull the footer up the page (Afonso, 2026-12-22) */}
+        <div className="min-h-[26rem]">
+          {mapOpen && mapItems.length > 0 ? map : list}
+        </div>
       </div>
     </div>
   )

@@ -59,10 +59,10 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 /**
  * `/vantagens/:parceiro/:promocao` (plan step 15, D52; layout by Afonso,
- * 2026-12-21): one column. The partner's logo, and beside it the badge and
- * the title, the partner and its site, and the facts (points, end, codes
- * left). Then the action, as a strip. Then the conditions, how to use it and
- * where, each under its own heading. Other perks close the page.
+ * 2026-12-21, 22): one column. The partner's logo, and beside it the badge
+ * above the title, the partner and its site, and the facts (points, end,
+ * vouchers left). Then how to use it, with the action; the conditions; where.
+ * Other perks close the page.
  */
 export function PerksPromotionPage({
   page,
@@ -119,13 +119,16 @@ export function PerksPromotionPage({
             className="size-20 p-1.5 md:size-32 md:p-2"
           />
           <div className="min-w-0">
+            <span
+              lang={promotion.copyLang}
+              className="mb-1.5 inline-block rounded-md bg-primary/10 px-2 py-0.5 text-sm font-semibold text-primaryBlue md:text-base"
+            >
+              {promotion.badge}
+            </span>
             <h1
               lang={promotion.copyLang}
               className="text-2xl font-semibold text-balance md:text-3xl"
             >
-              <span className="mr-2 inline-block rounded-md bg-primary/10 px-2 py-0.5 align-[0.15em] text-base font-semibold text-primaryBlue md:text-lg">
-                {promotion.badge}
-              </span>{' '}
               {promotion.title}
             </h1>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5">
@@ -175,23 +178,24 @@ export function PerksPromotionPage({
           </div>
         </div>
 
-        <div className="mt-6">
-          <PerkAction
-            state={state}
-            minPoints={promotion.minPoints}
-            student={student}
-            usesPerStudent={promotion.usesPerStudent}
-            onShowCode={showCode}
-            busy={busy}
-          />
-        </div>
-
         <div className="mt-10 space-y-10">
-          <Part title={t('promotion.rules')}>
-            <LocalizedText text={promotion.rules} />
-          </Part>
+          {/* How to use it, then whether the student can, and the button
+              (Afonso, 2026-12-22) */}
           <Part title={t('promotion.how_to_redeem')}>
             <LocalizedText text={promotion.howToRedeem} />
+            <div className="mt-4">
+              <PerkAction
+                state={state}
+                minPoints={promotion.minPoints}
+                student={student}
+                usesPerStudent={promotion.usesPerStudent}
+                onShowCode={showCode}
+                busy={busy}
+              />
+            </div>
+          </Part>
+          <Part title={t('promotion.rules')}>
+            <LocalizedText text={promotion.rules} />
           </Part>
           <Part title={t('promotion.where')}>
             {mapItems.length > 0 ? (

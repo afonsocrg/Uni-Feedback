@@ -11,9 +11,9 @@ type StudentState = perks.PromotionStudentState
 
 /**
  * The promotion page's one action, by state (plan step 15, D52, D73): a strip
- * under the page's header, the message on the left and the button on the
- * right (stacked on phones; Afonso, 2026-12-21: a column beside the page took
- * too much room). Logged out ("Entra para desbloquear", the auth dialog with
+ * in "Como usar", the message on the left and the button on the right
+ * (stacked on phones; Afonso, 2026-12-21, 22). "Usar" is the only verb:
+ * logged out it opens the auth dialog ("Faz login para usar vantagens", with
  * `trigger: perks`), locked (points needed, "Dar feedback", how to earn
  * points), available ("Usar"), claimed ("Ver código", uses left), used up,
  * sold out, ended. "Usar" and "Ver código" are the same action: claim, show
@@ -67,28 +67,23 @@ export function PerkAction({
             description: t('promotion.logged_out_dialog_description')
           }}
         >
-          {t('promotion.logged_out_button')}
+          {t('promotion.available_button')}
         </AuthenticatedButton>
       )
       break
     case 'locked':
       message = (
-        <>
-          <span className="font-medium text-foreground">
-            {t('promotion.locked_body', {
-              min: minPoints,
-              points: student?.points ?? 0
-            })}
-          </span>{' '}
-          <Link to={getLocalePath('points', lang)} className={linkClass}>
-            {t('promotion.locked_how_to_earn')}
-          </Link>
-        </>
+        <span className="font-medium text-foreground">
+          {t('promotion.locked_body', {
+            min: minPoints,
+            points: student?.points ?? 0
+          })}
+        </span>
       )
       controls = (
         <Button asChild className="w-full" size="lg">
           <Link to={getReviewPath(lang, 'perks')}>
-            {t('promotion.locked_give_feedback')}
+            {t('promotion.locked_earn_points')}
           </Link>
         </Button>
       )

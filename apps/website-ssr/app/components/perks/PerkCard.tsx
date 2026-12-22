@@ -5,10 +5,10 @@ import { Link } from 'react-router'
 import { useLang } from '~/hooks'
 import type { PerkCard as PerkCardData } from '~/lib/perks.server'
 import { getPerksPromotionPath } from '~/utils/i18n-routes'
-import { daysLeft } from '~/utils/perks'
+import { daysLeft, shortEndDate } from '~/utils/perks'
 import { SchoolLogo } from '../common/SchoolLogo'
 
-/** "Acaba hoje", "Acaba em 3 dias" when close (D54); "Até 30 de junho" otherwise. */
+/** "Acaba hoje", "Acaba em 3 dias" when close (D54); "Até 30 jun" otherwise. */
 export function PerkEndLabel({
   expiresAt,
   now
@@ -23,14 +23,7 @@ export function PerkEndLabel({
   if (days === 0) return <>{t('card.ends_today')}</>
   if (days === 1) return <>{t('card.ends_tomorrow')}</>
   if (days <= 7) return <>{t('card.ends_in', { count: days })}</>
-  const date = new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'pt-PT', {
-    timeZone: 'Europe/Lisbon',
-    day: 'numeric',
-    month: 'long',
-    // The year only when it isn't this one
-    ...(expiresAt.getFullYear() !== now.getFullYear() && { year: 'numeric' })
-  }).format(expiresAt)
-  return <>{t('card.ends_on', { date })}</>
+  return <>{t('card.ends_on', { date: shortEndDate(expiresAt, now, lang) })}</>
 }
 
 /**
@@ -94,25 +87,25 @@ export function PerkCard({
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-muted-foreground">
           {card.isOnline && (
             <span className="inline-flex items-center gap-1">
-              <Globe className="size-3" aria-hidden="true" />
+              <Globe className="size-3.5" aria-hidden="true" />
               {t('card.online')}
             </span>
           )}
           {end && (
             <span className="inline-flex items-center gap-1">
-              <Clock className="size-3" aria-hidden="true" />
+              <Clock className="size-3.5" aria-hidden="true" />
               {end}
             </span>
           )}
           {card.soldOut ? (
             <span className="inline-flex items-center gap-1 font-medium text-foreground">
-              <Ticket className="size-3" aria-hidden="true" />
+              <Ticket className="size-3.5" aria-hidden="true" />
               {t('card.sold_out')}
             </span>
           ) : (
             card.remaining !== null && (
               <span className="inline-flex items-center gap-1">
-                <Ticket className="size-3" aria-hidden="true" />
+                <Ticket className="size-3.5" aria-hidden="true" />
                 {t('card.remaining', { count: card.remaining })}
               </span>
             )

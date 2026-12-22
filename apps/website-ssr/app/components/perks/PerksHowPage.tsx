@@ -1,5 +1,5 @@
 import { Button } from '@uni-feedback/ui'
-import { CalendarRange, QrCode, Unlock } from 'lucide-react'
+import { CalendarRange } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
@@ -11,20 +11,27 @@ const linkClass =
   'font-medium text-primaryBlue underline-offset-4 hover:underline'
 
 function Step({
-  icon: Icon,
+  marker,
   title,
   id,
   children
 }: {
-  icon: React.ComponentType<{ className?: string }>
+  /** A step number, or an icon for the part after the steps */
+  marker: number | React.ComponentType<{ className?: string }>
   title: string
   id?: string
   children: ReactNode
 }) {
+  const Icon = typeof marker === 'number' ? null : marker
+  const number = typeof marker === 'number' ? marker : null
   return (
     <section id={id} className="flex scroll-mt-24 gap-4">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted">
-        <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
+      <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted font-semibold text-foreground">
+        {Icon ? (
+          <Icon className="size-5 text-muted-foreground" aria-hidden="true" />
+        ) : (
+          number
+        )}
       </div>
       <div className="space-y-2 text-muted-foreground">
         <h2 className="text-lg font-semibold text-foreground">{title}</h2>
@@ -61,7 +68,9 @@ function windowDates(countsSince: Date, lang: string) {
 
 /**
  * `/vantagens/como-funciona` (Afonso, 2026-12-20, Q30; reordered 2026-12-21):
- * why perks exist, then how points unlock them (with a link to `/pontos`),
+ * why perks exist, then three steps from the student's side (contribute,
+ * choose a perk, use it; Afonso 2026-12-22), how points unlock them (with a
+ * link to `/pontos`),
  * using a code, and last which points count, in detail. Each perk's
  * conditions are on its own page, not here (Afonso, 2026-12-21). Thresholds and dates come from the data, never from the
  * copy; "Que pontos contam" states the rule, then what it means today.
@@ -103,7 +112,7 @@ export function PerksHowPage({
         )}
 
         <div className="mt-10 space-y-8">
-          <Step icon={Unlock} title={t('how.unlock_title')}>
+          <Step marker={1} title={t('how.contribute_title')}>
             {thresholds.length > 0 && (
               <p>
                 {t('how.unlock_body', {
@@ -122,7 +131,6 @@ export function PerksHowPage({
                 ]}
               />
             </p>
-            <p>{t('how.unlock_not_spent')}</p>
             <p>
               <Trans
                 t={t}
@@ -137,12 +145,27 @@ export function PerksHowPage({
               />
             </p>
           </Step>
-          <Step icon={QrCode} title={t('how.use_title')}>
+          <Step marker={2} title={t('how.choose_title')}>
+            <p>
+              <Trans
+                t={t}
+                i18nKey="how.choose_body"
+                components={[
+                  <Link
+                    key="perks"
+                    to={getLocalePath('perks', lang)}
+                    className={linkClass}
+                  />
+                ]}
+              />
+            </p>
+          </Step>
+          <Step marker={3} title={t('how.use_title')}>
             <p>{t('how.use_body')}</p>
             <p>{t('how.use_personal')}</p>
           </Step>
           <Step
-            icon={CalendarRange}
+            marker={CalendarRange}
             title={t('how.window_title')}
             id={windowId}
           >

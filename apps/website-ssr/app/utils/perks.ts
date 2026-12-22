@@ -51,6 +51,22 @@ export function daysLeft(expiresAt: Date | null, now: Date): number | null {
   return Math.max(0, lisbonDay(expiresAt) - lisbonDay(now))
 }
 
+/**
+ * The short date of an end: "30 abr", "30 Apr". The year only when the end is
+ * more than a year away (Afonso, 2026-12-22): "30 abr" can only mean the next
+ * one.
+ */
+export function shortEndDate(expiresAt: Date, now: Date, lang: string): string {
+  const locale = lang === 'en' ? 'en-GB' : 'pt-PT'
+  const part = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Lisbon', ...options })
+      .format(expiresAt)
+      .replace('.', '')
+  const date = `${part({ day: 'numeric' })} ${part({ month: 'short' })}`
+  const yearAway = expiresAt.getTime() - now.getTime() > 365 * 24 * 3600 * 1000
+  return yearAway ? `${date} ${part({ year: 'numeric' })}` : date
+}
+
 export function isEndingSoon(expiresAt: Date | null, now: Date): boolean {
   const days = daysLeft(expiresAt, now)
   return days !== null && days <= ENDING_SOON_DAYS

@@ -35,7 +35,9 @@
     "points_zero": "Ainda não tens pontos para vantagens.",
     "count_zero": "0 vantagens",
     "show_map": "Ver no mapa",
-    "show_list": "Ver lista"
+    "show_list": "Ver lista",
+    "filter_category": "Categoria",
+    "all_categories": "Todas as categorias"
   },
   "card": {
     "online": "Online",
@@ -44,25 +46,23 @@
     "ends_in_one": "Acaba em {{count}} dia",
     "ends_in_other": "Acaba em {{count}} dias",
     "ends_on": "Até {{date}}",
-    "remaining_one": "Resta {{count}} código",
-    "remaining_other": "Restam {{count}} códigos",
+    "remaining_one": "Resta {{count}} vale",
+    "remaining_other": "Restam {{count}} vales",
     "sold_out": "Esgotado",
     "points_one": "{{count}} ponto",
     "points_other": "{{count}} pontos",
     "points_zero": "0 pontos",
-    "remaining_zero": "Restam 0 códigos"
+    "remaining_zero": "Restam 0 vales"
   },
   "how": {
     "meta_title": "Como funcionam as vantagens | Uni Feedback",
     "meta_description": "Dás feedback sobre as cadeiras, ganhas pontos, e os pontos desbloqueiam descontos em comida, desporto, cinema e mais.",
     "title": "Como funcionam as vantagens",
-    "intro": "Queremos recompensar quem ajuda outros alunos. Por isso, damos descontos em comida, desporto, cinema, trajes, experiências e mais a quem dá feedback no Uni Feedback.",
-    "unlock_title": "Ganha pontos para as desbloquear",
+    "intro": "Queremos recompensar quem ajuda outros alunos. Por isso, damos descontos a quem contribui no Uni Feedback.",
     "unlock_body_one": "Ganhas pontos a dar feedback sobre as cadeiras que fizeste. Cada vantagem pede um número de pontos: todas pedem {{first}}.",
     "unlock_body_other": "Ganhas pontos a dar feedback sobre as cadeiras que fizeste. Cada vantagem pede um número de pontos: há vantagens a partir de {{first}} pontos e outras a partir de {{last}}.",
-    "unlock_not_spent": "Usar uma vantagem não gasta pontos.",
-    "use_title": "Usa o teu código",
-    "use_body": "Quando desbloqueias uma vantagem, carrega em \"Usar\" na página dela. Recebes um código só teu, com um QR, que te dá a promoção. Mostra-o no balcão, ou segue as instruções da vantagem (algumas são online).",
+    "use_title": "Usa-a",
+    "use_body": "Na página da vantagem, carrega em \"Usar\". Recebes um código só teu, com um QR: mostra-o no balcão, ou segue as instruções da vantagem (algumas são online).",
     "use_personal": "O código é teu. Não o partilhes: é assim que os parceiros continuam a oferecer vantagens.",
     "window_title": "Que pontos contam",
     "window_codes": "Os códigos que já tens continuam a funcionar, mesmo depois de a contagem avançar.",
@@ -75,7 +75,10 @@
     "window_rule": "Contam todos os pontos que ganhaste nos dois últimos semestres.",
     "window_today": "Hoje, isso quer dizer os pontos que ganhaste desde {{since}}. A {{change}}, a contagem avança e passam a contar os pontos desde {{next}}.",
     "window_profile": "Por isso, os pontos para vantagens podem ser menos do que os do teu perfil.",
-    "unlock_recent": "Contam os pontos que ganhaste recentemente. <0>Vê abaixo quais</0>."
+    "unlock_recent": "Contam os pontos que ganhaste recentemente. <0>Vê abaixo quais</0>.",
+    "contribute_title": "Contribui no Uni Feedback",
+    "choose_title": "Escolhe uma vantagem",
+    "choose_body": "Vê as vantagens que desbloqueaste e escolhe a que te interessa. Usar uma vantagem não gasta pontos: podes usar todas as que desbloqueaste. <0>Ver vantagens</0>"
   },
   "promotion": {
     "rules": "Condições",
@@ -83,15 +86,12 @@
     "where": "Onde",
     "online_only": "Online: usa-a no site ou nas redes do parceiro.",
     "how_it_works": "Como funcionam as vantagens?",
-    "logged_out_body": "Esta vantagem pede {{count}} pontos, que ganhas a dar feedback sobre as cadeiras.",
-    "logged_out_button": "Entra para desbloquear",
-    "logged_out_dialog_title": "Entra para usar vantagens",
+    "logged_out_body": "Para usar esta vantagem, precisas de {{count}} pontos, que ganhas a dar feedback sobre as cadeiras.",
+    "logged_out_dialog_title": "Faz login para usar vantagens",
     "logged_out_dialog_description": "Usa o teu email da universidade. Depois vês os teus pontos e as vantagens que desbloqueaste.",
-    "locked_body": "Precisas de {{min}} pontos (tens {{points}}).",
-    "locked_give_feedback": "Dar feedback",
-    "locked_how_to_earn": "Como ganhar pontos",
+    "locked_body": "Para usar esta vantagem, precisas de {{min}} pontos (tens {{points}}).",
     "available_button": "Usar",
-    "available_body": "Recebes um código só teu.",
+    "available_body": "Já tens os pontos para usar esta vantagem.",
     "claimed_button": "Ver código",
     "uses_left": "Restam {{left}} de {{total}} utilizações.",
     "used_up_body": "Já usaste esta vantagem.",
@@ -106,7 +106,8 @@
     "related": "Outras vantagens",
     "unlocks_at": "Desbloqueia com {{count}} pontos",
     "claimed_body": "Já tens o teu código.",
-    "see_all": "Ver todas as vantagens"
+    "see_all": "Ver todas as vantagens",
+    "locked_earn_points": "Ganhar pontos"
   },
   "code": {
     "qr_label": "QR do teu código",
