@@ -219,16 +219,14 @@ export function PerksPromotionPage({
             <h2 className="mb-4 text-xl font-semibold">
               {t('promotion.related')}
             </h2>
-            {/* Phones: the first three, one under the other. Wider: one row
-                that scrolls sideways (Afonso, 2026-12-21). */}
-            <ul className="flex flex-col gap-4 sm:-mx-1 sm:snap-x sm:snap-mandatory sm:flex-row sm:overflow-x-auto sm:px-1 sm:pb-3">
+            {/* Phones: three, one under the other. Wider: the first two side
+                by side; three in a row wrapped every line and made the cards
+                too tall (Afonso, 2026-12-22). */}
+            <ul className="grid gap-4 sm:grid-cols-2">
               {related.map((other, position) => (
                 <li
                   key={other.id}
-                  className={cn(
-                    'sm:w-80 sm:shrink-0 sm:snap-start',
-                    position >= 3 ? 'hidden sm:flex' : 'flex'
-                  )}
+                  className={cn('flex', position >= 2 && 'sm:hidden')}
                 >
                   <PerkCard
                     card={other}
@@ -246,11 +244,13 @@ export function PerksPromotionPage({
                 </li>
               ))}
             </ul>
-            <Button asChild variant="outline" className="mt-4">
-              <Link to={getLocalePath('perks', lang)}>
-                {t('promotion.see_all')}
-              </Link>
-            </Button>
+            <div className="mt-4 text-center">
+              <Button asChild variant="link">
+                <Link to={getLocalePath('perks', lang)}>
+                  {t('promotion.see_all')}
+                </Link>
+              </Button>
+            </div>
           </section>
         )}
       </div>
