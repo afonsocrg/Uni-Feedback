@@ -199,15 +199,15 @@ export function PerksPromotionPage({
           </Part>
           <Part title={t('promotion.where')}>
             {mapItems.length > 0 ? (
-              // The addresses fold under the map: beside it, one card next
-              // to a big map looked lost (Afonso, 2026-12-21)
+              // Only the map: each pin's popup has directions and the
+              // address, and a list of addresses was beside the point
+              // (Afonso, 2026-12-22)
               <CampusMap
                 items={mapItems}
-                listCollapsed
+                listHidden
                 labels={{
                   mapLabel: t('promotion.map_label', { partner: partner.name }),
-                  hint: t('list.map_hint'),
-                  listToggle: (count) => t('list.map_list_toggle', { count })
+                  hint: t('list.map_hint')
                 }}
               />
             ) : (
