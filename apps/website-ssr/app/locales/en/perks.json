@@ -11,10 +11,10 @@
     "back": "See all perks"
   },
   "list": {
-    "title": "Get discounts for giving feedback",
-    "intro": "Discounts on food, sports, cinema and more, for students who help other students.",
-    "points_one": "You have {{count}} point for perks.",
-    "points_other": "You have {{count}} points for perks.",
+    "title": "Earn discounts by giving feedback",
+    "intro": "Discounts on food, sports, cinema and more, that you earn by helping other students.",
+    "points_one": "You've earned {{count}} point for perks.",
+    "points_other": "You've earned {{count}} points for perks.",
     "next_first_one": "{{count}} more point to unlock your first perks.",
     "next_first_other": "{{count}} more points to unlock your first perks.",
     "next_more_one": "{{count}} more point to unlock more perks.",
@@ -66,8 +66,8 @@
     "use_personal": "The code is yours. Please don't share it: that's how partners keep offering perks.",
     "window_title": "Which points count",
     "window_codes": "Codes you already have keep working, even after the count moves on.",
-    "your_points_one": "You have {{count}} point for perks.",
-    "your_points_other": "You have {{count}} points for perks.",
+    "your_points_one": "You've earned {{count}} point for perks.",
+    "your_points_other": "You've earned {{count}} points for perks.",
     "your_points_zero": "You don't have points for perks yet.",
     "see_perks": "See perks",
     "give_feedback": "Give feedback",
@@ -91,7 +91,7 @@
     "logged_out_dialog_description": "Use your university email. Then you'll see your points and the perks you've unlocked.",
     "locked_body": "To use this perk, you need {{min}} points (you have {{points}}).",
     "available_button": "Use",
-    "available_body": "You have the points to use this perk.",
+    "available_body": "You've earned the points to use this perk.",
     "claimed_button": "Show code",
     "uses_left": "{{left}} of {{total}} uses left.",
     "used_up_body": "You've already used this perk.",
@@ -105,7 +105,7 @@
     "map_label": "Map of {{partner}}",
     "related": "More perks",
     "unlocks_at": "Unlocks at {{count}} points",
-    "claimed_body": "You already have your code.",
+    "claimed_body": "You've earned this perk. Your code is saved.",
     "see_all": "See all perks",
     "locked_earn_points": "Earn points"
   },
@@ -123,7 +123,7 @@
     "see_promotion": "See the perk's conditions"
   },
   "claim_failed": {
-    "locked": "You don't have enough points for this perk yet.",
+    "locked": "You haven't earned enough points for this perk yet.",
     "revoked": "Your code for this perk was cancelled. If you think this is a mistake, get in touch.",
     "ended": "This perk has ended.",
     "unavailable": "This perk isn't available right now.",
