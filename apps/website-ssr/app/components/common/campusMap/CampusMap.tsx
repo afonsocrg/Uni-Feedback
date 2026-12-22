@@ -47,6 +47,8 @@ import { applyPalette, readPalette } from './campusMapStyle'
  * `listCollapsed` folds the list away under the map ("Ver moradas dos 13
  * campi"), for the university page, where the faculties are already listed
  * above it. The list stays in the page (search engines, keyboard users).
+ * `listHidden` drops it altogether, for a page about one place (a perk):
+ * its popup already has the address, and what people want is directions.
  *
  * Items at the same spot (ISCTE's three schools) share one pin. An item
  * without coordinates is listed with its address and no pin.
@@ -109,6 +111,7 @@ export function CampusMap({
   items,
   onSelect,
   listCollapsed = false,
+  listHidden = false,
   onListToggle,
   ...callbacks
 }: {
@@ -117,6 +120,8 @@ export function CampusMap({
   onSelect?: (item: CampusMapItem, surface: 'list' | 'pin') => void
   /** Fold the list away under the map (only when there is a map) */
   listCollapsed?: boolean
+  /** Show only the map, no list (only when there is a map) */
+  listHidden?: boolean
   /** The folded list opened or closed, for analytics */
   onListToggle?: (open: boolean) => void
 } & CampusCallbacks) {
@@ -266,6 +271,8 @@ export function CampusMap({
     </div>
   )
 
+  if (listHidden && pinned.length > 0) return <div>{map}</div>
+
   if (folded) {
     return (
       <div>
@@ -345,26 +352,6 @@ function CampusCard({
           </button>
         )}
       </div>
-      {item.address && (
-        <div className="mt-1 flex items-start gap-1.5">
-          <p className="min-w-0 text-muted-foreground">{item.address}</p>
-          <button
-            type="button"
-            onClick={copyAddress}
-            aria-label={t(
-              copied ? 'campus_map.address_copied' : 'campus_map.copy_address'
-            )}
-            title={t('campus_map.copy_address')}
-            className="shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            {copied ? (
-              <Check aria-hidden="true" className="size-4 text-success" />
-            ) : (
-              <Copy aria-hidden="true" className="size-4" />
-            )}
-          </button>
-        </div>
-      )}
       {item.page && (
         // Its page here is the one action that matters (2026-12-11). No
         // official site beside it: a bare "Site oficial" read as "what's
@@ -377,8 +364,9 @@ function CampusCard({
         </Button>
       )}
       {(hasPin(item) || (item.website && !item.page)) && (
-        // Quiet on purpose: few will want directions, and `onDirections`
-        // tells us how few (`campus_directions_clicked`)
+        // Directions before the address: that is what people come for
+        // (2026-12-22). `onDirections` counts them
+        // (`campus_directions_clicked`)
         <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
           {hasPin(item) && (
             <a
@@ -406,6 +394,30 @@ function CampusCard({
             </a>
           )}
         </p>
+      )}
+      {/* Below the links and small: people want directions, not the
+          address (2026-12-22). Still here to copy, or to read out. */}
+      {item.address && (
+        <div className="mt-2 flex items-start gap-1">
+          <p className="min-w-0 text-xs text-muted-foreground">
+            {item.address}
+          </p>
+          <button
+            type="button"
+            onClick={copyAddress}
+            aria-label={t(
+              copied ? 'campus_map.address_copied' : 'campus_map.copy_address'
+            )}
+            title={t('campus_map.copy_address')}
+            className="-mt-0.5 shrink-0 rounded-md p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            {copied ? (
+              <Check aria-hidden="true" className="size-3.5 text-success" />
+            ) : (
+              <Copy aria-hidden="true" className="size-3.5" />
+            )}
+          </button>
+        </div>
       )}
     </div>
   )
