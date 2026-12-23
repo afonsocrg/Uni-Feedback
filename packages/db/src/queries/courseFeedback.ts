@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNotNull, or, type SQL } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, or } from 'drizzle-orm'
 import { database } from '../context'
-import { courseRelationships, courses, feedback } from '../schema'
+import { courseRelationships, feedback } from '../schema'
 
 /**
  * Get all course IDs that should be included when fetching feedback for a given course.
@@ -30,37 +30,6 @@ export function getFeedbackWhereCondition(courseId: number) {
     or(
       eq(feedback.courseId, courseId),
       inArray(feedback.courseId, relatedCourseIds)
-    )
-  )
-}
-
-/**
- * Get the enhanced LEFT JOIN condition for feedback that includes related courses.
- * This can be used in queries that need to aggregate feedback stats across multiple courses.
- *
- * Returns a condition that matches:
- * - Direct feedback for the course (courses.id = feedback.courseId)
- * - Feedback from courses that are related to this course (via course_relationships)
- */
-export function getEnhancedFeedbackJoinCondition(): SQL<unknown> | undefined {
-  return and(
-    isNotNull(feedback.approvedAt),
-    or(
-      // Direct feedback for the course
-      eq(courses.id, feedback.courseId),
-      // Feedback from courses that are related to this course
-      inArray(
-        feedback.courseId,
-        database()
-          .select({ targetCourseId: courseRelationships.targetCourseId })
-          .from(courseRelationships)
-          .where(
-            and(
-              eq(courseRelationships.sourceCourseId, courses.id),
-              eq(courseRelationships.relationshipType, 'identical')
-            )
-          )
-      )
     )
   )
 }

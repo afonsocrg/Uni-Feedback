@@ -21,7 +21,7 @@ import { getCurrentSchoolYear } from '@uni-feedback/utils'
 import { Check, ChevronDown } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFaculties, useFacultyDegrees } from '~/hooks/queries'
+import { useFaculties, useFacultyDegreeOptions } from '~/hooks/queries'
 import { cn } from '~/utils'
 import { FacultyLogo } from './FacultyLogo'
 import { shortSchoolYear } from './journeyYears'
@@ -77,7 +77,7 @@ export function DegreeForm({
   const [degreeOpen, setDegreeOpen] = useState(false)
 
   const { data: faculties = [] } = useFaculties()
-  const { data: degrees = [] } = useFacultyDegrees(values.facultyId)
+  const { data: degrees = [] } = useFacultyDegreeOptions(values.facultyId)
 
   const faculty = faculties.find((f) => f.id === values.facultyId)
   const degree = degrees.find((d) => d.id === values.degreeId)

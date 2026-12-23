@@ -109,13 +109,15 @@ export class SearchCourses extends OpenAPIRoute {
 
     const conditions = []
 
-    // Case-insensitive and accent-insensitive search using unaccent extension
+    // Case- and accent-insensitive. Must be immutable_unaccent on the bare
+    // column: that is what the trigram indexes are built on, and anything else
+    // (plain unaccent, a coalesce) silently scans every course.
     if (q) {
       const searchCondition = or(
-        sql`unaccent(${courses.name}) ILIKE unaccent(${`%${q}%`})`,
+        sql`immutable_unaccent(${courses.name}) ILIKE immutable_unaccent(${`%${q}%`})`,
         // Both languages match, so "Chemistry" finds "Química"
-        sql`unaccent(coalesce(${courses.nameEn}, '')) ILIKE unaccent(${`%${q}%`})`,
-        sql`unaccent(${courses.acronym}) ILIKE unaccent(${`%${q}%`})`
+        sql`immutable_unaccent(${courses.nameEn}) ILIKE immutable_unaccent(${`%${q}%`})`,
+        sql`immutable_unaccent(${courses.acronym}) ILIKE immutable_unaccent(${`%${q}%`})`
       )
       if (searchCondition) {
         conditions.push(searchCondition)
@@ -193,7 +195,9 @@ export class SearchCourses extends OpenAPIRoute {
             : [
                 sql`CASE WHEN ${feedback.id} IS NOT NULL THEN 1 ELSE 0 END`,
                 asc(courses.name)
-              ])
+              ]),
+          // Many courses share a name: without this, pages can repeat or skip some
+          asc(courses.id)
         )
         .limit(limit)
         .offset(offset)
@@ -236,7 +240,8 @@ export class SearchCourses extends OpenAPIRoute {
                 asc(sql`COALESCE(${courseStats.totalFeedbackCount}, 0)`),
                 asc(courses.name)
               ]
-            : [asc(courses.name)])
+            : [asc(courses.name)]),
+          asc(courses.id)
         )
         .limit(limit)
         .offset(offset)

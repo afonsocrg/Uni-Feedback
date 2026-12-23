@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import type {
   CourseSearchResult,
-  Degree,
+  DegreeOption,
   Faculty
 } from '@uni-feedback/api-client'
 import {
   getFaculties,
-  getFacultyDegrees,
+  getFacultyDegreeOptions,
   searchCourses
 } from '@uni-feedback/api-client'
 import {
@@ -239,9 +239,9 @@ export function StepCourseSelect({
     staleTime: 5 * 60 * 1000
   })
 
-  const { data: degrees } = useQuery<Degree[]>({
-    queryKey: ['faculty-degrees', facultyId],
-    queryFn: () => getFacultyDegrees(facultyId!),
+  const { data: degrees } = useQuery<DegreeOption[]>({
+    queryKey: ['faculty-degree-options', facultyId],
+    queryFn: () => getFacultyDegreeOptions(facultyId!),
     enabled: facultyId !== null,
     staleTime: 5 * 60 * 1000
   })

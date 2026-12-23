@@ -1,5 +1,5 @@
 import {
-  type Degree,
+  type DegreeOption,
   type Faculty,
   type FacultyDetails,
   type FacultySearchResponse,
@@ -17,8 +17,11 @@ export async function getFacultyDetails(
   return apiGet<FacultyDetails>(`/admin/faculties/${facultyId}`)
 }
 
-export async function getFacultyDegrees(facultyId: number): Promise<Degree[]> {
-  return apiGet<Degree[]>(`/faculties/${facultyId}/degrees`, {
+/** Just what a degree dropdown needs. Public and cached by the browser. */
+export async function getFacultyDegreeOptions(
+  facultyId: number
+): Promise<DegreeOption[]> {
+  return apiGet<DegreeOption[]>(`/faculties/${facultyId}/degree-options`, {
     requiresAuth: false
   })
 }

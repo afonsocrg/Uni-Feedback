@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import {
   getFaculties,
-  getFacultyDegrees,
+  getFacultyDegreeOptions,
   getFacultyDetails
 } from '@uni-feedback/api-client'
 import { infrequentDataConfig } from './config'
@@ -23,14 +23,15 @@ export function useFacultyDetails(facultyId: number | null) {
   })
 }
 
-export function useFacultyDegrees(facultyId: number | null) {
+/** The options of a degree dropdown. */
+export function useFacultyDegreeOptions(facultyId: number | null) {
   return useQuery({
-    queryKey: ['faculties', facultyId, 'degrees'],
+    queryKey: ['faculties', facultyId, 'degree-options'],
     queryFn: () => {
       if (!facultyId) {
         return Promise.resolve([])
       }
-      return getFacultyDegrees(facultyId)
+      return getFacultyDegreeOptions(facultyId)
     },
     ...infrequentDataConfig
   })

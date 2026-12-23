@@ -3,7 +3,7 @@ import { StarRating } from '@uni-feedback/ui'
 import { ChevronRight, Loader2, Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useFacultyDegrees, useSearchCourses } from '~/hooks/queries'
+import { useFacultyDegreeOptions, useSearchCourses } from '~/hooks/queries'
 import { useDebounce } from '~/hooks/useDebounce'
 import type { SearchSurface } from '~/utils/analytics'
 import { analytics } from '~/utils/analytics'
@@ -69,7 +69,9 @@ export function CourseBrowser({
   const hasValidSearch = debouncedSearch.length > 0
 
   // Fetch degrees for selected faculty
-  const { data: degrees = [] } = useFacultyDegrees(selectedFacultyId || null)
+  const { data: degrees = [] } = useFacultyDegreeOptions(
+    selectedFacultyId || null
+  )
 
   // Search courses with filters (always fetch, even with no filters)
   const { data: results, isLoading } = useSearchCourses({

@@ -46,7 +46,7 @@ Rules:
 
 - **Student-facing "degrees/courses of faculty X" never filter on `degrees.faculty_id`
   alone.** Faculty hubs, type/admissions/fees pages, the landing picker, faculty search,
-  `/faculties/:id/degrees` (sign-up picker), course search by faculty and chat's faculty
+  `/faculties/:id/degree-options` (degree pickers), course search by faculty and chat's faculty
   matching all go through the helpers above.
 - **Totals count distinct.** A university or site total counts a joint degree, its courses
   and reviews once (`count(distinct ...)`), never a sum of faculty totals. Per-faculty

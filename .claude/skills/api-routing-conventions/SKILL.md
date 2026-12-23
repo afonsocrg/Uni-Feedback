@@ -17,7 +17,6 @@ The main router contains most public and resource-specific routes. It handles:
 - Degree routes (`/degrees/*`)
 - Course routes (`/courses/*`)
 - Feedback routes (`/feedback/*`)
-- Feedback draft routes (`/feedback-drafts/*`)
 
 ### Nested Routers
 
@@ -70,10 +69,8 @@ Three nested routers handle specific domains:
 **Use resource paths for operations on that resource:**
 
 - **Courses:** `/courses/*`
-  - `GET /courses` - List courses
-  - `GET /courses/:id` - Get course details
+  - `GET /courses/search` - Search courses (public)
   - `POST /courses/:id/feedback` - Submit feedback (authenticated)
-  - `GET /courses/:id/feedback` - Get course feedback (public)
 
 - **Feedback:** `/feedback/*`
   - `POST /feedback/categorize-preview` - Categorize feedback preview
@@ -86,6 +83,12 @@ Three nested routers handle specific domains:
 
 - **Degrees:** `/degrees/*`
 - **Faculties:** `/faculties/*`
+  - `GET /faculties/:facultyId/degree-options` - Degree dropdown options (public)
+
+**Dropdown endpoints** return only what the dropdown shows (id, name, acronym), never
+counts or joins to courses or feedback, and send a `Cache-Control`. A public endpoint
+gives its data to anyone, so don't add fields no screen reads. Counts and averages come
+from `course_stats` / `degree_stats`, never from a live count over feedback.
 
 ### Admin Routes
 

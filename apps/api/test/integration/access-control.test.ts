@@ -72,6 +72,7 @@ describe('Public routes → accessible without auth', () => {
   const PUBLIC_ROUTES: [string, string][] = [
     ['GET', '/health'],
     ['GET', '/faculties'],
+    ['GET', '/faculties/1/degree-options'],
     // Bare /courses/search → 400 (requires at least one filter param)
     // Use faculty_id=999 to pass validation; non-existent ID returns empty results
     ['GET', '/courses/search?faculty_id=999']

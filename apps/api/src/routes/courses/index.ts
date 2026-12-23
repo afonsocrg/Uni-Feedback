@@ -1,6 +1,3 @@
-export { GetCourse } from './courseDetails'
-export { GetCourseFeedback } from './courseFeedback'
-export { GetCourses } from './listCourses'
 export { SearchCourses } from './searchCourses'
 export { SubmitCorrectionRequest } from './submitCorrectionRequest'
 export { SubmitFeedback } from './submitFeedback'

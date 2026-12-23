@@ -57,7 +57,7 @@ export async function loadFacultyFeedback(
  * once, on the course it was written on when that is one of them.
  *
  * Goes from the courses to their reviews on purpose: joining every review
- * through `getEnhancedFeedbackJoinCondition` checks each review against each
+ * with an "own course OR identical course" condition checks each review against each
  * course.
  */
 export async function loadDegreeFeedback(

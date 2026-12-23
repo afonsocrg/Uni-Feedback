@@ -18,9 +18,10 @@ export interface Degree {
   acronym: string
   type: string
   facultyId: number
-  courseCount?: number
-  feedbackCount?: number
 }
+
+/** A degree as a dropdown shows it. */
+export type DegreeOption = Pick<Degree, 'id' | 'name' | 'acronym'>
 
 export interface CourseGroup {
   id: number

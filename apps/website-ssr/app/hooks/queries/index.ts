@@ -1,5 +1,4 @@
 export * from './config'
-export * from './useDegreeCourses'
 export * from './useFaculties'
 export * from './useFeedbackForEdit'
 export * from './useJourney'

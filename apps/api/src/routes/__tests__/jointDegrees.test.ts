@@ -29,7 +29,6 @@ import {
   withTestDb
 } from '../../../test/setup'
 import { ChatRetrievalService } from '../../services/chatRetrievalService'
-import { DegreeService } from '../../services/degreeService'
 import { app } from '../router'
 
 /**
@@ -311,12 +310,12 @@ describe('Joint degrees', () => {
     })
   })
 
-  describe('GET /faculties/:id/degrees (the sign-up degree picker)', () => {
+  describe('GET /faculties/:id/degree-options (the degree pickers)', () => {
     it("lists a partner's joint degrees next to its own", async () => {
       await withTestDb(async () => {
         const { fful, lcn, ffulOwn } = await seed()
         const res = await app.request(
-          `/faculties/${fful.id}/degrees`,
+          `/faculties/${fful.id}/degree-options`,
           {},
           testEnv
         )
@@ -330,7 +329,7 @@ describe('Joint degrees', () => {
       await withTestDb(async () => {
         const { fmul, lcn } = await seed()
         const res = await app.request(
-          `/faculties/${fmul.id}/degrees`,
+          `/faculties/${fmul.id}/degree-options`,
           {},
           testEnv
         )
@@ -343,12 +342,30 @@ describe('Joint degrees', () => {
       await withTestDb(async () => {
         const { nms, nmsLcn } = await seed()
         const res = await app.request(
-          `/faculties/${nms.id}/degrees`,
+          `/faculties/${nms.id}/degree-options`,
           {},
           testEnv
         )
         const ids = ((await res.json()) as { id: number }[]).map((d) => d.id)
         expect(ids).toEqual([nmsLcn.id])
+      })
+    })
+
+    it('returns only what a dropdown shows', async () => {
+      await withTestDb(async () => {
+        const { nms, nmsLcn } = await seed()
+        const res = await app.request(
+          `/faculties/${nms.id}/degree-options`,
+          {},
+          testEnv
+        )
+        expect(await res.json()).toEqual([
+          {
+            id: nmsLcn.id,
+            name: 'Licenciatura em Ciências da Nutrição',
+            acronym: 'LCN'
+          }
+        ])
       })
     })
   })
@@ -471,40 +488,6 @@ describe('Joint degrees', () => {
         const count = (id: number) => list.find((f) => f.id === id)?.degreeCount
         expect(count(fful.id)).toBe(2)
         expect(count(fmul.id)).toBe(1)
-      })
-    })
-
-    it('DegreeService applies faculty id and short name together', async () => {
-      await withTestDb(async () => {
-        const { fful, lcn, ffulOwn } = await seed()
-        const svc = new DegreeService(testEnv)
-        const both = await svc.getDegreesWithCounts({
-          facultyId: fful.id,
-          facultyShortName: 'FFUL',
-          onlyWithCourses: false
-        })
-        expect(both.map((d) => d.id).sort()).toEqual(
-          [lcn.id, ffulOwn.id].sort()
-        )
-        const mismatch = await svc.getDegreesWithCounts({
-          facultyId: fful.id,
-          facultyShortName: 'NMS',
-          onlyWithCourses: false
-        })
-        expect(mismatch).toEqual([])
-      })
-    })
-
-    it('DegreeService by faculty short name includes partner degrees', async () => {
-      await withTestDb(async () => {
-        const { lcn, ffulOwn } = await seed()
-        const rows = await new DegreeService(testEnv).getDegreesWithCounts({
-          facultyShortName: 'FFUL',
-          onlyWithCourses: false
-        })
-        expect(rows.map((d) => d.id).sort()).toEqual(
-          [lcn.id, ffulOwn.id].sort()
-        )
       })
     })
   })

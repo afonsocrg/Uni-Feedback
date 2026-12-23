@@ -21,7 +21,11 @@ import {
 } from './courses'
 import { SearchDegrees } from './degrees'
 import { router as emailRouter } from './email/router'
-import { GetFaculties, GetFacultyDegrees, SearchFaculties } from './faculties'
+import {
+  GetFaculties,
+  GetFacultyDegreeOptions,
+  SearchFaculties
+} from './faculties'
 import {
   AddHelpfulVote,
   CategorizeFeedback,
@@ -79,7 +83,7 @@ router.get('/health', () =>
 // ---------------------------------------------------------
 router.get('/faculties', GetFaculties)
 router.get('/faculties/search', SearchFaculties)
-router.get('/faculties/:facultyId/degrees', GetFacultyDegrees)
+router.get('/faculties/:facultyId/degree-options', GetFacultyDegreeOptions)
 
 router.get('/courses/search', SearchCourses)
 router.get('/degrees/search', SearchDegrees)
