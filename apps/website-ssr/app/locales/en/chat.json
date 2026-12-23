@@ -103,13 +103,13 @@
   },
   "journey_prompt": {
     "inferred_question": "Are you in {{degree}} at {{faculty}}?",
-    "empty_question": "Which degree are you in?",
+    "empty_question": "Which degree are you taking?",
     "why": "So you don't have to tell the chat every time.",
     "yes": "Yes",
     "change": "Change",
     "pick": "Pick degree",
     "not_now": "Not now",
-    "dialog_title": "Your degree",
+    "dialog_title": "Which degree are you taking?",
     "change_later": "You can change this later on your <profile>profile</profile>."
   }
 }

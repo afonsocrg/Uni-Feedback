@@ -129,8 +129,10 @@ export function DegreeForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-        <div className="flex min-w-0 flex-col gap-1.5">
+      {/* One grid, so the columns line up: university over start, degree over
+          end. On phones the names take a full row and the years share one. */}
+      <div className="grid gap-3 min-[420px]:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-1.5 min-[420px]:col-span-2 sm:col-span-1">
           <Label htmlFor={`${id}-faculty`}>
             {t('profile.journey.field_university')}
           </Label>
@@ -196,7 +198,7 @@ export function DegreeForm({
           </Popover>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex min-w-0 flex-col gap-1.5 min-[420px]:col-span-2 sm:col-span-1">
           <Label htmlFor={`${id}-degree`}>
             {t('profile.journey.field_degree')}
           </Label>
@@ -269,9 +271,7 @@ export function DegreeForm({
             </PopoverContent>
           </Popover>
         </div>
-      </div>
 
-      <div className="grid gap-3 min-[420px]:grid-cols-2">
         <YearSelect
           id={`${id}-start`}
           label={t('profile.journey.field_start')}

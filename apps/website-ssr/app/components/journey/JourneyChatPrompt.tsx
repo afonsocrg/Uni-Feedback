@@ -16,7 +16,7 @@ import { DegreeForm } from './DegreeForm'
 import { useDegreeEditor } from './useDegreeEditor'
 
 /**
- * "De que curso és?" above the chat's suggestions.
+ * "Que curso estás a tirar?" above the chat's suggestions.
  *
  * This is where chat users get reached: most of them have no reviews, so
  * there is nothing to infer and the profile is a page they may never open.
@@ -117,7 +117,7 @@ export function JourneyChatPrompt() {
         }}
       >
         <DialogContent className="sm:max-w-lg">
-          <DialogHeader>
+          <DialogHeader className="text-left">
             <DialogTitle>{t('journey_prompt.dialog_title')}</DialogTitle>
             <DialogDescription>
               <Trans

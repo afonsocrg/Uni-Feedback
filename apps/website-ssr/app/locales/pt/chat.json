@@ -103,13 +103,13 @@
   },
   "journey_prompt": {
     "inferred_question": "És de {{degree}} no {{faculty}}?",
-    "empty_question": "De que curso és?",
+    "empty_question": "Que curso estás a tirar?",
     "why": "Assim não tens de o dizer ao chat de cada vez.",
     "yes": "Sim",
     "change": "Mudar",
     "pick": "Escolher curso",
     "not_now": "Agora não",
-    "dialog_title": "O teu curso",
+    "dialog_title": "Que curso estás a tirar?",
     "change_later": "Podes mudar isto mais tarde no teu <profile>perfil</profile>."
   }
 }
