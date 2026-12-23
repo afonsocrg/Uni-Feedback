@@ -35,6 +35,11 @@
     "subject": "Erro em {{name}}",
     "body": "Página: {{url}}\n\nO que está errado:\n"
   },
+  "feedback_section": {
+    "title": "Feedback dos alunos",
+    "cta_question": "Fizeste alguma cadeira?",
+    "cta_link": "Deixa o teu feedback"
+  },
   "degree_page": {
     "joint": {
       "course_lead": "{{degree}}, em associação com",

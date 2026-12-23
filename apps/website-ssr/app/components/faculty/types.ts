@@ -1,6 +1,7 @@
 import type { DegreeType, EntityLinkKind } from '@uni-feedback/db/schema'
 import type { Localized } from '~/utils/localizedContent'
 import type { JointSchool } from '../degree/JointDegreeBadge'
+import type { FeedFeedback } from '../feedback/FeedbackFeed'
 import type { FacultyApplyData } from './admissionsContent'
 
 /** Shapes of the faculty hub and type pages (loaded in lib/facultyPage.server.ts) */
@@ -137,6 +138,8 @@ export interface FacultyHubData {
   campuses: FacultyCampus[]
   /** Approved feedback on the faculty's courses, each counted once */
   feedbackCount: number
+  /** The latest written reviews of its courses, newest first */
+  feedbacks: FeedFeedback[]
   admissionSummary: FacultyAdmissionSummary | null
   /** This year's fees exist: link the propinas page */
   hasFeesPage: boolean

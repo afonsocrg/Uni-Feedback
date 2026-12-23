@@ -44,6 +44,7 @@ import {
 } from '~/utils/localizedContent'
 import { lisbonToday, loadFacultyApply } from './admissionRoutes.server'
 import { loadOfficialLinks } from './entityLinks.server'
+import { loadFacultyFeedback } from './feedbackFeed.server'
 import { loadJointSchools } from './jointSchools.server'
 
 /**
@@ -519,7 +520,8 @@ export async function loadFacultyHub(
     intro,
     links,
     hasFeesPage,
-    apply
+    apply,
+    feedbacks
   ] = await Promise.all([
     loadUniversity(db, faculty.universityId, lang),
     loadDegrees(db, faculty.id, lang),
@@ -528,7 +530,8 @@ export async function loadFacultyHub(
     loadIntro(db, faculty.id, lang),
     loadOfficialLinks('faculty', faculty.id),
     hasCurrentFees(db, faculty.id),
-    loadFacultyApply(db, faculty.id, lang, lisbonToday())
+    loadFacultyApply(db, faculty.id, lang, lisbonToday()),
+    loadFacultyFeedback(faculty.id, lang)
   ])
 
   // Entry summary over the licenciaturas (CNA). Own degrees only: it sums
@@ -589,6 +592,7 @@ export async function loadFacultyHub(
     degrees,
     campuses,
     feedbackCount,
+    feedbacks,
     admissionSummary,
     intro,
     isMostlyFallback: isMostlyFallback([intro]),

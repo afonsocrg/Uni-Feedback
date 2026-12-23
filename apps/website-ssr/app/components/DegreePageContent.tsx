@@ -46,6 +46,8 @@ import { JointDegreeNote } from './degree/JointDegreeNote'
 import type { DegreePageExtras } from './degree/pageTypes'
 import { useScrollSpy, type TocSection } from './degree/scrollSpy'
 import { hasAdmissionPage, hasCareersPage } from './degree/subpages'
+import type { FeedFeedback } from './feedback/FeedbackFeed'
+import { FeedbackSection } from './feedback/FeedbackSection'
 
 interface DegreePageContentProps {
   faculty: Faculty
@@ -62,6 +64,8 @@ interface DegreePageContentProps {
   curatedFaq: CuratedFaq[]
   /** The degree's curricular plan (0064); null keeps the offerings summary */
   plan: DegreePlanData | null
+  /** The latest written reviews of its courses, newest first */
+  feedbacks: FeedFeedback[]
   /**
    * Every school teaching the degree, primary first; empty when it is taught by
    * one school (skill `joint-degrees`)
@@ -100,6 +104,7 @@ export function DegreePageContent({
   extras,
   curatedFaq,
   plan: curricularPlan,
+  feedbacks,
   schools = [],
   isPartnerView = false
 }: DegreePageContentProps) {
@@ -151,6 +156,14 @@ export function DegreePageContent({
 
   const tocSections: TocSection[] = [
     { id: 'plano', label: t('degree_page.sections.plan') },
+    ...(feedbacks.length > 0
+      ? [
+          {
+            id: 'feedback' as const,
+            label: t('feedback_section.title')
+          }
+        ]
+      : []),
     ...(showAdmission
       ? [
           {
@@ -328,6 +341,34 @@ export function DegreePageContent({
             >
               {plan}
             </SectionShell>
+
+            {feedbacks.length > 0 && (
+              <FeedbackSection
+                feedbacks={feedbacks}
+                feedKey={`${faculty.slug}/${degree.slug}`}
+                source="degree_page"
+                onScrolled={(method) => {
+                  if (!faculty.slug || !degree.slug) return
+                  analytics.discovery.degreeFeedbackScrolled({
+                    facultySlug: faculty.slug,
+                    degreeSlug: degree.slug,
+                    method,
+                    shownCount: feedbacks.length
+                  })
+                }}
+                onCardClick={(fb, position) => {
+                  if (!faculty.slug || !degree.slug) return
+                  analytics.discovery.degreeFeedbackCardClicked({
+                    facultySlug: faculty.slug,
+                    degreeSlug: degree.slug,
+                    feedbackId: fb.id,
+                    courseId: fb.courseId,
+                    position,
+                    shownCount: feedbacks.length
+                  })
+                }}
+              />
+            )}
 
             {showAdmission && (
               <AdmissionSection

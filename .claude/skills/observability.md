@@ -300,6 +300,18 @@ listing, `sourcePage` + flat `positionInList`). This is the top of any
 consumer-to-contributor funnel: `course_card_clicked` (or `course_detail`
 pageview) → `feedback_form_link_clicked` → the submission funnel above.
 
+**Reviews on the degree and faculty pages** (since 2026-12-23). The latest written reviews of the degree's
+courses (20 at most, `identical` courses' included) in the homepage's scrolling row, right after
+the plan; only degrees with one show it. `degree_page_viewed{sections contains feedback}`
+(denominator) → `degree_section_viewed{feedback}` → `degree_feedback_scrolled{method: arrow |
+swipe, shownCount}` (first scroll of each page view) and `degree_feedback_card_clicked{feedbackId,
+courseId, position, shownCount}` (conversion). Cut by `shownCount`: the section exists for degrees
+with few reviews. The faculty hub has the same row, for reviews written on the faculty's own courses:
+`faculty_section_viewed{page: hub, section: feedback}` → `faculty_feedback_scrolled` and
+`faculty_feedback_card_clicked` (same properties, no `degreeSlug`). The link under either row is
+`feedback_form_link_clicked{source: degree_page | faculty_page}`, and the course picker it opens
+gets the same value as `fromSource`.
+
 Courses no longer taught (`courses.last_taught_year`) sit in a collapsed section at the
 end of the degree's course browser (`/cadeiras`; the degree page until 2026-10-22). `degree_page_viewed` carries `pastCourseCount` next to
 `courseCount` (which counts only courses still taught), and

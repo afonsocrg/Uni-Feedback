@@ -35,6 +35,11 @@
     "subject": "Mistake on {{name}}",
     "body": "Page: {{url}}\n\nWhat is wrong:\n"
   },
+  "feedback_section": {
+    "title": "Student reviews",
+    "cta_question": "Taken a course?",
+    "cta_link": "Leave your feedback"
+  },
   "degree_page": {
     "joint": {
       "course_lead": "{{degree}}, a joint degree with",

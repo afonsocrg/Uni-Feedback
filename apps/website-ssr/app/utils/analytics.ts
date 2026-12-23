@@ -110,7 +110,9 @@ export const FEEDBACK_LINK_SOURCES = [
   'giveaway',
   'giveaway_results',
   'recommendations',
-  'chat_gap'
+  'chat_gap',
+  'degree_page',
+  'faculty_page'
 ] as const
 
 export type FeedbackLinkSource = (typeof FEEDBACK_LINK_SOURCES)[number]
@@ -275,6 +277,7 @@ export type UniversityLinkTarget =
 export type DegreeSectionId =
   | 'sobre'
   | 'plano'
+  | 'feedback'
   | 'ingresso'
   | 'depois'
   | 'destaques'
@@ -987,6 +990,33 @@ export const analytics = {
     }) => trackEvent('degree_toc_clicked', props),
 
     /**
+     * Track the first sideways scroll of the degree page's reviews (since
+     * 2026-12-23), once per page view. Over `degree_section_viewed{feedback}` it
+     * says whether anyone browses past the first cards.
+     */
+    degreeFeedbackScrolled: (props: {
+      facultySlug: string
+      degreeSlug: string
+      method: 'arrow' | 'swipe'
+      /** Reviews in the row (20 at most) */
+      shownCount: number
+    }) => trackEvent('degree_feedback_scrolled', props),
+
+    /**
+     * Track a review card opened from the degree page (it links to that review
+     * on its course page). The section's conversion: a degree with few reviews
+     * whose students reach them.
+     */
+    degreeFeedbackCardClicked: (props: {
+      facultySlug: string
+      degreeSlug: string
+      feedbackId: number
+      courseId: number
+      position: number
+      shownCount: number
+    }) => trackEvent('degree_feedback_card_clicked', props),
+
+    /**
      * Track a click from the degree page to its course browser (`/cadeiras`):
      * "Explorar todas as cadeiras" under the plan summary (`plan_section`),
      * or the header's "Ver as N cadeiras" (`header`, removed 2026-10-25: the
@@ -1525,6 +1555,22 @@ export const analytics = {
       target: FacultyLinkTarget
       surface: string
     }) => trackEvent('faculty_link_clicked', props),
+
+    /** The hub's reviews: same as `degree_feedback_scrolled`, per faculty */
+    feedbackScrolled: (props: {
+      facultySlug: string
+      method: 'arrow' | 'swipe'
+      shownCount: number
+    }) => trackEvent('faculty_feedback_scrolled', props),
+
+    /** The hub's reviews: same as `degree_feedback_card_clicked`, per faculty */
+    feedbackCardClicked: (props: {
+      facultySlug: string
+      feedbackId: number
+      courseId: number
+      position: number
+      shownCount: number
+    }) => trackEvent('faculty_feedback_card_clicked', props),
 
     /**
      * A route's link out on the faculty's Candidaturas page: `kind: 'apply'`,

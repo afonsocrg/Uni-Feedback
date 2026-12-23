@@ -27,6 +27,7 @@ import {
   formatSchoolYear
 } from '../degree/content'
 import { FaqSection, SectionShell } from '../degree/DegreeSections'
+import { FeedbackSection } from '../feedback/FeedbackSection'
 import { sortRows, useTableSort } from '../university/tableSort'
 import {
   applySectionLabel,
@@ -247,6 +248,9 @@ export function FacultyHubContent({
 
   const sections = [
     { id: 'cursos', label: t('faculty_hub.sections.courses') },
+    ...(data.feedbacks.length > 0
+      ? [{ id: 'feedback', label: t('feedback_section.title') }]
+      : []),
     ...(data.apply
       ? [
           {
@@ -448,6 +452,30 @@ export function FacultyHubContent({
           )}
         </div>
       </SectionShell>
+
+      {data.feedbacks.length > 0 && (
+        <FeedbackSection
+          feedbacks={data.feedbacks}
+          feedKey={facultySlug}
+          source="faculty_page"
+          onScrolled={(method) =>
+            analytics.faculty.feedbackScrolled({
+              facultySlug,
+              method,
+              shownCount: data.feedbacks.length
+            })
+          }
+          onCardClick={(fb, position) =>
+            analytics.faculty.feedbackCardClicked({
+              facultySlug,
+              feedbackId: fb.id,
+              courseId: fb.courseId,
+              position,
+              shownCount: data.feedbacks.length
+            })
+          }
+        />
+      )}
 
       {data.apply && (
         <SectionShell

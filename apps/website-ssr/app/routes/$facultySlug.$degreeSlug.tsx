@@ -18,6 +18,7 @@ import {
 } from '~/lib/degreeCourses.server'
 import { loadDegreePageExtras } from '~/lib/degreePage.server'
 import { loadDegreePlan } from '~/lib/degreePlan.server'
+import { loadDegreeFeedback } from '~/lib/feedbackFeed.server'
 import { userPreferences } from '~/utils'
 import { breadcrumbJsonLd, buildCrumbs } from '~/utils/breadcrumbs'
 
@@ -291,7 +292,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     )
     .orderBy(asc(schema.degreeFaqs.position))
 
-  const [courses, academicTerms, details, extras, curatedFaq, plan] =
+  const [courses, academicTerms, details, extras, curatedFaq, plan, feedbacks] =
     await Promise.all([
       loadDegreeCourses(degree.id, detectLang(new URL(request.url).pathname)),
       loadAcademicTerms(primaryFaculty.id),
@@ -304,7 +305,8 @@ export async function loader({ params, request }: Route.LoaderArgs) {
       curatedFaqQuery,
       // The curricular plan (0064), when the degree has one; else the page
       // keeps the summary built from course offerings
-      loadDegreePlan(degree.id, detectLang(new URL(request.url).pathname))
+      loadDegreePlan(degree.id, detectLang(new URL(request.url).pathname)),
+      loadDegreeFeedback(degree.id, detectLang(new URL(request.url).pathname))
     ])
 
   return {
@@ -325,6 +327,7 @@ export async function loader({ params, request }: Route.LoaderArgs) {
     extras,
     curatedFaq,
     plan,
+    feedbacks,
     origin: getRequestOrigin(request)
   }
 }
@@ -359,6 +362,7 @@ export default function DegreePage({ loaderData }: Route.ComponentProps) {
       extras={loaderData.extras}
       curatedFaq={loaderData.curatedFaq}
       plan={loaderData.plan}
+      feedbacks={loaderData.feedbacks}
       schools={loaderData.schools}
       isPartnerView={loaderData.isPartnerView}
     />
