@@ -109,6 +109,7 @@
     "change": "Change",
     "pick": "Pick degree",
     "not_now": "Not now",
-    "dialog_title": "Your degree"
+    "dialog_title": "Your degree",
+    "change_later": "You can change this later on your <profile>profile</profile>."
   }
 }

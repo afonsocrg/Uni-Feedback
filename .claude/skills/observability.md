@@ -470,6 +470,8 @@ The one-time guess has a one-click path: `journey_inferred_confirmed` or
 brings anyone in. `journey_chat_prompt_dismissed` is "Agora não", which only
 hides the prompt for that chat: it is shown again on every new empty chat until
 a degree is saved, so `journey_chat_prompt_shown` counts chat opens, not people.
+`journey_chat_profile_link_clicked{mode}` is the "change this later" profile link in
+the chat's degree dialog (opens in a new tab, so the dialog stays open).
 
 **AI Chat: discovery → signup → first answer** (the acquisition funnel)
 

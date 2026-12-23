@@ -345,6 +345,7 @@
       "field_degree_placeholder": "Pick the degree",
       "field_degree_search": "Search degree (e.g. LEIC)",
       "field_degree_pick_university": "Pick the university first",
+      "loading_degrees": "Loading degrees...",
       "field_start": "Started in",
       "field_end": "Finished in",
       "optional": "(optional)",

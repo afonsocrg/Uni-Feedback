@@ -1711,6 +1711,10 @@ export const analytics = {
     chatPromptDismissed: (props: { state: JourneyChatPromptState }) =>
       trackEvent('journey_chat_prompt_dismissed', props),
 
+    /** The "change this later" profile link inside the chat's degree dialog. */
+    chatProfileLinkClicked: (props: { mode: JourneyFormMode }) =>
+      trackEvent('journey_chat_profile_link_clicked', props),
+
     inferredConfirmed: (props: {
       surface: JourneySurface
       degreeId: number

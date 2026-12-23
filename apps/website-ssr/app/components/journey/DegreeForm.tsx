@@ -18,7 +18,7 @@ import {
   SelectValue
 } from '@uni-feedback/ui'
 import { getCurrentSchoolYear } from '@uni-feedback/utils'
-import { Check, ChevronDown } from 'lucide-react'
+import { Check, ChevronDown, Loader2 } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFaculties, useFacultyDegreeOptions } from '~/hooks/queries'
@@ -77,7 +77,8 @@ export function DegreeForm({
   const [degreeOpen, setDegreeOpen] = useState(false)
 
   const { data: faculties = [] } = useFaculties()
-  const { data: degrees = [] } = useFacultyDegreeOptions(values.facultyId)
+  const { data: degrees = [], isPending: degreesPending } =
+    useFacultyDegreeOptions(values.facultyId)
 
   const faculty = faculties.find((f) => f.id === values.facultyId)
   const degree = degrees.find((d) => d.id === values.degreeId)
@@ -228,7 +229,20 @@ export function DegreeForm({
                   placeholder={t('profile.journey.field_degree_search')}
                 />
                 <CommandList>
-                  <CommandEmpty>{t('profile.journey.no_results')}</CommandEmpty>
+                  {/* The list opens as soon as a university is picked, before
+                      its degrees arrive: "nothing found" would be a lie. */}
+                  {degreesPending ? (
+                    <div role="status" className="flex justify-center py-6">
+                      <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                      <span className="sr-only">
+                        {t('profile.journey.loading_degrees')}
+                      </span>
+                    </div>
+                  ) : (
+                    <CommandEmpty>
+                      {t('profile.journey.no_results')}
+                    </CommandEmpty>
+                  )}
                   <CommandGroup>
                     {degrees.map((d) => (
                       <CommandItem

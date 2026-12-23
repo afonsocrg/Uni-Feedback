@@ -2,14 +2,16 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle
 } from '@uni-feedback/ui'
 import { useEffect, useRef, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { useAuth } from '~/hooks'
+import { Trans, useTranslation } from 'react-i18next'
+import { useAuth, useLang } from '~/hooks'
 import { useJourney } from '~/hooks/queries'
 import { analytics, type JourneyChatPromptState } from '~/utils/analytics'
+import { getProfilePath } from '~/utils/i18n-routes'
 import { DegreeForm } from './DegreeForm'
 import { useDegreeEditor } from './useDegreeEditor'
 
@@ -23,6 +25,7 @@ import { useDegreeEditor } from './useDegreeEditor'
 export function JourneyChatPrompt() {
   const { t } = useTranslation('chat')
   const { t: tf } = useTranslation('feedback')
+  const lang = useLang()
   const { isAuthenticated } = useAuth()
   const { data } = useJourney({ enabled: isAuthenticated })
   // "Agora não" hides it for this chat only. It comes back on the next empty
@@ -116,6 +119,30 @@ export function JourneyChatPrompt() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>{t('journey_prompt.dialog_title')}</DialogTitle>
+            <DialogDescription>
+              <Trans
+                t={t}
+                i18nKey="journey_prompt.change_later"
+                components={{
+                  profile: (
+                    // New tab, so a question already typed is not lost.
+                    <a
+                      href={getProfilePath(lang, 'journey')}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => {
+                        if (editor.form) {
+                          analytics.journey.chatProfileLinkClicked({
+                            mode: editor.form.mode
+                          })
+                        }
+                      }}
+                      className="text-primaryBlue underline underline-offset-2"
+                    />
+                  )
+                }}
+              />
+            </DialogDescription>
           </DialogHeader>
           {editor.form && (
             <DegreeForm

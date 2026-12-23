@@ -109,6 +109,7 @@
     "change": "Mudar",
     "pick": "Escolher curso",
     "not_now": "Agora não",
-    "dialog_title": "O teu curso"
+    "dialog_title": "O teu curso",
+    "change_later": "Podes mudar isto mais tarde no teu <profile>perfil</profile>."
   }
 }

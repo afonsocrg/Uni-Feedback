@@ -345,6 +345,7 @@
       "field_degree_placeholder": "Escolhe o curso",
       "field_degree_search": "Procurar curso (ex.: LEIC)",
       "field_degree_pick_university": "Escolhe primeiro a universidade",
+      "loading_degrees": "A carregar cursos...",
       "field_start": "Entraste em",
       "field_end": "Terminaste em",
       "optional": "(opcional)",
