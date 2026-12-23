@@ -304,6 +304,23 @@ describe('perks catalogue', () => {
       })
     })
 
+    it('gives the photos in order, and none to the list', async () => {
+      await withTestDb(async () => {
+        const imageUrls = ['b.jpg', 'a.jpg', 'c.jpg']
+        const { promotion } = await setup({ imageUrls })
+
+        const page = await perks.getPromotionPage(
+          'keep',
+          promotion.publicId,
+          NOW
+        )
+        const { promotions } = await perks.listPromotions(NOW)
+
+        expect(page?.promotion.imageUrls).toEqual(imageUrls)
+        expect(promotions[0]).not.toHaveProperty('imageUrls')
+      })
+    })
+
     it('shows a listed promotion to anyone, with its rules', async () => {
       await withTestDb(async () => {
         const { promotion } = await setup()

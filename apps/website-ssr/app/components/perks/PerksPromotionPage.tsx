@@ -1,4 +1,4 @@
-import { Button, cn } from '@uni-feedback/ui'
+import { Button, cn, ImageGallery } from '@uni-feedback/ui'
 import { ArrowLeft, Clock, Globe, Ticket } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,6 +6,7 @@ import { Link } from 'react-router'
 import { useLang } from '~/hooks'
 import type { PerkPromotionPage } from '~/lib/perks.server'
 import { analytics } from '~/utils/analytics'
+import { getAssetUrl } from '~/utils/assets'
 import { getLocalePath } from '~/utils/i18n-routes'
 import { CampusMap } from '../common/campusMap'
 import { LocalizedText } from '../common/LocalizedText'
@@ -55,8 +56,8 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
  * `/vantagens/:parceiro/:promocao` (plan step 15, D52; layout by Afonso,
  * 2026-12-21, 22): one column. The partner, its site and profiles; under them the logo,
  * and beside it the badge above the title and the facts (end, vouchers left).
- * Then how to use it, with the points it takes and the action; the
- * conditions; where. Other perks close the page.
+ * Then the photos, if the partner has any; how to use it, with the points it
+ * takes and the action; the conditions; where. Other perks close the page.
  */
 export function PerksPromotionPage({
   page,
@@ -170,6 +171,34 @@ export function PerksPromotionPage({
             )}
           </div>
         </div>
+
+        {/* The partner's photos, only when there are any: the logo is already
+            above. No wider than the text below, so on a computer they don't
+            push the button away (Afonso, 2026-12-23, D88, D89). On phones the
+            row reaches the screen's edges. */}
+        <ImageGallery
+          images={promotion.imageUrls.map(getAssetUrl)}
+          labels={{
+            title: t('promotion.photos_title', { partner: partner.name }),
+            close: t('promotion.photos_close'),
+            previous: t('promotion.photos_previous'),
+            next: t('promotion.photos_next'),
+            image: (position, total) =>
+              t('promotion.photos_position', { position, total }),
+            open: (position, total) =>
+              t('promotion.photos_open', { position, total })
+          }}
+          onOpen={(position) =>
+            analytics.perks.photoOpened({
+              promotionId: promotion.id,
+              partnerSlug: partner.slug,
+              position,
+              photoCount: promotion.imageUrls.length
+            })
+          }
+          className="mt-8"
+          rowClassName="max-md:-mx-4 max-md:scroll-px-4 max-md:px-4"
+        />
 
         <div className="mt-10 space-y-10">
           {/* How to use it, then whether the student can, and the button

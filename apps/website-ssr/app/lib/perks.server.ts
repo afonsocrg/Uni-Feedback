@@ -89,6 +89,7 @@ export async function loadPerksPromotion(
     promotion: {
       ...localizeCard(lang, promotion),
       partnerLinks: promotion.partnerLinks,
+      imageUrls: promotion.imageUrls,
       startsAt: promotion.startsAt,
       usesPerStudent: promotion.usesPerStudent,
       lifecycle: promotion.lifecycle,

@@ -107,7 +107,13 @@
     "related": "Outras vantagens",
     "claimed_body": "Ganhaste esta vantagem. O teu código está guardado.",
     "see_all": "Ver todas as vantagens",
-    "locked_earn_points": "Ganhar pontos"
+    "locked_earn_points": "Ganhar pontos",
+    "photos_title": "Fotos de {{partner}}",
+    "photos_close": "Fechar",
+    "photos_previous": "Foto anterior",
+    "photos_next": "Foto seguinte",
+    "photos_position": "Foto {{position}} de {{total}}",
+    "photos_open": "Ver a foto {{position}} de {{total}} em grande"
   },
   "code": {
     "qr_label": "QR do teu código",

@@ -200,8 +200,8 @@ export const promotions = perksSchema.table(
     howToRedeemEn: text('how_to_redeem_en'),
     /** Booking page, shop or wa.me link; may contain {code}. */
     actionUrl: text('action_url'),
-    /** Falls back to the partner's logo. */
-    imageUrl: text('image_url'),
+    /** The promotion page's photos, in order (migration 0077); six at most. */
+    imageUrls: text('image_urls').array().notNull().default([]),
     // Where
     /** False: only the locations in mtm_promotions__partner_locations. */
     isAtAllLocations: boolean('is_at_all_locations').notNull().default(true),
@@ -239,6 +239,10 @@ export const promotions = perksSchema.table(
     check(
       'promotions_dates_check',
       sql`${t.startsAt} IS NULL OR ${t.expiresAt} IS NULL OR ${t.startsAt} < ${t.expiresAt}`
+    ),
+    check(
+      'promotions_image_urls_check',
+      sql`cardinality(${t.imageUrls}) <= 6 AND array_position(${t.imageUrls}, NULL) IS NULL`
     ),
     // A shared code or image only on partner_shared, which must have one.
     check(

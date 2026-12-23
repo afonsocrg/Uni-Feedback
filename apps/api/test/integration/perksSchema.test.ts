@@ -71,6 +71,33 @@ describe('perks schema', () => {
     })
   })
 
+  it('carries a single photo over to the list (0077), and replays', async () => {
+    await withTestDb(async () => {
+      const withPhoto = await createPromotion()
+      const without = await createPromotion()
+      const client = getTestDb().$client
+      await client.unsafe(
+        'ALTER TABLE perks.promotions ADD COLUMN image_url text'
+      )
+      await client`UPDATE perks.promotions SET image_url = 'a.jpg' WHERE id = ${withPhoto.id}`
+
+      const migration = fs.readFileSync(
+        path.resolve(
+          __dirname,
+          '../../../../packages/db/drizzle/0077_perks_promotion_images.sql'
+        ),
+        'utf-8'
+      )
+      await client.unsafe(migration)
+      await client.unsafe(migration)
+
+      const rows = await database().select().from(promotions)
+      const photos = new Map(rows.map((row) => [row.id, row.imageUrls]))
+      expect(photos.get(withPhoto.id)).toEqual(['a.jpg'])
+      expect(photos.get(without.id)).toEqual([])
+    })
+  })
+
   describe('promotions reject bad rows', () => {
     async function insert(data: Partial<NewPromotion>) {
       const partner = await createPartner()
@@ -91,6 +118,7 @@ describe('perks schema', () => {
 
     it.each<[string, Partial<NewPromotion>]>([
       ['a cap of 0', { maxClaims: 0 }],
+      ['seven photos', { imageUrls: Array(7).fill('a.jpg') }],
       ['0 uses per student', { usesPerStudent: 0 }],
       [
         'an end before the start',

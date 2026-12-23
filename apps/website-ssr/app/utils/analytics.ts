@@ -1907,6 +1907,15 @@ export const analytics = {
       state: PerkState
     }) => trackEvent('perk_opened', props),
 
+    /** One of the partner's photos opened large on a promotion page (D89). */
+    photoOpened: (props: {
+      promotionId: string
+      partnerSlug: string
+      /** From 1 */
+      position: number
+      photoCount: number
+    }) => trackEvent('perk_photo_opened', props),
+
     /**
      * "Usar" (or "Ver código") answered with a code. `isNew` false is a
      * student coming back to their code (D73).

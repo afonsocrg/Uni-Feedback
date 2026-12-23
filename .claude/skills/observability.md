@@ -149,6 +149,7 @@ Every link to `/vantagens` from another page fires `perk_entry_point_clicked{sou
 is the denominator of the `feedback_success` clicks. The giveaway page's partner tiles are
 `perk_card_clicked{from: 'giveaway'}`; the other perks at the bottom of a promotion page are `from: 'related'`.
 A click on the partner's site or profiles on its promotion page is `perk_partner_link_clicked{target}`.
+Opening one of the partner's photos large there fires `perk_photo_opened{position, photoCount}`.
 
 ## The partner's validation page
 

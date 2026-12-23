@@ -107,7 +107,13 @@
     "related": "More perks",
     "claimed_body": "You've earned this perk. Your code is saved.",
     "see_all": "See all perks",
-    "locked_earn_points": "Earn points"
+    "locked_earn_points": "Earn points",
+    "photos_title": "{{partner}} photos",
+    "photos_close": "Close",
+    "photos_previous": "Previous photo",
+    "photos_next": "Next photo",
+    "photos_position": "Photo {{position}} of {{total}}",
+    "photos_open": "View photo {{position}} of {{total}} larger"
   },
   "code": {
     "qr_label": "QR of your code",

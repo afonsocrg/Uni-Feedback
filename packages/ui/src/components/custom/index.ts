@@ -1,5 +1,6 @@
 export * from './ApprovalStatusBadge'
 export * from './Chip'
+export * from './ImageGallery'
 export { Markdown } from './Markdown'
 export { MarkdownTextarea } from './MarkdownTextarea'
 export * from './RichTextEditor'

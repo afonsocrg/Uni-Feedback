@@ -82,8 +82,6 @@ export interface PromotionCard {
   /** English copy; null falls back to the Portuguese (content_translation). */
   titleEn: string | null
   badgeEn: string | null
-  /** Falls back to the partner's logo on the page. */
-  imageUrl: string | null
   isOnline: boolean
   expiresAt: Date | null
   /** Points needed to unlock it (the level's threshold). */
@@ -104,6 +102,8 @@ export interface PromotionCard {
 export interface PromotionDetail extends PromotionCard {
   /** The partner's profiles, in the order the icons show. */
   partnerLinks: PublicPartnerLink[]
+  /** The partner's photos, in order; cards don't show them (D88). */
+  imageUrls: string[]
   /** Markdown. */
   rules: string
   howToRedeem: string
@@ -145,7 +145,7 @@ interface PromotionRow {
   badgeEn: string | null
   rulesEn: string | null
   howToRedeemEn: string | null
-  imageUrl: string | null
+  imageUrls: string[]
   isAtAllLocations: boolean
   isOnline: boolean
   startsAt: Date | null
@@ -170,7 +170,7 @@ const promotionColumns = {
   badgeEn: promotions.badgeEn,
   rulesEn: promotions.rulesEn,
   howToRedeemEn: promotions.howToRedeemEn,
-  imageUrl: promotions.imageUrl,
+  imageUrls: promotions.imageUrls,
   isAtAllLocations: promotions.isAtAllLocations,
   isOnline: promotions.isOnline,
   startsAt: promotions.startsAt,
@@ -361,7 +361,6 @@ function toCard(row: PromotionRow, extras: Extras): PromotionCard {
     badge: row.badge,
     titleEn: row.titleEn,
     badgeEn: row.badgeEn,
-    imageUrl: row.imageUrl,
     isOnline: row.isOnline,
     expiresAt: row.expiresAt,
     minPoints: row.minPoints,
@@ -583,6 +582,7 @@ export async function getPromotionPage(
       howToRedeem: row.howToRedeem,
       rulesEn: row.rulesEn,
       howToRedeemEn: row.howToRedeemEn,
+      imageUrls: row.imageUrls,
       startsAt: row.startsAt,
       usesPerStudent: row.usesPerStudent,
       lifecycle
